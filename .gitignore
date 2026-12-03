@@ -1,0 +1,15 @@
+# Build outputs
+build/
+cmake-build-*/
+out/
+
+# Qt / IDE / OS
+*.user
+*.autosave
+.qtcreator/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
