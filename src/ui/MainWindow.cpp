@@ -15,7 +15,6 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPolygonF>
-#include <QStyle>
 #include <QVector>
 #include <QtMath>
 
@@ -23,16 +22,16 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
     ui->setupUi(this);
     ui->topMenuBar->setNativeMenuBar(false);
-    ui->logoLabel->setPixmap(buildEmblemPixmap(38));
+    ui->logoLabel->setPixmap(buildEmblemPixmap(48));
 
     ui->mainSplitter->setStretchFactor(0, 0);
     ui->mainSplitter->setStretchFactor(1, 1);
-    ui->mainSplitter->setSizes({240, 1080});
+    ui->mainSplitter->setSizes({245, 1075});
 
-    m_statusLeftLabel = new QLabel(QStringLiteral("  Học viện Kỹ thuật quân sự  |  Tiểu đoàn 1"), this);
+    m_statusLeftLabel = new QLabel(QStringLiteral("  © Học viện Kỹ thuật quân sự  |  Tiểu đoàn 1"), this);
     m_statusLeftLabel->setStyleSheet(QStringLiteral("color: #ffffff; font-weight: 600; background: transparent;"));
     m_statusRightLabel = new QLabel(this);
-    m_statusRightLabel->setStyleSheet(QStringLiteral("color: #ffffff; font-weight: 500; padding-right: 8px; background: transparent;"));
+    m_statusRightLabel->setStyleSheet(QStringLiteral("color: #ffffff; font-weight: 500; padding-right: 10px; background: transparent;"));
     ui->statusBar->addWidget(m_statusLeftLabel, 1);
     ui->statusBar->addPermanentWidget(m_statusRightLabel);
 
@@ -55,7 +54,6 @@ MainWindow::~MainWindow() {
 }
 
 void MainWindow::buildSidebarAndPages() {
-    // Loai bo trang xem truoc thiet ke trong stackedWidget de nap 18 trang nghiep vu thuc
     while (ui->stackedWidget->count() > 0) {
         QWidget *w = ui->stackedWidget->widget(0);
         ui->stackedWidget->removeWidget(w);
@@ -86,14 +84,43 @@ void MainWindow::buildSidebarAndPages() {
         ui->stackedWidget->addWidget(p);
     }
 
-    const QIcon dirIcon = style()->standardIcon(QStyle::SP_DirIcon);
-    const QIcon fileIcon = style()->standardIcon(QStyle::SP_FileIcon);
+    const QStringList groupIcons = {
+        QStringLiteral(":/icons/folder_plan.png"),
+        QStringLiteral(":/icons/assign.png"),
+        QStringLiteral(":/icons/dossier.png"),
+        QStringLiteral(":/icons/report_group.png"),
+        QStringLiteral(":/icons/star_eval.png"),
+        QStringLiteral(":/icons/org_tree.png"),
+        QStringLiteral(":/icons/shield_key.png"),
+    };
+    const QStringList leafIcons = {
+        QStringLiteral(":/icons/page_plan.png"),
+        QStringLiteral(":/icons/task_doc.png"),
+        QStringLiteral(":/icons/template.png"),
+        QStringLiteral(":/icons/calendar.png"),
+        QStringLiteral(":/icons/dept_task.png"),
+        QStringLiteral(":/icons/person_task.png"),
+        QStringLiteral(":/icons/clock_busy.png"),
+        QStringLiteral(":/icons/send.png"),
+        QStringLiteral(":/icons/report_group.png"),
+        QStringLiteral(":/icons/report_person.png"),
+        QStringLiteral(":/icons/check_green.png"),
+        QStringLiteral(":/icons/star_eval.png"),
+        QStringLiteral(":/icons/org_tree.png"),
+        QStringLiteral(":/icons/users.png"),
+        QStringLiteral(":/icons/catalog.png"),
+        QStringLiteral(":/icons/shield_key.png"),
+        QStringLiteral(":/icons/log.png"),
+        QStringLiteral(":/icons/backup.png"),
+    };
 
     int nextPageIdx = 0;
     QTreeWidgetItem *firstLeaf = nullptr;
     for (int g = 0; g < ui->SidebarTree->topLevelItemCount(); ++g) {
         QTreeWidgetItem *group = ui->SidebarTree->topLevelItem(g);
-        group->setIcon(0, dirIcon);
+        if (g < groupIcons.size()) {
+            group->setIcon(0, QIcon(groupIcons[g]));
+        }
         group->setData(0, Qt::UserRole, -1);
         QFont f = group->font(0);
         f.setBold(true);
@@ -102,7 +129,9 @@ void MainWindow::buildSidebarAndPages() {
 
         for (int c = 0; c < group->childCount(); ++c) {
             QTreeWidgetItem *leaf = group->child(c);
-            leaf->setIcon(0, fileIcon);
+            if (nextPageIdx < leafIcons.size()) {
+                leaf->setIcon(0, QIcon(leafIcons[nextPageIdx]));
+            }
             if (nextPageIdx < pages.size()) {
                 leaf->setData(0, Qt::UserRole, nextPageIdx++);
             } else {
@@ -134,7 +163,7 @@ QPixmap MainWindow::buildEmblemPixmap(int sizePx) const {
         painter.drawPixmap(QRect(1, 1, px - 2, px - 2),
                            src.scaled(px - 2, px - 2, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
         painter.setClipping(false);
-        painter.setPen(QPen(QColor(QStringLiteral("#ffffff")), dpr * 1.2));
+        painter.setPen(QPen(QColor(QStringLiteral("#1b6d2f")), dpr * 1.2));
         painter.drawEllipse(QRectF(1, 1, px - 2, px - 2));
     } else {
         painter.setBrush(QColor(QStringLiteral("#0d5c2e")));
@@ -173,9 +202,8 @@ void MainWindow::onTreeItemClicked(QTreeWidgetItem *item, int column) {
 
 void MainWindow::onSessionChanged() {
     const auto &repo = Data::MockRepository::instance();
-    ui->greetingLabel->setText(QStringLiteral("Xin chào: %1  |  %2")
-                                   .arg(repo.currentDisplayName(),
-                                        repo.currentSystemDate().toString(QStringLiteral("dd/MM/yyyy"))));
+    ui->unitLabel->setText(repo.currentDisplayName());
+    ui->dateLabel->setText(QStringLiteral("Ngày %1").arg(repo.currentSystemDate().toString(QStringLiteral("dd/MM/yyyy"))));
 
     const auto *tk = repo.currentTaiKhoan();
     const auto *qn = repo.currentQuanNhan();

@@ -1,5 +1,35 @@
 <RCC>
     <qresource prefix="/">
         <file>logo.png</file>
+        <file>icons/add.png</file>
+        <file>icons/assign.png</file>
+        <file>icons/backup.png</file>
+        <file>icons/calendar.png</file>
+        <file>icons/catalog.png</file>
+        <file>icons/check_green.png</file>
+        <file>icons/clock_busy.png</file>
+        <file>icons/csv.png</file>
+        <file>icons/delete.png</file>
+        <file>icons/dept_task.png</file>
+        <file>icons/dossier.png</file>
+        <file>icons/edit.png</file>
+        <file>icons/folder_plan.png</file>
+        <file>icons/generate.png</file>
+        <file>icons/go.png</file>
+        <file>icons/info.png</file>
+        <file>icons/log.png</file>
+        <file>icons/org_tree.png</file>
+        <file>icons/padlock.png</file>
+        <file>icons/page_plan.png</file>
+        <file>icons/person_task.png</file>
+        <file>icons/report_group.png</file>
+        <file>icons/report_person.png</file>
+        <file>icons/search.png</file>
+        <file>icons/send.png</file>
+        <file>icons/shield_key.png</file>
+        <file>icons/star_eval.png</file>
+        <file>icons/task_doc.png</file>
+        <file>icons/template.png</file>
+        <file>icons/users.png</file>
     </qresource>
 </RCC>

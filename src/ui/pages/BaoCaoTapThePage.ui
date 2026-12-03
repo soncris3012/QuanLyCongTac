@@ -11,42 +11,46 @@
    </rect>
   </property>
   <property name="styleSheet">
-   <string notr="true">QFrame#PageContainer {
+   <string notr="true">* {
+    font-family: "Tahoma", "Arial", "Helvetica Neue";
+}
+QFrame#PageContainer {
     background-color: #ffffff;
-    border: 1px solid #b5cbe4;
+    border: 1px solid #cdd4dc;
 }
 QFrame#PageHeaderBar {
-    background-color: #f7faff;
-    border-bottom: 1px solid #d7e4f2;
+    background-color: #f7f8f5;
+    border-bottom: 1px solid #d5dbe2;
 }
 QLabel#PageTitleLabel {
-    color: #0d3273;
-    font-size: 16px;
+    color: #b81d24;
+    font-size: 15px;
     font-weight: 700;
 }
 QFrame#FilterBar {
-    background-color: #f3f7fc;
-    border-bottom: 1px solid #d5e2f0;
+    background-color: #fafbf9;
+    border-bottom: 1px solid #dfe4ea;
 }
 QLabel {
-    color: #162b46;
+    color: #1f2937;
 }
 QPushButton[btnRole="action"], QPushButton#SearchBtn {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #dceafa);
-    border: 1px solid #8eb1d8;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #e5e8ec);
+    border: 1px solid #b4bcc6;
     border-radius: 3px;
-    color: #0d3273;
+    color: #1e293b;
     font-weight: 600;
-    padding: 4px 12px;
+    padding: 4px 11px;
     min-height: 22px;
 }
 QPushButton[btnRole="action"]:hover, QPushButton#SearchBtn:hover {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #c6def8);
-    border-color: #5c8ec9;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #d6e4f5);
+    border-color: #6b96ce;
+    color: #18427a;
 }
 QPushButton[btnRole="primary"] {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2862ba, stop:1 #164085);
-    border: 1px solid #113573;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2b5d9e, stop:1 #18427a);
+    border: 1px solid #11315c;
     border-radius: 3px;
     color: #ffffff;
     font-weight: 600;
@@ -55,61 +59,61 @@ QPushButton[btnRole="primary"] {
 }
 QPushButton[btnRole="danger"] {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff5f5, stop:1 #fed7d7);
-    border: 1px solid #e08e8e;
+    border: 1px solid #dc8c8c;
     border-radius: 3px;
-    color: #8b1d1d;
+    color: #991b1b;
     font-weight: 600;
     padding: 4px 12px;
     min-height: 22px;
 }
 QLineEdit, QComboBox, QDateEdit, QTimeEdit, QDateTimeEdit, QSpinBox {
     background-color: #ffffff;
-    border: 1px solid #aec5de;
+    border: 1px solid #bcc5d0;
     border-radius: 2px;
     padding: 3px 6px;
-    color: #13263d;
+    color: #1f2937;
 }
 QTableWidget, QTreeWidget#OrgTree {
     background-color: #ffffff;
-    alternate-background-color: #f6f9fd;
-    gridline-color: #dce6f2;
+    alternate-background-color: #f8faf3;
+    gridline-color: #dfe4ea;
     border: none;
-    color: #13263d;
-    selection-background-color: #b7d7fa;
-    selection-color: #0b2466;
+    color: #1f2937;
+    selection-background-color: #e4efd1;
+    selection-color: #162b46;
 }
 QHeaderView::section {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1d4e9b, stop:1 #113573);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #8da82e, stop:1 #6e871b);
     color: #ffffff;
     font-weight: 700;
     padding: 5px 8px;
     border: none;
-    border-right: 1px solid #3568b5;
-    border-bottom: 1px solid #0d2b5e;
+    border-right: 1px solid #a6bf4b;
+    border-bottom: 1px solid #596f13;
     min-height: 24px;
 }
 QTabWidget::pane {
-    border: 1px solid #b5cbe4;
+    border: 1px solid #cdd4dc;
     background-color: #ffffff;
     top: -1px;
 }
 QTabBar::tab {
-    background: #e9f2fc;
-    border: 1px solid #b5cbe4;
+    background: #f2f5ed;
+    border: 1px solid #cdd4dc;
     border-bottom: none;
     padding: 5px 14px;
     margin-right: 2px;
-    color: #0d3273;
+    color: #365314;
     font-weight: 600;
 }
 QTabBar::tab:selected {
     background: #ffffff;
-    color: #0b2466;
-    border-top: 2px solid #1d4e9b;
+    color: #b81d24;
+    border-top: 2px solid #7c9821;
 }
 PaginationBar, QFrame#PaginationBar {
-    background-color: #eef4fb;
-    border-top: 1px solid #c5d8ec;
+    background-color: #f2f3ef;
+    border-top: 1px solid #cdd4dc;
     min-height: 34px;
 }</string>
   </property>
@@ -202,6 +206,10 @@ PaginationBar, QFrame#PaginationBar {
            <property name="btnRole" stdset="0">
             <string>action</string>
            </property>
+           <property name="icon">
+            <iconset resource="../../../resources/app.qrc">
+             <normaloff>:/icons/report_group.png</normaloff>:/icons/report_group.png</iconset>
+           </property>
           </widget>
          </item>
          <item>
@@ -227,6 +235,10 @@ PaginationBar, QFrame#PaginationBar {
            </property>
            <property name="btnRole" stdset="0">
             <string>action</string>
+           </property>
+           <property name="icon">
+            <iconset resource="../../../resources/app.qrc">
+             <normaloff>:/icons/report_group.png</normaloff>:/icons/report_group.png</iconset>
            </property>
           </widget>
          </item>
@@ -322,6 +334,10 @@ PaginationBar, QFrame#PaginationBar {
            </property>
            <property name="text">
             <string>Tìm kiếm</string>
+           </property>
+           <property name="icon">
+            <iconset resource="../../../resources/app.qrc">
+             <normaloff>:/icons/search.png</normaloff>:/icons/search.png</iconset>
            </property>
           </widget>
          </item>
@@ -642,6 +658,8 @@ PaginationBar, QFrame#PaginationBar {
    <container>1</container>
   </customwidget>
  </customwidgets>
- <resources />
+ <resources>
+  <include location="../../../resources/app.qrc" />
+ </resources>
  <connections />
 </ui>
