@@ -1,0 +1,14 @@
+/build/
+/cmake-build-*/
+/out/
+/.qtcreator/
+/src/
+/ui/
+/resources/
+/CMakeLists.txt
+web/node_modules/
+web/dist/
+*.user
+*.autosave
+.DS_Store
+.env*.local

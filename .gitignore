@@ -13,3 +13,10 @@ Thumbs.db
 .idea/
 *.swp
 *~
+
+# Web / Node / Vercel
+node_modules/
+dist/
+.vercel
+.env*.local
+.env*

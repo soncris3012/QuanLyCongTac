@@ -1,0 +1,598 @@
+import React, { useMemo, useState } from "react";
+import { ModalDialog } from "../components/ModalDialog.jsx";
+import ActionButton from "../components/ActionButton.jsx";
+import {
+  buildDonViOptions,
+  donViHienTaiCuaQuanNhan,
+  findBaoCaoCaNhan,
+  findBaoCaoTapThe,
+  findCongViec,
+  findDonVi,
+  findViecNho,
+  fmtShortDt,
+  isCongViecDuocPhanCong,
+  kiemTraXungDot,
+  layToTienDonVi,
+  tenDonViDayDu,
+  trangThaiHoSoCuaHoSo,
+} from "../data/mockRepository.js";
+
+export function PhanCongDonViModal({ state, initialCongViecId = 0, editPC = null, onSubmit, onClose }) {
+  const validCvs = state.congViecs.filter((c) => isCongViecDuocPhanCong(state, c.maCongViec));
+  const dvOpts = buildDonViOptions(state, { includeAll: false, onlyBattalionAndCompany: false, activeOnly: true });
+
+  const [maCongViec, setMaCongViec] = useState(
+    editPC?.maCongViec || (initialCongViecId && validCvs.some((c) => c.maCongViec === initialCongViecId) ? initialCongViecId : validCvs[0]?.maCongViec || 0)
+  );
+  const [maDonVi, setMaDonVi] = useState(editPC?.maDonVi || dvOpts[0]?.value || 1);
+  const [vaiTro, setVaiTro] = useState(editPC?.vaiTro || "CHUTRI");
+  const [maNguoiPhuTrach, setMaNguoiPhuTrach] = useState(editPC?.maNguoiPhuTrach || 0);
+  const [noiDung, setNoiDung] = useState(editPC?.noiDungPhanViec || "");
+  const [err, setErr] = useState("");
+
+  const handleSave = () => {
+    const res = onSubmit(
+      Number(maCongViec),
+      Number(maDonVi),
+      vaiTro,
+      noiDung,
+      Number(maNguoiPhuTrach) || null
+    );
+    if (!res.ok) setErr(res.message);
+  };
+
+  return (
+    <ModalDialog
+      title={editPC ? "Sửa phân công đơn vị" : "Phân công đơn vị thực hiện"}
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/assign.png" variant="primary" onClick={handleSave}>
+            {editPC ? "Cập nhật phân công" : "Phân công"}
+          </ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Công việc (*):</label>
+        <select className="qt-select" disabled={Boolean(editPC)} value={maCongViec} onChange={(e) => setMaCongViec(Number(e.target.value))}>
+          {validCvs.map((c) => <option key={c.maCongViec} value={c.maCongViec}>{c.soCongViec} - {c.tenCongViec}</option>)}
+        </select>
+        <label className="form-label">Đơn vị nhận (*):</label>
+        <select className="qt-select" disabled={Boolean(editPC)} value={maDonVi} onChange={(e) => setMaDonVi(Number(e.target.value))}>
+          {dvOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <label className="form-label">Vai trò (*):</label>
+        <select className="qt-select" disabled={Boolean(editPC)} value={vaiTro} onChange={(e) => setVaiTro(e.target.value)}>
+          <option value="CHUTRI">Chủ trì</option>
+          <option value="PHOIHOP">Phối hợp</option>
+        </select>
+        <label className="form-label">Người phụ trách:</label>
+        <select className="qt-select" value={maNguoiPhuTrach} onChange={(e) => setMaNguoiPhuTrach(Number(e.target.value))}>
+          <option value={0}>-- Chưa chỉ định --</option>
+          {state.quanNhans.slice(0, 60).map((q) => (
+            <option key={q.maQuanNhan} value={q.maQuanNhan}>{q.soHieu} - {q.hoTen}</option>
+          ))}
+        </select>
+        <label className="form-label">Nội dung phân việc (*):</label>
+        <textarea className="qt-textarea" value={noiDung} onChange={(e) => setNoiDung(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function ViecNhoModal({ state, initialCongViecId = 0, initialDonViId = 0, onSubmit, onClose }) {
+  const pcKeyInit = initialCongViecId && initialDonViId
+    ? `${initialCongViecId}:${initialDonViId}`
+    : state.phanCongDonVis[0]
+      ? `${state.phanCongDonVis[0].maCongViec}:${state.phanCongDonVis[0].maDonVi}`
+      : "";
+
+  const [pcKey, setPcKey] = useState(pcKeyInit);
+  const [maViecNhoCha, setMaViecNhoCha] = useState(0);
+  const [tenViecNho, setTenViecNho] = useState("");
+  const [batDau, setBatDau] = useState(`${state.systemDate}T08:00`);
+  const [ketThuc, setKetThuc] = useState(`${state.systemDate}T10:00`);
+  const [noiDung, setNoiDung] = useState("");
+  const [err, setErr] = useState("");
+
+  const [maCV, maDV] = pcKey ? pcKey.split(":").map(Number) : [0, 0];
+  const parentCandidates = state.viecNhos.filter((v) => v.maCongViec === maCV && v.maDonVi === maDV);
+
+  const handleSave = () => {
+    const res = onSubmit({
+      maCongViec: maCV,
+      maDonVi: maDV,
+      maViecNhoCha: Number(maViecNhoCha) || null,
+      tenViecNho,
+      batDau,
+      ketThuc,
+      noiDung,
+    });
+    if (!res.ok) setErr(res.message);
+  };
+
+  return (
+    <ModalDialog
+      title="Chia việc nhỏ từ phân công đơn vị"
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/add.png" variant="primary" onClick={handleSave}>Tạo việc nhỏ</ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Phân công đơn vị (*):</label>
+        <select className="qt-select" value={pcKey} onChange={(e) => { setPcKey(e.target.value); setMaViecNhoCha(0); }}>
+          {state.phanCongDonVis.map((p) => {
+            const cv = findCongViec(state, p.maCongViec);
+            return (
+              <option key={`${p.maCongViec}:${p.maDonVi}`} value={`${p.maCongViec}:${p.maDonVi}`}>
+                {cv?.soCongViec} - {tenDonViDayDu(state, p.maDonVi)} ({p.vaiTro})
+              </option>
+            );
+          })}
+        </select>
+        <label className="form-label">Việc nhỏ cha:</label>
+        <select className="qt-select" value={maViecNhoCha} onChange={(e) => setMaViecNhoCha(Number(e.target.value))}>
+          <option value={0}>-- Không có (Việc nhỏ gốc) --</option>
+          {parentCandidates.map((v) => <option key={v.maViecNho} value={v.maViecNho}>{v.tenViecNho}</option>)}
+        </select>
+        <label className="form-label">Tên việc nhỏ (*):</label>
+        <input className="qt-input" value={tenViecNho} onChange={(e) => setTenViecNho(e.target.value)} />
+        <label className="form-label">Bắt đầu (*):</label>
+        <input type="datetime-local" className="qt-input" value={batDau} onChange={(e) => setBatDau(e.target.value)} />
+        <label className="form-label">Kết thúc (*):</label>
+        <input type="datetime-local" className="qt-input" value={ketThuc} onChange={(e) => setKetThuc(e.target.value)} />
+        <label className="form-label">Nội dung (*):</label>
+        <textarea className="qt-textarea" value={noiDung} onChange={(e) => setNoiDung(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function PhanCongCaNhanModal({ state, maViecNho, onSubmit, onAskConfirm, onClose }) {
+  const vn = findViecNho(state, maViecNho);
+  const [filter, setFilter] = useState("");
+  const filteredQns = useMemo(() => {
+    const k = filter.trim().toLowerCase();
+    return state.quanNhans.filter((q) => {
+      if (!q.hoatDong) return false;
+      if (!k) return true;
+      return q.soHieu.toLowerCase().includes(k) || q.hoTen.toLowerCase().includes(k);
+    });
+  }, [state, filter]);
+
+  const [maQuanNhan, setMaQuanNhan] = useState(filteredQns[0]?.maQuanNhan || 1);
+  const [err, setErr] = useState("");
+
+  const activeQnId = Number(maQuanNhan) || filteredQns[0]?.maQuanNhan || 0;
+  const xd = vn && activeQnId ? kiemTraXungDot(state, activeQnId, vn.batDau, vn.ketThuc, vn.maViecNho) : { mucDo: "KHONG_GHI_NHAN", chiTiet: "" };
+
+  const handleSave = () => {
+    const res = onSubmit(maViecNho, activeQnId, false);
+    if (res.ok) return;
+    if (res.requiresSoftConflictConfirm) {
+      onAskConfirm("Xác nhận xung đột mềm", res.message, () => {
+        onSubmit(maViecNho, activeQnId, true);
+      });
+    } else {
+      setErr(res.message);
+    }
+  };
+
+  return (
+    <ModalDialog
+      title="Phân công cá nhân thực hiện việc nhỏ"
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/assign.png" variant="primary" onClick={handleSave}>Giao việc</ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Việc nhỏ:</label>
+        <strong>{vn?.tenViecNho} ({fmtShortDt(vn?.batDau)} - {fmtShortDt(vn?.ketThuc)})</strong>
+        <label className="form-label">Tìm quân nhân:</label>
+        <input className="qt-input" placeholder="Tìm số hiệu hoặc họ tên..." value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <label className="form-label">Chọn quân nhân (*):</label>
+        <select className="qt-select" value={activeQnId} onChange={(e) => { setMaQuanNhan(Number(e.target.value)); setErr(""); }}>
+          {filteredQns.slice(0, 100).map((q) => (
+            <option key={q.maQuanNhan} value={q.maQuanNhan}>
+              {q.soHieu} - {q.hoTen} ({tenDonViDayDu(state, donViHienTaiCuaQuanNhan(state, q.maQuanNhan))})
+            </option>
+          ))}
+        </select>
+        <label className="form-label">Kiểm tra lịch bận:</label>
+        <div
+          style={{
+            fontWeight: 700,
+            color: xd.mucDo === "CUNG" ? "#b91c1c" : xd.mucDo === "MEM" ? "#b45309" : "#15803d",
+          }}
+        >
+          {xd.mucDo === "CUNG"
+            ? `BỊ CHẶN (Xung đột CỨNG): ${xd.chiTiet}`
+            : xd.mucDo === "MEM"
+              ? `Cảnh báo xung đột MỀM: ${xd.chiTiet}`
+              : "Không ghi nhận xung đột lịch trong khung giờ này."}
+        </div>
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function LichBanModal({ state, onSubmit, onClose }) {
+  const [filter, setFilter] = useState("");
+  const filteredQns = useMemo(() => {
+    const k = filter.trim().toLowerCase();
+    return state.quanNhans.filter((q) => q.hoatDong && (!k || q.soHieu.toLowerCase().includes(k) || q.hoTen.toLowerCase().includes(k)));
+  }, [state, filter]);
+
+  const [maQuanNhan, setMaQuanNhan] = useState(filteredQns[0]?.maQuanNhan || 1);
+  const [loaiBan, setLoaiBan] = useState("CUNG");
+  const [batDau, setBatDau] = useState(`${state.systemDate}T08:00`);
+  const [ketThuc, setKetThuc] = useState(`${state.systemDate}T11:30`);
+  const [lyDo, setLyDo] = useState("");
+  const [err, setErr] = useState("");
+
+  const activeQnId = Number(maQuanNhan) || filteredQns[0]?.maQuanNhan || 1;
+  const handleSave = () => {
+    const res = onSubmit({ maQuanNhan: activeQnId, loaiBan, batDau, ketThuc, lyDo });
+    if (!res.ok) setErr(res.message);
+  };
+
+  return (
+    <ModalDialog
+      title="Thêm lịch bận quân nhân"
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/clock_busy.png" variant="primary" onClick={handleSave}>Lưu lịch bận</ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Tìm quân nhân:</label>
+        <input className="qt-input" placeholder="Tìm số hiệu hoặc họ tên..." value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <label className="form-label">Quân nhân (*):</label>
+        <select className="qt-select" value={activeQnId} onChange={(e) => setMaQuanNhan(Number(e.target.value))}>
+          {filteredQns.slice(0, 100).map((q) => (
+            <option key={q.maQuanNhan} value={q.maQuanNhan}>{q.soHieu} - {q.hoTen}</option>
+          ))}
+        </select>
+        <label className="form-label">Loại lịch bận (*):</label>
+        <select className="qt-select" value={loaiBan} onChange={(e) => setLoaiBan(e.target.value)}>
+          <option value="CUNG">Bận cứng (Cấm giao việc)</option>
+          <option value="MEM">Bận mềm (Cảnh báo xác nhận)</option>
+        </select>
+        <label className="form-label">Từ lúc (*):</label>
+        <input type="datetime-local" className="qt-input" value={batDau} onChange={(e) => setBatDau(e.target.value)} />
+        <label className="form-label">Đến lúc (*):</label>
+        <input type="datetime-local" className="qt-input" value={ketThuc} onChange={(e) => setKetThuc(e.target.value)} />
+        <label className="form-label">Lý do bận (*):</label>
+        <textarea className="qt-textarea" value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function XuLyHoSoModal({ state, maHoSo, initialAction = "TIEPNHAN", onSubmit, onClose }) {
+  const st = trangThaiHoSoCuaHoSo(state, maHoSo);
+  const waitDvId = st.maDonViDangCho || 1;
+  const dvXuLy = findDonVi(state, waitDvId);
+  const parentDv = dvXuLy?.maDonViCha ? findDonVi(state, dvXuLy.maDonViCha) : null;
+
+  const [hanhDong, setHanhDong] = useState(initialAction);
+  const [yKien, setYKien] = useState("");
+  const [err, setErr] = useState("");
+
+  const handleSave = () => {
+    const maDonViNhan = hanhDong === "CHUYEN" ? (parentDv?.maDonVi || null) : null;
+    const res = onSubmit(maHoSo, waitDvId, hanhDong, maDonViNhan, yKien);
+    if (!res.ok) setErr(res.message);
+  };
+
+  return (
+    <ModalDialog
+      title={`Xử lý hồ sơ #${maHoSo}`}
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/send.png" variant="primary" onClick={handleSave}>Xác nhận xử lý</ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Đơn vị đang xử lý:</label>
+        <strong>{tenDonViDayDu(state, waitDvId)}</strong>
+        <label className="form-label">Hành động (*):</label>
+        <select className="qt-select" value={hanhDong} onChange={(e) => setHanhDong(e.target.value)}>
+          <option value="TIEPNHAN">Tiếp nhận hồ sơ</option>
+          <option value="CHUYEN">Chuyển cấp trên trực tiếp</option>
+          <option value="DUYET">Phê duyệt hồ sơ</option>
+          <option value="TUCHOI">Từ chối hồ sơ</option>
+        </select>
+        <label className="form-label">Đơn vị nhận (khi chuyển):</label>
+        <select className="qt-select" disabled={hanhDong !== "CHUYEN"}>
+          {parentDv ? (
+            <option value={parentDv.maDonVi}>{tenDonViDayDu(state, parentDv.maDonVi)}</option>
+          ) : (
+            <option value="">-- Không có đơn vị cha --</option>
+          )}
+        </select>
+        <label className="form-label">Ý kiến xử lý:</label>
+        <textarea className="qt-textarea" value={yKien} onChange={(e) => setYKien(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function BaoCaoTapTheModal({ state, maCongViec, maDonVi, onSubmit, onClose }) {
+  const cv = findCongViec(state, maCongViec);
+  const [thucTeLuc, setThucTeLuc] = useState(`${state.systemDate}T17:00`);
+  const [ketQua, setKetQua] = useState("HOAN_THANH");
+  const [lyDo, setLyDo] = useState("");
+  const [noiDung, setNoiDung] = useState("");
+  const [err, setErr] = useState("");
+
+  const handleSave = () => {
+    const res = onSubmit(maCongViec, maDonVi, thucTeLuc, ketQua, lyDo, noiDung);
+    if (!res.ok) setErr(res.message);
+  };
+
+  return (
+    <ModalDialog
+      title="Nộp báo cáo tập thể (Append-only)"
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/report_group.png" variant="primary" onClick={handleSave}>Nộp báo cáo</ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Thông tin:</label>
+        <strong>{cv?.soCongViec} - {tenDonViDayDu(state, maDonVi)}</strong>
+        <label className="form-label">Thời điểm thực tế (*):</label>
+        <input type="datetime-local" className="qt-input" value={thucTeLuc} onChange={(e) => setThucTeLuc(e.target.value)} />
+        <label className="form-label">Kết quả (*):</label>
+        <select className="qt-select" value={ketQua} onChange={(e) => setKetQua(e.target.value)}>
+          <option value="HOAN_THANH">Hoàn thành</option>
+          <option value="DANG_LAM">Đang thực hiện</option>
+          <option value="KHONG_HOAN_THANH">Không hoàn thành</option>
+        </select>
+        <label className="form-label">Lý do:</label>
+        <textarea className="qt-textarea" placeholder="Bắt buộc nếu Không hoàn thành..." value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
+        <label className="form-label">Nội dung báo cáo:</label>
+        <textarea className="qt-textarea" value={noiDung} onChange={(e) => setNoiDung(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function ThamGiaThucTeModal({ state, maBaoCao, onSubmit, onClose }) {
+  const [filter, setFilter] = useState("");
+  const filteredQns = useMemo(() => {
+    const k = filter.trim().toLowerCase();
+    return state.quanNhans.filter((q) => q.hoatDong && (!k || q.soHieu.toLowerCase().includes(k) || q.hoTen.toLowerCase().includes(k)));
+  }, [state, filter]);
+
+  const [maQuanNhan, setMaQuanNhan] = useState(filteredQns[0]?.maQuanNhan || 1);
+  const [trangThai, setTrangThai] = useState("COMAT");
+  const [lyDo, setLyDo] = useState("");
+  const [err, setErr] = useState("");
+
+  const activeQnId = Number(maQuanNhan) || filteredQns[0]?.maQuanNhan || 1;
+  const handleSave = () => {
+    const res = onSubmit(maBaoCao, activeQnId, trangThai, lyDo);
+    if (!res.ok) setErr(res.message);
+  };
+
+  return (
+    <ModalDialog
+      title={`Ghi nhận tham gia thực tế (Báo cáo #${maBaoCao})`}
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/check_green.png" variant="primary" onClick={handleSave}>Ghi nhận</ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Tìm quân nhân:</label>
+        <input className="qt-input" placeholder="Tìm số hiệu hoặc họ tên..." value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <label className="form-label">Quân nhân (*):</label>
+        <select className="qt-select" value={activeQnId} onChange={(e) => setMaQuanNhan(Number(e.target.value))}>
+          {filteredQns.slice(0, 100).map((q) => <option key={q.maQuanNhan} value={q.maQuanNhan}>{q.soHieu} - {q.hoTen}</option>)}
+        </select>
+        <label className="form-label">Trạng thái (*):</label>
+        <select className="qt-select" value={trangThai} onChange={(e) => setTrangThai(e.target.value)}>
+          <option value="COMAT">Có mặt</option>
+          <option value="VANG">Vắng</option>
+          <option value="MIEN">Miễn</option>
+        </select>
+        <label className="form-label">Lý do:</label>
+        <input className="qt-input" placeholder="Bắt buộc nếu Vắng hoặc Miễn..." value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function NhanXetCaNhanModal({ state, maBaoCao, onSubmit, onClose }) {
+  const tgs = state.thamGiaThucTes.filter((t) => t.maBaoCao === maBaoCao);
+  const [maQuanNhan, setMaQuanNhan] = useState(tgs[0]?.maQuanNhan || 0);
+  const [loai, setLoai] = useState("TICHCUC");
+  const [noiDung, setNoiDung] = useState("");
+  const [err, setErr] = useState("");
+
+  const handleSave = () => {
+    const res = onSubmit(maBaoCao, Number(maQuanNhan), loai, noiDung);
+    if (!res.ok) setErr(res.message);
+  };
+
+  return (
+    <ModalDialog
+      title={`Nhận xét cá nhân (Báo cáo #${maBaoCao})`}
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/check_green.png" variant="primary" onClick={handleSave}>Lưu nhận xét</ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Quân nhân (*):</label>
+        <select className="qt-select" value={maQuanNhan} onChange={(e) => setMaQuanNhan(Number(e.target.value))}>
+          {tgs.map((t) => {
+            const q = state.quanNhans.find((x) => x.maQuanNhan === t.maQuanNhan);
+            return <option key={t.maQuanNhan} value={t.maQuanNhan}>{q?.soHieu} - {q?.hoTen}</option>;
+          })}
+        </select>
+        <label className="form-label">Phân loại (*):</label>
+        <select className="qt-select" value={loai} onChange={(e) => setLoai(e.target.value)}>
+          <option value="TICHCUC">Tích cực</option>
+          <option value="CANRUTKINHNGHIEM">Cần rút kinh nghiệm</option>
+        </select>
+        <label className="form-label">Nội dung nhận xét (*):</label>
+        <textarea className="qt-textarea" value={noiDung} onChange={(e) => setNoiDung(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function BaoCaoCaNhanModal({ state, maViecNho, maQuanNhan, onSubmit, onClose }) {
+  const vn = findViecNho(state, maViecNho);
+  const qn = state.quanNhans.find((q) => q.maQuanNhan === maQuanNhan);
+  const [thucTeLuc, setThucTeLuc] = useState(`${state.systemDate}T17:00`);
+  const [ketQua, setKetQua] = useState("HOAN_THANH");
+  const [lyDo, setLyDo] = useState("");
+  const [noiDung, setNoiDung] = useState("");
+  const [err, setErr] = useState("");
+
+  const handleSave = () => {
+    const res = onSubmit(maViecNho, maQuanNhan, thucTeLuc, ketQua, lyDo, noiDung);
+    if (!res.ok) setErr(res.message);
+  };
+
+  return (
+    <ModalDialog
+      title="Nộp báo cáo cá nhân (Append-only)"
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/report_group.png" variant="primary" onClick={handleSave}>Nộp báo cáo</ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Thông tin:</label>
+        <strong>{vn?.tenViecNho} - {qn?.hoTen} ({qn?.soHieu})</strong>
+        <label className="form-label">Thời điểm thực tế (*):</label>
+        <input type="datetime-local" className="qt-input" value={thucTeLuc} onChange={(e) => setThucTeLuc(e.target.value)} />
+        <label className="form-label">Kết quả (*):</label>
+        <select className="qt-select" value={ketQua} onChange={(e) => setKetQua(e.target.value)}>
+          <option value="HOAN_THANH">Hoàn thành</option>
+          <option value="DANG_LAM">Đang thực hiện</option>
+          <option value="KHONG_HOAN_THANH">Không hoàn thành</option>
+        </select>
+        <label className="form-label">Lý do:</label>
+        <textarea className="qt-textarea" placeholder="Bắt buộc nếu Không hoàn thành..." value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
+        <label className="form-label">Nội dung báo cáo:</label>
+        <textarea className="qt-textarea" value={noiDung} onChange={(e) => setNoiDung(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function DanhGiaModal({ state, isCollective, maBaoCaoId, onSubmit, onClose }) {
+  const bcTT = isCollective ? findBaoCaoTapThe(state, maBaoCaoId) : null;
+  const bcCN = !isCollective ? findBaoCaoCaNhan(state, maBaoCaoId) : null;
+  const vnCN = bcCN ? findViecNho(state, bcCN.maViecNho) : null;
+  const cv = bcTT ? findCongViec(state, bcTT.maCongViec) : vnCN ? findCongViec(state, vnCN.maCongViec) : null;
+  const isChatLuong = cv?.cheDoDanhGia === "CHATLUONG";
+
+  const candidateIds = new Set();
+  if (bcTT && cv) {
+    layToTienDonVi(state, bcTT.maDonVi).forEach((id) => candidateIds.add(id));
+    layToTienDonVi(state, cv.maDonViQuanLy).forEach((id) => candidateIds.add(id));
+  } else if (vnCN && cv) {
+    layToTienDonVi(state, vnCN.maDonVi).forEach((id) => candidateIds.add(id));
+    layToTienDonVi(state, cv.maDonViQuanLy).forEach((id) => candidateIds.add(id));
+  }
+  const evalUnits = Array.from(candidateIds);
+
+  const [maDonViDanhGia, setMaDonViDanhGia] = useState(evalUnits[0] || 1);
+  const [hoanThanh, setHoanThanh] = useState(true);
+  const [maMuc, setMaMuc] = useState(state.mucDanhGias[0]?.maMuc || 1);
+  const [lyDo, setLyDo] = useState("");
+  const [nhanXet, setNhanXet] = useState("");
+  const [err, setErr] = useState("");
+
+  const handleSave = () => {
+    const res = onSubmit(
+      maBaoCaoId,
+      Number(maDonViDanhGia),
+      hoanThanh,
+      hoanThanh && isChatLuong ? Number(maMuc) : null,
+      hoanThanh ? "" : lyDo,
+      nhanXet
+    );
+    if (!res.ok) setErr(res.message);
+  };
+
+  return (
+    <ModalDialog
+      title={isCollective ? "Đánh giá kết quả tập thể" : "Đánh giá kết quả cá nhân"}
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/star_eval.png" variant="primary" onClick={handleSave}>Lưu đánh giá</ActionButton>
+          <ActionButton onClick={onClose}>Hủy bỏ</ActionButton>
+        </>
+      }
+    >
+      {err && <div className="warn-banner">{err}</div>}
+      <div className="form-grid">
+        <label className="form-label">Đối tượng:</label>
+        <strong>{cv?.soCongViec} - {cv?.tenCongViec} ({isChatLuong ? "Chất lượng" : "Xác nhận"})</strong>
+        <label className="form-label">Đơn vị đánh giá (*):</label>
+        <select className="qt-select" value={maDonViDanhGia} onChange={(e) => setMaDonViDanhGia(Number(e.target.value))}>
+          {evalUnits.map((id) => <option key={id} value={id}>{tenDonViDayDu(state, id)}</option>)}
+        </select>
+        <label className="form-label">Kết quả (*):</label>
+        <select className="qt-select" value={hoanThanh ? "1" : "0"} onChange={(e) => setHoanThanh(e.target.value === "1")}>
+          <option value="1">Hoàn thành</option>
+          <option value="0">Không hoàn thành</option>
+        </select>
+        <label className="form-label">Mức chất lượng:</label>
+        <select className="qt-select" disabled={!hoanThanh || !isChatLuong} value={maMuc} onChange={(e) => setMaMuc(Number(e.target.value))}>
+          {state.mucDanhGias.map((m) => <option key={m.maMuc} value={m.maMuc}>{m.tenMuc}</option>)}
+        </select>
+        <label className="form-label">Lý do không hoàn thành:</label>
+        <textarea className="qt-textarea" disabled={hoanThanh} placeholder="Bắt buộc nếu Không hoàn thành..." value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
+        <label className="form-label">Nhận xét:</label>
+        <textarea className="qt-textarea" value={nhanXet} onChange={(e) => setNhanXet(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
