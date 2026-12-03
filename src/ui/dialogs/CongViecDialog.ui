@@ -20,22 +20,28 @@
    <string>Thêm công việc mới</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">QDialog {
-    background-color: #f4f8fd;
+   <string notr="true">* {
+    font-family: "Tahoma", "Arial", "Helvetica Neue";
+}
+QDialog {
+    background-color: #f4f5f1;
 }
 QLabel {
-    color: #162b46;
+    color: #1f2937;
 }
 QLineEdit, QComboBox, QDateEdit, QTimeEdit, QDateTimeEdit, QSpinBox, QTextEdit, QPlainTextEdit {
     background-color: #ffffff;
-    border: 1px solid #aec5de;
+    border: 1px solid #bcc5d0;
     border-radius: 2px;
     padding: 3px 6px;
-    color: #13263d;
+    color: #1f2937;
+}
+QLineEdit:focus, QComboBox:focus, QDateEdit:focus, QTimeEdit:focus, QDateTimeEdit:focus, QTextEdit:focus, QPlainTextEdit:focus {
+    border-color: #2b5d9e;
 }
 QPushButton[btnRole="primary"] {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2862ba, stop:1 #164085);
-    border: 1px solid #113573;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2b5d9e, stop:1 #18427a);
+    border: 1px solid #11315c;
     border-radius: 3px;
     color: #ffffff;
     font-weight: 600;
@@ -43,19 +49,19 @@ QPushButton[btnRole="primary"] {
     min-height: 24px;
 }
 QPushButton[btnRole="action"], QPushButton {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #dceafa);
-    border: 1px solid #8eb1d8;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #e5e8ec);
+    border: 1px solid #b4bcc6;
     border-radius: 3px;
-    color: #0d3273;
+    color: #1e293b;
     font-weight: 600;
     padding: 5px 12px;
     min-height: 24px;
 }
 QPushButton[btnRole="danger"] {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff5f5, stop:1 #fed7d7);
-    border: 1px solid #e08e8e;
+    border: 1px solid #dc8c8c;
     border-radius: 3px;
-    color: #8b1d1d;
+    color: #991b1b;
     font-weight: 600;
     padding: 5px 12px;
     min-height: 24px;
@@ -265,6 +271,10 @@ QPushButton[btnRole="danger"] {
        <property name="btnRole" stdset="0">
         <string>primary</string>
        </property>
+       <property name="icon">
+        <iconset resource="../../../resources/app.qrc">
+         <normaloff>:/icons/check_green.png</normaloff>:/icons/check_green.png</iconset>
+       </property>
       </widget>
      </item>
      <item>
@@ -284,6 +294,8 @@ QPushButton[btnRole="danger"] {
    </item>
   </layout>
  </widget>
- <resources />
+ <resources>
+  <include location="../../../resources/app.qrc" />
+ </resources>
  <connections />
 </ui>

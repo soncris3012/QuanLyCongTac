@@ -20,37 +20,39 @@
    <string>Quản lý công tác - Tiểu đoàn 1, Học viện Kỹ thuật quân sự</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">QMainWindow {
-    background-color: #e9f0f8;
+   <string notr="true">* {
+    font-family: "Tahoma", "Arial", "Helvetica Neue";
+}
+QMainWindow {
+    background-color: #f2f3ef;
 }
 QFrame#bannerFrame {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #8ec41a, stop:1 #689a04);
-    border-bottom: 1px solid #568203;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #f4f6ef);
+    border-bottom: 2px solid #b81d24;
 }
 QMenuBar#topMenuBar {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #e5f0fc, stop:1 #c4dbf6);
-    border-top: 1px solid #a9c6e8;
-    border-bottom: 1px solid #96b5db;
-    color: #0b2466;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2b5d9e, stop:1 #18427a);
+    border-bottom: 1px solid #11315c;
+    color: #ffffff;
     font-weight: 600;
     padding: 2px 6px;
-    min-height: 26px;
+    min-height: 27px;
 }
 QMenuBar#topMenuBar::item {
     background: transparent;
     padding: 4px 12px;
     margin: 1px 2px;
     border-radius: 3px;
-    color: #0b2466;
+    color: #ffffff;
 }
 QMenuBar#topMenuBar::item:selected {
-    background: #b9d6f8;
-    border: 1px solid #82aee2;
+    background: #356db6;
+    border: 1px solid #7ca8e0;
 }
 QTreeWidget#SidebarTree {
     background-color: #ffffff;
-    border: 1px solid #b5cbe4;
-    color: #162b46;
+    border: 1px solid #cdd4dc;
+    color: #1f2937;
     outline: none;
     font-size: 12px;
 }
@@ -59,98 +61,99 @@ QTreeWidget#SidebarTree::item {
     border-radius: 2px;
 }
 QTreeWidget#SidebarTree::item:hover {
-    background-color: #ebf3fc;
+    background-color: #f1f5ea;
 }
 QTreeWidget#SidebarTree::item:selected {
-    background-color: #2f77cf;
-    color: #ffffff;
-    font-weight: 600;
+    background-color: #e6f0fa;
+    color: #b81d24;
+    font-weight: 700;
 }
 QFrame#PageContainer {
     background-color: #ffffff;
-    border: 1px solid #b5cbe4;
+    border: 1px solid #cdd4dc;
 }
 QFrame#PageHeaderBar {
-    background-color: #f7faff;
-    border-bottom: 1px solid #d7e4f2;
+    background-color: #f7f8f5;
+    border-bottom: 1px solid #d5dbe2;
 }
 QLabel#PageTitleLabel {
-    color: #0d3273;
-    font-size: 16px;
+    color: #b81d24;
+    font-size: 15px;
     font-weight: 700;
 }
 QFrame#FilterBar {
-    background-color: #f3f7fc;
-    border-bottom: 1px solid #d5e2f0;
+    background-color: #fafbf9;
+    border-bottom: 1px solid #dfe4ea;
 }
 QPushButton[btnRole="action"], QPushButton#SearchBtn {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #dceafa);
-    border: 1px solid #8eb1d8;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #e5e8ec);
+    border: 1px solid #b4bcc6;
     border-radius: 3px;
-    color: #0d3273;
+    color: #1e293b;
     font-weight: 600;
-    padding: 4px 12px;
+    padding: 4px 11px;
     min-height: 22px;
 }
 QPushButton[btnRole="action"]:hover, QPushButton#SearchBtn:hover {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #c6def8);
-    border-color: #5c8ec9;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #d6e4f5);
+    border-color: #6b96ce;
+    color: #18427a;
 }
 QLineEdit, QComboBox, QDateEdit, QTimeEdit, QDateTimeEdit, QSpinBox {
     background-color: #ffffff;
-    border: 1px solid #aec5de;
+    border: 1px solid #bcc5d0;
     border-radius: 2px;
     padding: 3px 6px;
-    color: #13263d;
+    color: #1f2937;
 }
 QTableWidget {
     background-color: #ffffff;
-    alternate-background-color: #f6f9fd;
-    gridline-color: #dce6f2;
+    alternate-background-color: #f8faf3;
+    gridline-color: #dfe4ea;
     border: none;
-    color: #13263d;
-    selection-background-color: #b7d7fa;
-    selection-color: #0b2466;
+    color: #1f2937;
+    selection-background-color: #e4efd1;
+    selection-color: #162b46;
 }
 QHeaderView::section {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1d4e9b, stop:1 #113573);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #8da82e, stop:1 #6e871b);
     color: #ffffff;
     font-weight: 700;
     padding: 5px 8px;
     border: none;
-    border-right: 1px solid #3568b5;
-    border-bottom: 1px solid #0d2b5e;
+    border-right: 1px solid #a6bf4b;
+    border-bottom: 1px solid #596f13;
     min-height: 24px;
 }
 QFrame#PaginationBar {
-    background-color: #eef4fb;
-    border-top: 1px solid #c5d8ec;
+    background-color: #f2f3ef;
+    border-top: 1px solid #cdd4dc;
 }
 QPushButton[pageBtn="nav"] {
     background: transparent;
     border: 1px solid transparent;
     border-radius: 2px;
-    color: #2b4c7e;
+    color: #374151;
     padding: 2px 7px;
     min-width: 22px;
 }
 QPushButton[pageBtn="num"] {
     background: #ffffff;
-    border: 1px solid #adc5e0;
+    border: 1px solid #c4cbd4;
     border-radius: 2px;
-    color: #0d3273;
+    color: #1f2937;
     padding: 2px 7px;
     min-width: 22px;
 }
 QPushButton[pageBtn="num"][active="true"] {
-    background: #2f77cf;
-    border-color: #1d4e9b;
+    background: #b81d24;
+    border-color: #8f141a;
     color: #ffffff;
     font-weight: 700;
 }
 QStatusBar#statusBar {
-    background-color: #73a608;
-    border-top: 1px solid #598204;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #c22026, stop:1 #961419);
+    border-top: 1px solid #7f0f13;
     color: #ffffff;
     font-weight: 600;
     min-height: 24px;
@@ -178,13 +181,13 @@ QStatusBar#statusBar {
       <property name="minimumSize">
        <size>
         <width>0</width>
-        <height>48</height>
+        <height>60</height>
        </size>
       </property>
       <property name="maximumSize">
        <size>
         <width>16777215</width>
-        <height>48</height>
+        <height>60</height>
        </size>
       </property>
       <property name="frameShape">
@@ -192,32 +195,32 @@ QStatusBar#statusBar {
       </property>
       <layout class="QHBoxLayout" name="bannerLayout">
        <property name="spacing">
-        <number>10</number>
+        <number>12</number>
        </property>
        <property name="leftMargin">
-        <number>10</number>
+        <number>12</number>
        </property>
        <property name="topMargin">
-        <number>4</number>
+        <number>5</number>
        </property>
        <property name="rightMargin">
-        <number>14</number>
+        <number>18</number>
        </property>
        <property name="bottomMargin">
-        <number>4</number>
+        <number>5</number>
        </property>
        <item>
         <widget class="QLabel" name="logoLabel">
          <property name="minimumSize">
           <size>
-           <width>38</width>
-           <height>38</height>
+           <width>48</width>
+           <height>48</height>
           </size>
          </property>
          <property name="maximumSize">
           <size>
-           <width>38</width>
-           <height>38</height>
+           <width>48</width>
+           <height>48</height>
           </size>
          </property>
          <property name="text">
@@ -232,14 +235,31 @@ QStatusBar#statusBar {
         </widget>
        </item>
        <item>
-        <widget class="QLabel" name="titleLabel">
-         <property name="styleSheet">
-          <string notr="true">color: #0b2466; font-size: 15px; font-weight: 700; letter-spacing: 0.2px; background: transparent;</string>
+        <layout class="QVBoxLayout" name="leftBannerTextLayout">
+         <property name="spacing">
+          <number>1</number>
          </property>
-         <property name="text">
-          <string>QUẢN LÝ CÔNG TÁC - TIỂU ĐOÀN 1, HỌC VIỆN KỸ THUẬT QUÂN SỰ</string>
-         </property>
-        </widget>
+         <item>
+          <widget class="QLabel" name="academyLabel">
+           <property name="styleSheet">
+            <string notr="true">color: #1b6d2f; font-size: 13px; font-weight: 700; letter-spacing: 0.4px; background: transparent;</string>
+           </property>
+           <property name="text">
+            <string>HỌC VIỆN KỸ THUẬT QUÂN SỰ</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="titleLabel">
+           <property name="styleSheet">
+            <string notr="true">color: #b81d24; font-size: 16px; font-weight: 700; letter-spacing: 0.3px; background: transparent;</string>
+           </property>
+           <property name="text">
+            <string>QUẢN LÝ CÔNG TÁC - TIỂU ĐOÀN 1</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
         <spacer name="bannerSpacer">
@@ -255,17 +275,50 @@ QStatusBar#statusBar {
         </spacer>
        </item>
        <item>
-        <widget class="QLabel" name="greetingLabel">
-         <property name="styleSheet">
-          <string notr="true">color: #ffffff; font-size: 12px; font-weight: 600; background: transparent;</string>
+        <layout class="QVBoxLayout" name="rightBannerTextLayout">
+         <property name="spacing">
+          <number>0</number>
          </property>
-         <property name="text">
-          <string>Xin chào: Tiểu đoàn 1  |  10/12/2026</string>
-         </property>
-         <property name="alignment">
-          <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-         </property>
-        </widget>
+         <item>
+          <widget class="QLabel" name="systemSubLabel">
+           <property name="styleSheet">
+            <string notr="true">color: #1b6d2f; font-size: 13px; font-weight: 700; background: transparent;</string>
+           </property>
+           <property name="text">
+            <string>HỆ THỐNG CHỈ HUY - QUẢN LÝ CÔNG TÁC</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="unitLabel">
+           <property name="styleSheet">
+            <string notr="true">color: #b81d24; font-size: 12px; font-weight: 700; background: transparent;</string>
+           </property>
+           <property name="text">
+            <string>Tiểu đoàn 1</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="dateLabel">
+           <property name="styleSheet">
+            <string notr="true">color: #b81d24; font-size: 12px; font-weight: 600; background: transparent;</string>
+           </property>
+           <property name="text">
+            <string>Ngày 10/12/2026</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
       </layout>
      </widget>
@@ -366,6 +419,10 @@ QStatusBar#statusBar {
              <bold>true</bold>
             </font>
            </property>
+           <property name="icon">
+            <iconset resource="../../resources/app.qrc">
+             <normaloff>:/icons/folder_plan.png</normaloff>:/icons/folder_plan.png</iconset>
+           </property>
            <property name="expanded">
             <bool>true</bool>
            </property>
@@ -373,20 +430,36 @@ QStatusBar#statusBar {
             <property name="text">
              <string>Kế hoạch công tác</string>
             </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/page_plan.png</normaloff>:/icons/page_plan.png</iconset>
+            </property>
            </item>
            <item>
             <property name="text">
              <string>Công việc</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/task_doc.png</normaloff>:/icons/task_doc.png</iconset>
             </property>
            </item>
            <item>
             <property name="text">
              <string>Mẫu công việc</string>
             </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/template.png</normaloff>:/icons/template.png</iconset>
+            </property>
            </item>
            <item>
             <property name="text">
              <string>Lịch định kỳ</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/calendar.png</normaloff>:/icons/calendar.png</iconset>
             </property>
            </item>
           </item>
@@ -399,19 +472,35 @@ QStatusBar#statusBar {
              <bold>true</bold>
             </font>
            </property>
+           <property name="icon">
+            <iconset resource="../../resources/app.qrc">
+             <normaloff>:/icons/assign.png</normaloff>:/icons/assign.png</iconset>
+           </property>
            <item>
             <property name="text">
              <string>Phân công đơn vị</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/dept_task.png</normaloff>:/icons/dept_task.png</iconset>
             </property>
            </item>
            <item>
             <property name="text">
              <string>Việc nhỏ &amp; phân công cá nhân</string>
             </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/person_task.png</normaloff>:/icons/person_task.png</iconset>
+            </property>
            </item>
            <item>
             <property name="text">
              <string>Lịch bận quân nhân</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/clock_busy.png</normaloff>:/icons/clock_busy.png</iconset>
             </property>
            </item>
           </item>
@@ -424,9 +513,17 @@ QStatusBar#statusBar {
              <bold>true</bold>
             </font>
            </property>
+           <property name="icon">
+            <iconset resource="../../resources/app.qrc">
+             <normaloff>:/icons/dossier.png</normaloff>:/icons/dossier.png</iconset>
+           </property>
            <item>
             <property name="text">
              <string>Hồ sơ đề xuất &amp; phê duyệt</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/send.png</normaloff>:/icons/send.png</iconset>
             </property>
            </item>
           </item>
@@ -439,14 +536,26 @@ QStatusBar#statusBar {
              <bold>true</bold>
             </font>
            </property>
+           <property name="icon">
+            <iconset resource="../../resources/app.qrc">
+             <normaloff>:/icons/report_group.png</normaloff>:/icons/report_group.png</iconset>
+           </property>
            <item>
             <property name="text">
              <string>Báo cáo tập thể</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/report_group.png</normaloff>:/icons/report_group.png</iconset>
             </property>
            </item>
            <item>
             <property name="text">
              <string>Báo cáo cá nhân</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/report_person.png</normaloff>:/icons/report_person.png</iconset>
             </property>
            </item>
           </item>
@@ -459,14 +568,26 @@ QStatusBar#statusBar {
              <bold>true</bold>
             </font>
            </property>
+           <property name="icon">
+            <iconset resource="../../resources/app.qrc">
+             <normaloff>:/icons/star_eval.png</normaloff>:/icons/star_eval.png</iconset>
+           </property>
            <item>
             <property name="text">
              <string>Đánh giá tập thể</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/check_green.png</normaloff>:/icons/check_green.png</iconset>
             </property>
            </item>
            <item>
             <property name="text">
              <string>Đánh giá cá nhân</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/star_eval.png</normaloff>:/icons/star_eval.png</iconset>
             </property>
            </item>
           </item>
@@ -479,19 +600,35 @@ QStatusBar#statusBar {
              <bold>true</bold>
             </font>
            </property>
+           <property name="icon">
+            <iconset resource="../../resources/app.qrc">
+             <normaloff>:/icons/org_tree.png</normaloff>:/icons/org_tree.png</iconset>
+           </property>
            <item>
             <property name="text">
              <string>Đơn vị</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/org_tree.png</normaloff>:/icons/org_tree.png</iconset>
             </property>
            </item>
            <item>
             <property name="text">
              <string>Quân nhân &amp; quá trình công tác</string>
             </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/users.png</normaloff>:/icons/users.png</iconset>
+            </property>
            </item>
            <item>
             <property name="text">
              <string>Danh mục (Cấp bậc, Chức vụ, Mức đánh giá)</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/catalog.png</normaloff>:/icons/catalog.png</iconset>
             </property>
            </item>
           </item>
@@ -504,19 +641,35 @@ QStatusBar#statusBar {
              <bold>true</bold>
             </font>
            </property>
+           <property name="icon">
+            <iconset resource="../../resources/app.qrc">
+             <normaloff>:/icons/shield_key.png</normaloff>:/icons/shield_key.png</iconset>
+           </property>
            <item>
             <property name="text">
              <string>Tài khoản &amp; phân quyền</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/shield_key.png</normaloff>:/icons/shield_key.png</iconset>
             </property>
            </item>
            <item>
             <property name="text">
              <string>Nhật ký thao tác</string>
             </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/log.png</normaloff>:/icons/log.png</iconset>
+            </property>
            </item>
            <item>
             <property name="text">
              <string>Lịch sử sao lưu</string>
+            </property>
+            <property name="icon">
+             <iconset resource="../../resources/app.qrc">
+              <normaloff>:/icons/backup.png</normaloff>:/icons/backup.png</iconset>
             </property>
            </item>
           </item>
@@ -609,6 +762,10 @@ QStatusBar#statusBar {
                     <property name="text">
                      <string>Lập kế hoạch</string>
                     </property>
+                    <property name="icon">
+                     <iconset resource="../../resources/app.qrc">
+                      <normaloff>:/icons/add.png</normaloff>:/icons/add.png</iconset>
+                    </property>
                     <property name="btnRole" stdset="0">
                      <string>action</string>
                     </property>
@@ -618,6 +775,10 @@ QStatusBar#statusBar {
                    <widget class="QPushButton" name="designSuaBtn">
                     <property name="text">
                      <string>Sửa</string>
+                    </property>
+                    <property name="icon">
+                     <iconset resource="../../resources/app.qrc">
+                      <normaloff>:/icons/edit.png</normaloff>:/icons/edit.png</iconset>
                     </property>
                     <property name="btnRole" stdset="0">
                      <string>action</string>
@@ -629,6 +790,10 @@ QStatusBar#statusBar {
                     <property name="text">
                      <string>Xóa</string>
                     </property>
+                    <property name="icon">
+                     <iconset resource="../../resources/app.qrc">
+                      <normaloff>:/icons/delete.png</normaloff>:/icons/delete.png</iconset>
+                    </property>
                     <property name="btnRole" stdset="0">
                      <string>action</string>
                     </property>
@@ -638,6 +803,10 @@ QStatusBar#statusBar {
                    <widget class="QPushButton" name="designTrinhBtn">
                     <property name="text">
                      <string>Trình hồ sơ</string>
+                    </property>
+                    <property name="icon">
+                     <iconset resource="../../resources/app.qrc">
+                      <normaloff>:/icons/send.png</normaloff>:/icons/send.png</iconset>
                     </property>
                     <property name="btnRole" stdset="0">
                      <string>action</string>
@@ -746,6 +915,10 @@ QStatusBar#statusBar {
                    <widget class="QPushButton" name="SearchBtn">
                     <property name="text">
                      <string>Tìm kiếm</string>
+                    </property>
+                    <property name="icon">
+                     <iconset resource="../../resources/app.qrc">
+                      <normaloff>:/icons/search.png</normaloff>:/icons/search.png</iconset>
                     </property>
                    </widget>
                   </item>
@@ -876,7 +1049,7 @@ QStatusBar#statusBar {
                  </item>
                  <item row="0" column="5">
                   <property name="text">
-                   <string>Nguyễn Văn Hùng</string>
+                   <string>Trần Quốc Bảo</string>
                   </property>
                  </item>
                  <item row="0" column="6">
@@ -977,7 +1150,7 @@ QStatusBar#statusBar {
                  </item>
                  <item row="2" column="6">
                   <property name="text">
-                   <string>03/12/2026</string>
+                   <string>01/12/2026</string>
                   </property>
                  </item>
                  <item row="2" column="7">
@@ -1020,12 +1193,12 @@ QStatusBar#statusBar {
                  </item>
                  <item row="3" column="5">
                   <property name="text">
-                   <string>Lê Minh Tuấn</string>
+                   <string>Nguyễn Văn Hùng</string>
                   </property>
                  </item>
                  <item row="3" column="6">
                   <property name="text">
-                   <string>03/12/2026</string>
+                   <string>01/12/2026</string>
                   </property>
                  </item>
                  <item row="3" column="7">
@@ -1068,7 +1241,7 @@ QStatusBar#statusBar {
                  </item>
                  <item row="4" column="5">
                   <property name="text">
-                   <string>Phạm Đức Anh</string>
+                   <string>Lê Minh Tuấn</string>
                   </property>
                  </item>
                  <item row="4" column="6">
@@ -1164,7 +1337,7 @@ QStatusBar#statusBar {
                  </item>
                  <item row="6" column="5">
                   <property name="text">
-                   <string>Vũ Đình Khôi</string>
+                   <string>Nguyễn Văn Hùng</string>
                   </property>
                  </item>
                  <item row="6" column="6">
@@ -1321,31 +1494,55 @@ QStatusBar#statusBar {
    </property>
   </widget>
   <action name="actChuyenTaiKhoan">
+   <property name="icon">
+    <iconset resource="../../resources/app.qrc">
+     <normaloff>:/icons/users.png</normaloff>:/icons/users.png</iconset>
+   </property>
    <property name="text">
     <string>Chuyển tài khoản...</string>
    </property>
   </action>
   <action name="actDoiMatKhau">
+   <property name="icon">
+    <iconset resource="../../resources/app.qrc">
+     <normaloff>:/icons/shield_key.png</normaloff>:/icons/shield_key.png</iconset>
+   </property>
    <property name="text">
     <string>Đổi mật khẩu</string>
    </property>
   </action>
   <action name="actDangXuat">
+   <property name="icon">
+    <iconset resource="../../resources/app.qrc">
+     <normaloff>:/icons/go.png</normaloff>:/icons/go.png</iconset>
+   </property>
    <property name="text">
     <string>Đăng xuất</string>
    </property>
   </action>
   <action name="actThoat">
+   <property name="icon">
+    <iconset resource="../../resources/app.qrc">
+     <normaloff>:/icons/delete.png</normaloff>:/icons/delete.png</iconset>
+   </property>
    <property name="text">
     <string>Thoát</string>
    </property>
   </action>
   <action name="actHuongDan">
+   <property name="icon">
+    <iconset resource="../../resources/app.qrc">
+     <normaloff>:/icons/page_plan.png</normaloff>:/icons/page_plan.png</iconset>
+   </property>
    <property name="text">
     <string>Hướng dẫn nghiệp vụ</string>
    </property>
   </action>
   <action name="actGioiThieu">
+   <property name="icon">
+    <iconset resource="../../resources/app.qrc">
+     <normaloff>:/icons/info.png</normaloff>:/icons/info.png</iconset>
+   </property>
    <property name="text">
     <string>Giới thiệu</string>
    </property>
