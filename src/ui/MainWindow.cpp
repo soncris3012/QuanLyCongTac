@@ -1,4 +1,5 @@
 #include "ui/MainWindow.h"
+#include "ui_MainWindow.h"
 
 #include "data/MockRepository.h"
 #include "ui/dialogs/HeThongDialogs.h"
@@ -12,36 +13,14 @@
 
 #include <QApplication>
 #include <QMenu>
-#include <QMenuBar>
-#include <QSplitter>
-#include <QStatusBar>
 #include <QStyle>
-#include <QVBoxLayout>
-
-namespace Ui {
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent) {
-    setWindowTitle(QStringLiteral("Quản lý công tác - Tiểu đoàn 1, Học viện Kỹ thuật quân sự"));
-    resize(1340, 820);
-    setMinimumSize(1040, 640);
+    : QMainWindow(parent), ui(new Ui::MainWindow) {
+    ui->setupUi(this);
+    ui->topMenuBar->setNativeMenuBar(false);
 
-    auto *central = new QWidget(this);
-    setCentralWidget(central);
-    auto *rootLayout = new QVBoxLayout(central);
-    rootLayout->setContentsMargins(0, 0, 0, 0);
-    rootLayout->setSpacing(0);
-
-    // 1. Top Banner (cao 48px)
-    m_banner = new BannerHeader(central);
-    rootLayout->addWidget(m_banner);
-
-    // 2. Menu Bar nam ngay ben duoi Banner xanh la
-    auto *menuBar = new QMenuBar(central);
-    menuBar->setNativeMenuBar(false);
-    menuBar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-
-    auto *sysMenu = menuBar->addMenu(QStringLiteral("Hệ thống"));
+    auto *sysMenu = ui->topMenuBar->addMenu(QStringLiteral("Hệ thống"));
     auto *actSwitch = sysMenu->addAction(QStringLiteral("Chuyển tài khoản..."));
     auto *actChangePass = sysMenu->addAction(QStringLiteral("Đổi mật khẩu"));
     sysMenu->addSeparator();
@@ -49,50 +28,21 @@ MainWindow::MainWindow(QWidget *parent)
     sysMenu->addSeparator();
     auto *actQuit = sysMenu->addAction(QStringLiteral("Thoát"));
 
-    auto *helpMenu = menuBar->addMenu(QStringLiteral("Trợ giúp"));
+    auto *helpMenu = ui->topMenuBar->addMenu(QStringLiteral("Trợ giúp"));
     auto *actGuide = helpMenu->addAction(QStringLiteral("Hướng dẫn nghiệp vụ"));
     helpMenu->addSeparator();
     auto *actAbout = helpMenu->addAction(QStringLiteral("Giới thiệu"));
 
-    rootLayout->addWidget(menuBar);
+    ui->mainSplitter->setStretchFactor(0, 0);
+    ui->mainSplitter->setStretchFactor(1, 1);
+    ui->mainSplitter->setSizes({240, 1080});
 
-    // 3. Than chinh: QSplitter ngang (Sidebar trai + Vung noi dung phai)
-    auto *bodyWrapper = new QWidget(central);
-    auto *bodyLayout = new QHBoxLayout(bodyWrapper);
-    bodyLayout->setContentsMargins(6, 6, 6, 6);
-    bodyLayout->setSpacing(0);
-
-    auto *mainSplitter = new QSplitter(Qt::Horizontal, bodyWrapper);
-    mainSplitter->setHandleWidth(5);
-
-    m_sidebarTree = new QTreeWidget(mainSplitter);
-    m_sidebarTree->setObjectName(QStringLiteral("SidebarTree"));
-    m_sidebarTree->setHeaderHidden(true);
-    m_sidebarTree->setMinimumWidth(220);
-    m_sidebarTree->setMaximumWidth(320);
-    m_sidebarTree->setIndentation(16);
-    m_sidebarTree->setAnimated(true);
-
-    m_stacked = new QStackedWidget(mainSplitter);
-
-    mainSplitter->addWidget(m_sidebarTree);
-    mainSplitter->addWidget(m_stacked);
-    mainSplitter->setStretchFactor(0, 0);
-    mainSplitter->setStretchFactor(1, 1);
-    mainSplitter->setSizes({240, 1080});
-
-    bodyLayout->addWidget(mainSplitter);
-    rootLayout->addWidget(bodyWrapper, 1);
-
-    // 4. Status Bar duoi cung
-    auto *sb = statusBar();
-    sb->setSizeGripEnabled(false);
     m_statusLeftLabel = new QLabel(QStringLiteral("  Học viện Kỹ thuật quân sự  |  Tiểu đoàn 1"), this);
     m_statusLeftLabel->setStyleSheet(QStringLiteral("color: #ffffff; font-weight: 600; background: transparent;"));
     m_statusRightLabel = new QLabel(this);
     m_statusRightLabel->setStyleSheet(QStringLiteral("color: #ffffff; font-weight: 500; padding-right: 8px; background: transparent;"));
-    sb->addWidget(m_statusLeftLabel, 1);
-    sb->addPermanentWidget(m_statusRightLabel);
+    ui->statusBar->addWidget(m_statusLeftLabel, 1);
+    ui->statusBar->addPermanentWidget(m_statusRightLabel);
 
     buildSidebarAndPages();
 
@@ -102,10 +52,14 @@ MainWindow::MainWindow(QWidget *parent)
     connect(actQuit, &QAction::triggered, qApp, &QApplication::quit);
     connect(actGuide, &QAction::triggered, this, &MainWindow::onHuongDan);
     connect(actAbout, &QAction::triggered, this, &MainWindow::onGioiThieu);
-    connect(m_sidebarTree, &QTreeWidget::itemClicked, this, &MainWindow::onTreeItemClicked);
+    connect(ui->SidebarTree, &QTreeWidget::itemClicked, this, &MainWindow::onTreeItemClicked);
     connect(&Data::MockRepository::instance(), &Data::MockRepository::sessionChanged, this, &MainWindow::onSessionChanged);
 
     onSessionChanged();
+}
+
+MainWindow::~MainWindow() {
+    delete ui;
 }
 
 void MainWindow::buildSidebarAndPages() {
@@ -113,7 +67,7 @@ void MainWindow::buildSidebarAndPages() {
     const QIcon fileIcon = style()->standardIcon(QStyle::SP_FileIcon);
 
     auto addGroup = [this, &dirIcon](const QString &title, bool expanded = false) -> QTreeWidgetItem * {
-        auto *g = new QTreeWidgetItem(m_sidebarTree, {title});
+        auto *g = new QTreeWidgetItem(ui->SidebarTree, {title});
         g->setIcon(0, dirIcon);
         g->setData(0, Qt::UserRole, -1);
         QFont f = g->font(0);
@@ -124,62 +78,62 @@ void MainWindow::buildSidebarAndPages() {
     };
 
     auto addPage = [this, &fileIcon](QTreeWidgetItem *group, const QString &title, QWidget *page) -> QTreeWidgetItem * {
-        const int idx = m_stacked->addWidget(page);
+        const int idx = ui->stackedWidget->addWidget(page);
         auto *leaf = new QTreeWidgetItem(group, {title});
         leaf->setIcon(0, fileIcon);
         leaf->setData(0, Qt::UserRole, idx);
         return leaf;
     };
 
-    // 1. Ke hoach (mo rong mac dinh nhu anh mau)
+    // 1. Ke hoach
     auto *gKeHoach = addGroup(QStringLiteral("Kế hoạch"), true);
-    auto *firstLeaf = addPage(gKeHoach, QStringLiteral("Kế hoạch công tác"), new KeHoachPage(m_stacked));
-    addPage(gKeHoach, QStringLiteral("Công việc"), new CongViecPage(m_stacked));
-    addPage(gKeHoach, QStringLiteral("Mẫu công việc"), new MauCongViecPage(m_stacked));
-    addPage(gKeHoach, QStringLiteral("Lịch định kỳ"), new LichDinhKyPage(m_stacked));
+    auto *firstLeaf = addPage(gKeHoach, QStringLiteral("Kế hoạch công tác"), new KeHoachPage(ui->stackedWidget));
+    addPage(gKeHoach, QStringLiteral("Công việc"), new CongViecPage(ui->stackedWidget));
+    addPage(gKeHoach, QStringLiteral("Mẫu công việc"), new MauCongViecPage(ui->stackedWidget));
+    addPage(gKeHoach, QStringLiteral("Lịch định kỳ"), new LichDinhKyPage(ui->stackedWidget));
 
     // 2. Phan cong
     auto *gPhanCong = addGroup(QStringLiteral("Phân công"));
-    addPage(gPhanCong, QStringLiteral("Phân công đơn vị"), new PhanCongDonViPage(m_stacked));
-    addPage(gPhanCong, QStringLiteral("Việc nhỏ & phân công cá nhân"), new ViecNhoCaNhanPage(m_stacked));
-    addPage(gPhanCong, QStringLiteral("Lịch bận quân nhân"), new LichBanPage(m_stacked));
+    addPage(gPhanCong, QStringLiteral("Phân công đơn vị"), new PhanCongDonViPage(ui->stackedWidget));
+    addPage(gPhanCong, QStringLiteral("Việc nhỏ & phân công cá nhân"), new ViecNhoCaNhanPage(ui->stackedWidget));
+    addPage(gPhanCong, QStringLiteral("Lịch bận quân nhân"), new LichBanPage(ui->stackedWidget));
 
     // 3. Ho so duyet
     auto *gHoSo = addGroup(QStringLiteral("Hồ sơ duyệt"));
-    addPage(gHoSo, QStringLiteral("Hồ sơ đề xuất & phê duyệt"), new HoSoDuyetPage(m_stacked));
+    addPage(gHoSo, QStringLiteral("Hồ sơ đề xuất & phê duyệt"), new HoSoDuyetPage(ui->stackedWidget));
 
     // 4. Bao cao
     auto *gBaoCao = addGroup(QStringLiteral("Báo cáo"));
-    addPage(gBaoCao, QStringLiteral("Báo cáo tập thể"), new BaoCaoTapThePage(m_stacked));
-    addPage(gBaoCao, QStringLiteral("Báo cáo cá nhân"), new BaoCaoCaNhanPage(m_stacked));
+    addPage(gBaoCao, QStringLiteral("Báo cáo tập thể"), new BaoCaoTapThePage(ui->stackedWidget));
+    addPage(gBaoCao, QStringLiteral("Báo cáo cá nhân"), new BaoCaoCaNhanPage(ui->stackedWidget));
 
     // 5. Danh gia
     auto *gDanhGia = addGroup(QStringLiteral("Đánh giá"));
-    addPage(gDanhGia, QStringLiteral("Đánh giá tập thể"), new DanhGiaTapThePage(m_stacked));
-    addPage(gDanhGia, QStringLiteral("Đánh giá cá nhân"), new DanhGiaCaNhanPage(m_stacked));
+    addPage(gDanhGia, QStringLiteral("Đánh giá tập thể"), new DanhGiaTapThePage(ui->stackedWidget));
+    addPage(gDanhGia, QStringLiteral("Đánh giá cá nhân"), new DanhGiaCaNhanPage(ui->stackedWidget));
 
     // 6. To chuc
     auto *gToChuc = addGroup(QStringLiteral("Tổ chức"));
-    addPage(gToChuc, QStringLiteral("Đơn vị"), new DonViPage(m_stacked));
-    addPage(gToChuc, QStringLiteral("Quân nhân & quá trình công tác"), new QuanNhanPage(m_stacked));
-    addPage(gToChuc, QStringLiteral("Danh mục (Cấp bậc, Chức vụ, Mức đánh giá)"), new DanhMucPage(m_stacked));
+    addPage(gToChuc, QStringLiteral("Đơn vị"), new DonViPage(ui->stackedWidget));
+    addPage(gToChuc, QStringLiteral("Quân nhân & quá trình công tác"), new QuanNhanPage(ui->stackedWidget));
+    addPage(gToChuc, QStringLiteral("Danh mục (Cấp bậc, Chức vụ, Mức đánh giá)"), new DanhMucPage(ui->stackedWidget));
 
     // 7. Quan tri
     auto *gQuanTri = addGroup(QStringLiteral("Quản trị"));
-    addPage(gQuanTri, QStringLiteral("Tài khoản & phân quyền"), new TaiKhoanPage(m_stacked));
-    addPage(gQuanTri, QStringLiteral("Nhật ký thao tác"), new NhatKyPage(m_stacked));
-    addPage(gQuanTri, QStringLiteral("Lịch sử sao lưu"), new SaoLuuPage(m_stacked));
+    addPage(gQuanTri, QStringLiteral("Tài khoản & phân quyền"), new TaiKhoanPage(ui->stackedWidget));
+    addPage(gQuanTri, QStringLiteral("Nhật ký thao tác"), new NhatKyPage(ui->stackedWidget));
+    addPage(gQuanTri, QStringLiteral("Lịch sử sao lưu"), new SaoLuuPage(ui->stackedWidget));
 
-    m_sidebarTree->setCurrentItem(firstLeaf);
-    m_stacked->setCurrentIndex(0);
+    ui->SidebarTree->setCurrentItem(firstLeaf);
+    ui->stackedWidget->setCurrentIndex(0);
 }
 
 void MainWindow::onTreeItemClicked(QTreeWidgetItem *item, int column) {
     Q_UNUSED(column);
     if (!item) return;
     const int pageIdx = item->data(0, Qt::UserRole).toInt();
-    if (pageIdx >= 0 && pageIdx < m_stacked->count()) {
-        m_stacked->setCurrentIndex(pageIdx);
+    if (pageIdx >= 0 && pageIdx < ui->stackedWidget->count()) {
+        ui->stackedWidget->setCurrentIndex(pageIdx);
     } else {
         item->setExpanded(!item->isExpanded());
     }
@@ -187,7 +141,7 @@ void MainWindow::onTreeItemClicked(QTreeWidgetItem *item, int column) {
 
 void MainWindow::onSessionChanged() {
     const auto &repo = Data::MockRepository::instance();
-    m_banner->setUserInfo(repo.currentDisplayName(), repo.currentSystemDate());
+    ui->bannerHeader->setUserInfo(repo.currentDisplayName(), repo.currentSystemDate());
 
     const auto *tk = repo.currentTaiKhoan();
     const auto *qn = repo.currentQuanNhan();
@@ -215,5 +169,3 @@ void MainWindow::onGioiThieu() {
     GioiThieuDialog dlg(this);
     dlg.exec();
 }
-
-} // namespace Ui

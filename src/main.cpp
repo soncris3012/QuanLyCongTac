@@ -14,10 +14,10 @@ int main(int argc, char *argv[]) {
     QApplication::setApplicationName(QStringLiteral("QLYCONGTAC"));
     QApplication::setApplicationDisplayName(QStringLiteral("Quản lý công tác - Tiểu đoàn 1"));
 
-    Ui::applyLightFusionTheme(app);
-    app.setStyleSheet(Ui::mainStyleSheet());
+    AppUi::applyLightFusionTheme(app);
+    app.setStyleSheet(AppUi::mainStyleSheet());
 
-    Ui::MainWindow window;
+    MainWindow window;
     window.show();
     return app.exec();
 }

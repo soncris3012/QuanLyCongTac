@@ -1,17 +1,17 @@
 #pragma once
 
-#include "ui/widgets/PaginationBar.h"
-
-#include <QComboBox>
-#include <QTableWidget>
 #include <QWidget>
 
 namespace Ui {
+class BaoCaoTapThePage;
+class BaoCaoCaNhanPage;
+}
 
 class BaoCaoTapThePage : public QWidget {
     Q_OBJECT
 public:
     explicit BaoCaoTapThePage(QWidget *parent = nullptr);
+    ~BaoCaoTapThePage() override;
 
 public slots:
     void refresh();
@@ -24,20 +24,14 @@ private slots:
     void onThemNhanXet();
 
 private:
-    QComboBox *m_cvFilter = nullptr;
-    QComboBox *m_dvFilter = nullptr;
-    QComboBox *m_kqFilter = nullptr;
-    QTableWidget *m_table = nullptr;
-    QTableWidget *m_historyTable = nullptr;
-    QTableWidget *m_thamGiaTable = nullptr;
-    QTableWidget *m_nhanXetTable = nullptr;
-    PaginationBar *m_pagination = nullptr;
+    Ui::BaoCaoTapThePage *ui = nullptr;
 };
 
 class BaoCaoCaNhanPage : public QWidget {
     Q_OBJECT
 public:
     explicit BaoCaoCaNhanPage(QWidget *parent = nullptr);
+    ~BaoCaoCaNhanPage() override;
 
 public slots:
     void refresh();
@@ -48,11 +42,5 @@ private slots:
     void onNopBaoCao();
 
 private:
-    QComboBox *m_vnFilter = nullptr;
-    QComboBox *m_kqFilter = nullptr;
-    QTableWidget *m_table = nullptr;
-    QTableWidget *m_historyTable = nullptr;
-    PaginationBar *m_pagination = nullptr;
+    Ui::BaoCaoCaNhanPage *ui = nullptr;
 };
-
-} // namespace Ui

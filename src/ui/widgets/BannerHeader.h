@@ -1,16 +1,18 @@
 #pragma once
 
 #include <QDate>
-#include <QLabel>
 #include <QPixmap>
 #include <QWidget>
 
 namespace Ui {
+class BannerHeader;
+}
 
 class BannerHeader : public QWidget {
     Q_OBJECT
 public:
     explicit BannerHeader(QWidget *parent = nullptr);
+    ~BannerHeader() override;
 
     void setUserInfo(const QString &displayName, const QDate &date);
 
@@ -20,9 +22,5 @@ protected:
 private:
     QPixmap buildEmblemPixmap(int sizePx) const;
 
-    QLabel *m_logoLabel = nullptr;
-    QLabel *m_titleLabel = nullptr;
-    QLabel *m_greetingLabel = nullptr;
+    Ui::BannerHeader *ui = nullptr;
 };
-
-} // namespace Ui

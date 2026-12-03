@@ -1,19 +1,18 @@
 #pragma once
 
-#include "ui/widgets/PaginationBar.h"
-
-#include <QComboBox>
-#include <QLineEdit>
-#include <QPushButton>
-#include <QTableWidget>
 #include <QWidget>
 
 namespace Ui {
+class PhanCongDonViPage;
+class ViecNhoCaNhanPage;
+class LichBanPage;
+}
 
 class PhanCongDonViPage : public QWidget {
     Q_OBJECT
 public:
     explicit PhanCongDonViPage(QWidget *parent = nullptr);
+    ~PhanCongDonViPage() override;
 
 public slots:
     void refresh();
@@ -25,17 +24,14 @@ private slots:
     void onXoa();
 
 private:
-    QComboBox *m_cvFilter = nullptr;
-    QComboBox *m_dvFilter = nullptr;
-    QComboBox *m_vaiTroFilter = nullptr;
-    QTableWidget *m_table = nullptr;
-    PaginationBar *m_pagination = nullptr;
+    Ui::PhanCongDonViPage *ui = nullptr;
 };
 
 class ViecNhoCaNhanPage : public QWidget {
     Q_OBJECT
 public:
     explicit ViecNhoCaNhanPage(QWidget *parent = nullptr);
+    ~ViecNhoCaNhanPage() override;
 
 public slots:
     void refresh();
@@ -48,18 +44,14 @@ private slots:
     void onGoCaNhan();
 
 private:
-    QComboBox *m_cvFilter = nullptr;
-    QComboBox *m_dvFilter = nullptr;
-    QLineEdit *m_tenFilter = nullptr;
-    QTableWidget *m_table = nullptr;
-    QTableWidget *m_assigneeTable = nullptr;
-    PaginationBar *m_pagination = nullptr;
+    Ui::ViecNhoCaNhanPage *ui = nullptr;
 };
 
 class LichBanPage : public QWidget {
     Q_OBJECT
 public:
     explicit LichBanPage(QWidget *parent = nullptr);
+    ~LichBanPage() override;
 
 public slots:
     void refresh();
@@ -70,11 +62,5 @@ private slots:
     void onXoa();
 
 private:
-    QComboBox *m_dvFilter = nullptr;
-    QComboBox *m_loaiFilter = nullptr;
-    QLineEdit *m_qnFilter = nullptr;
-    QTableWidget *m_table = nullptr;
-    PaginationBar *m_pagination = nullptr;
+    Ui::LichBanPage *ui = nullptr;
 };
-
-} // namespace Ui

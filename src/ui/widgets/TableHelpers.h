@@ -12,7 +12,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-namespace Ui {
+namespace AppUi {
 
 struct StandardPageShell {
     QFrame *container = nullptr;
@@ -58,4 +58,4 @@ bool exportTableToCsv(QWidget *parent,
 
 void showOpError(QWidget *parent, const QString &title, const QString &msg);
 
-} // namespace Ui
+} // namespace AppUi
