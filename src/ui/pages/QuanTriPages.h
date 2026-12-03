@@ -1,18 +1,18 @@
 #pragma once
 
-#include "ui/widgets/PaginationBar.h"
-
-#include <QComboBox>
-#include <QLineEdit>
-#include <QTableWidget>
 #include <QWidget>
 
 namespace Ui {
+class TaiKhoanPage;
+class NhatKyPage;
+class SaoLuuPage;
+}
 
 class TaiKhoanPage : public QWidget {
     Q_OBJECT
 public:
     explicit TaiKhoanPage(QWidget *parent = nullptr);
+    ~TaiKhoanPage() override;
 
 public slots:
     void refresh();
@@ -26,16 +26,14 @@ private slots:
     void onThuHoiQuyen();
 
 private:
-    QLineEdit *m_keyFilter = nullptr;
-    QTableWidget *m_table = nullptr;
-    QTableWidget *m_permTable = nullptr;
-    PaginationBar *m_pagination = nullptr;
+    Ui::TaiKhoanPage *ui = nullptr;
 };
 
 class NhatKyPage : public QWidget {
     Q_OBJECT
 public:
     explicit NhatKyPage(QWidget *parent = nullptr);
+    ~NhatKyPage() override;
 
 public slots:
     void refresh();
@@ -44,16 +42,14 @@ private slots:
     void onSearch();
 
 private:
-    QLineEdit *m_keyFilter = nullptr;
-    QComboBox *m_loaiFilter = nullptr;
-    QTableWidget *m_table = nullptr;
-    PaginationBar *m_pagination = nullptr;
+    Ui::NhatKyPage *ui = nullptr;
 };
 
 class SaoLuuPage : public QWidget {
     Q_OBJECT
 public:
     explicit SaoLuuPage(QWidget *parent = nullptr);
+    ~SaoLuuPage() override;
 
 public slots:
     void refresh();
@@ -63,9 +59,5 @@ private slots:
     void onGhiNhan();
 
 private:
-    QComboBox *m_loaiFilter = nullptr;
-    QTableWidget *m_table = nullptr;
-    PaginationBar *m_pagination = nullptr;
+    Ui::SaoLuuPage *ui = nullptr;
 };
-
-} // namespace Ui

@@ -2,16 +2,21 @@
 
 #include "models/DomainModels.h"
 
-#include <QComboBox>
-#include <QDateTimeEdit>
 #include <QDialog>
-#include <QLabel>
-#include <QLineEdit>
-#include <QPlainTextEdit>
-#include <QRadioButton>
 #include <optional>
 
 namespace Ui {
+class PhanCongDonViDialog;
+class ViecNhoDialog;
+class PhanCongCaNhanDialog;
+class LichBanDialog;
+class XuLyHoSoDialog;
+class BaoCaoTapTheDialog;
+class ThamGiaThucTeDialog;
+class NhanXetCaNhanDialog;
+class BaoCaoCaNhanDialog;
+class DanhGiaDialog;
+}
 
 class PhanCongDonViDialog : public QDialog {
     Q_OBJECT
@@ -19,41 +24,35 @@ public:
     explicit PhanCongDonViDialog(int defaultCongViecId = 0,
                                  std::optional<Domain::PhanCongDonVi> editItem = std::nullopt,
                                  QWidget *parent = nullptr);
+    ~PhanCongDonViDialog() override;
 
 private slots:
     void onAccept();
 
 private:
+    Ui::PhanCongDonViDialog *ui = nullptr;
     std::optional<Domain::PhanCongDonVi> m_editItem;
-    QComboBox *m_congViecCombo = nullptr;
-    QComboBox *m_donViNhanCombo = nullptr;
-    QComboBox *m_vaiTroCombo = nullptr;
-    QComboBox *m_nguoiPhuTrachCombo = nullptr;
-    QPlainTextEdit *m_noiDungEdit = nullptr;
 };
 
 class ViecNhoDialog : public QDialog {
     Q_OBJECT
 public:
     explicit ViecNhoDialog(int defaultCongViecId = 0, int defaultDonViId = 0, QWidget *parent = nullptr);
+    ~ViecNhoDialog() override;
 
 private slots:
     void onAssignmentChanged();
     void onAccept();
 
 private:
-    QComboBox *m_assignCombo = nullptr;
-    QComboBox *m_chaCombo = nullptr;
-    QLineEdit *m_tenEdit = nullptr;
-    QDateTimeEdit *m_batDauEdit = nullptr;
-    QDateTimeEdit *m_ketThucEdit = nullptr;
-    QPlainTextEdit *m_noiDungEdit = nullptr;
+    Ui::ViecNhoDialog *ui = nullptr;
 };
 
 class PhanCongCaNhanDialog : public QDialog {
     Q_OBJECT
 public:
     explicit PhanCongCaNhanDialog(int maViecNho, QWidget *parent = nullptr);
+    ~PhanCongCaNhanDialog() override;
 
 private slots:
     void updateConflictBanner();
@@ -61,70 +60,62 @@ private slots:
     void onAccept();
 
 private:
+    Ui::PhanCongCaNhanDialog *ui = nullptr;
     int m_maViecNho = 0;
-    QLineEdit *m_searchEdit = nullptr;
-    QComboBox *m_quanNhanCombo = nullptr;
-    QLabel *m_conflictLabel = nullptr;
 };
 
 class LichBanDialog : public QDialog {
     Q_OBJECT
 public:
     explicit LichBanDialog(int defaultQuanNhanId = 0, QWidget *parent = nullptr);
+    ~LichBanDialog() override;
 
 private slots:
     void onFilterPersonnel(const QString &keyword);
     void onAccept();
 
 private:
-    QLineEdit *m_searchEdit = nullptr;
-    QComboBox *m_quanNhanCombo = nullptr;
-    QComboBox *m_loaiCombo = nullptr;
-    QDateTimeEdit *m_batDauEdit = nullptr;
-    QDateTimeEdit *m_ketThucEdit = nullptr;
-    QPlainTextEdit *m_lyDoEdit = nullptr;
+    Ui::LichBanDialog *ui = nullptr;
 };
 
 class XuLyHoSoDialog : public QDialog {
     Q_OBJECT
 public:
     explicit XuLyHoSoDialog(qint64 maHoSo, const QString &defaultAction = QString(), QWidget *parent = nullptr);
+    ~XuLyHoSoDialog() override;
 
 private slots:
     void onActionChanged();
     void onAccept();
 
 private:
+    Ui::XuLyHoSoDialog *ui = nullptr;
     qint64 m_maHoSo = 0;
     int m_maDonViXuLy = 0;
     std::optional<int> m_maDonViCha;
-    QComboBox *m_hanhDongCombo = nullptr;
-    QLabel *m_dvNhanLabel = nullptr;
-    QPlainTextEdit *m_yKienEdit = nullptr;
 };
 
 class BaoCaoTapTheDialog : public QDialog {
     Q_OBJECT
 public:
     BaoCaoTapTheDialog(int maCongViec, int maDonVi, QWidget *parent = nullptr);
+    ~BaoCaoTapTheDialog() override;
 
 private slots:
     void onKetQuaChanged();
     void onAccept();
 
 private:
+    Ui::BaoCaoTapTheDialog *ui = nullptr;
     int m_maCongViec = 0;
     int m_maDonVi = 0;
-    QDateTimeEdit *m_thucTeEdit = nullptr;
-    QComboBox *m_ketQuaCombo = nullptr;
-    QLineEdit *m_lyDoEdit = nullptr;
-    QPlainTextEdit *m_noiDungEdit = nullptr;
 };
 
 class ThamGiaThucTeDialog : public QDialog {
     Q_OBJECT
 public:
     explicit ThamGiaThucTeDialog(qint64 maBaoCao, QWidget *parent = nullptr);
+    ~ThamGiaThucTeDialog() override;
 
 private slots:
     void onFilterPersonnel(const QString &keyword);
@@ -132,44 +123,38 @@ private slots:
     void onAccept();
 
 private:
+    Ui::ThamGiaThucTeDialog *ui = nullptr;
     qint64 m_maBaoCao = 0;
-    QLineEdit *m_searchEdit = nullptr;
-    QComboBox *m_quanNhanCombo = nullptr;
-    QComboBox *m_trangThaiCombo = nullptr;
-    QLineEdit *m_lyDoEdit = nullptr;
 };
 
 class NhanXetCaNhanDialog : public QDialog {
     Q_OBJECT
 public:
     explicit NhanXetCaNhanDialog(qint64 maBaoCao, QWidget *parent = nullptr);
+    ~NhanXetCaNhanDialog() override;
 
 private slots:
     void onAccept();
 
 private:
+    Ui::NhanXetCaNhanDialog *ui = nullptr;
     qint64 m_maBaoCao = 0;
-    QComboBox *m_quanNhanCombo = nullptr;
-    QComboBox *m_loaiCombo = nullptr;
-    QPlainTextEdit *m_noiDungEdit = nullptr;
 };
 
 class BaoCaoCaNhanDialog : public QDialog {
     Q_OBJECT
 public:
     BaoCaoCaNhanDialog(int maViecNho, int maQuanNhan, QWidget *parent = nullptr);
+    ~BaoCaoCaNhanDialog() override;
 
 private slots:
     void onKetQuaChanged();
     void onAccept();
 
 private:
+    Ui::BaoCaoCaNhanDialog *ui = nullptr;
     int m_maViecNho = 0;
     int m_maQuanNhan = 0;
-    QDateTimeEdit *m_thucTeEdit = nullptr;
-    QComboBox *m_ketQuaCombo = nullptr;
-    QLineEdit *m_lyDoEdit = nullptr;
-    QPlainTextEdit *m_noiDungEdit = nullptr;
 };
 
 class DanhGiaDialog : public QDialog {
@@ -178,21 +163,15 @@ public:
     enum TargetKind { TapThe, CaNhan };
 
     DanhGiaDialog(TargetKind kind, qint64 maBaoCao, QWidget *parent = nullptr);
+    ~DanhGiaDialog() override;
 
 private slots:
     void updateModeStates();
     void onAccept();
 
 private:
+    Ui::DanhGiaDialog *ui = nullptr;
     TargetKind m_kind;
     qint64 m_maBaoCao = 0;
     QString m_cheDo;
-    QComboBox *m_dvDanhGiaCombo = nullptr;
-    QRadioButton *m_htRadio = nullptr;
-    QRadioButton *m_khtRadio = nullptr;
-    QComboBox *m_mucCombo = nullptr;
-    QLineEdit *m_lyDoEdit = nullptr;
-    QPlainTextEdit *m_nhanXetEdit = nullptr;
 };
-
-} // namespace Ui

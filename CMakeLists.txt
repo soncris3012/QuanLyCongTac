@@ -9,10 +9,66 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTOUIC_SEARCH_PATHS
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/dialogs
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
+)
 
 # Tu dong ho tro ca Qt 6 va Qt 5, chi su dung module Widgets
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+
+set(PROJECT_UI_FILES
+    src/ui/MainWindow.ui
+    src/ui/widgets/BannerHeader.ui
+    src/ui/widgets/PaginationBar.ui
+    src/ui/dialogs/KeHoachDialog.ui
+    src/ui/dialogs/CongViecDialog.ui
+    src/ui/dialogs/MauCongViecDialog.ui
+    src/ui/dialogs/LichDinhKyDialog.ui
+    src/ui/dialogs/SinhLichDialog.ui
+    src/ui/dialogs/TrinhHoSoDialog.ui
+    src/ui/dialogs/PhanCongDonViDialog.ui
+    src/ui/dialogs/ViecNhoDialog.ui
+    src/ui/dialogs/PhanCongCaNhanDialog.ui
+    src/ui/dialogs/LichBanDialog.ui
+    src/ui/dialogs/XuLyHoSoDialog.ui
+    src/ui/dialogs/BaoCaoTapTheDialog.ui
+    src/ui/dialogs/ThamGiaThucTeDialog.ui
+    src/ui/dialogs/NhanXetCaNhanDialog.ui
+    src/ui/dialogs/BaoCaoCaNhanDialog.ui
+    src/ui/dialogs/DanhGiaDialog.ui
+    src/ui/dialogs/LoginDialog.ui
+    src/ui/dialogs/DoiMatKhauDialog.ui
+    src/ui/dialogs/GioiThieuDialog.ui
+    src/ui/dialogs/HuongDanDialog.ui
+    src/ui/dialogs/DonViDialog.ui
+    src/ui/dialogs/QuanNhanDialog.ui
+    src/ui/dialogs/DieuChuyenDialog.ui
+    src/ui/dialogs/TaiKhoanDialog.ui
+    src/ui/dialogs/CapQuyenDialog.ui
+    src/ui/dialogs/SaoLuuDialog.ui
+    src/ui/pages/KeHoachPage.ui
+    src/ui/pages/CongViecPage.ui
+    src/ui/pages/MauCongViecPage.ui
+    src/ui/pages/LichDinhKyPage.ui
+    src/ui/pages/PhanCongDonViPage.ui
+    src/ui/pages/ViecNhoCaNhanPage.ui
+    src/ui/pages/LichBanPage.ui
+    src/ui/pages/HoSoDuyetPage.ui
+    src/ui/pages/BaoCaoTapThePage.ui
+    src/ui/pages/BaoCaoCaNhanPage.ui
+    src/ui/pages/DanhGiaTapThePage.ui
+    src/ui/pages/DanhGiaCaNhanPage.ui
+    src/ui/pages/DonViPage.ui
+    src/ui/pages/QuanNhanPage.ui
+    src/ui/pages/DanhMucPage.ui
+    src/ui/pages/TaiKhoanPage.ui
+    src/ui/pages/NhatKyPage.ui
+    src/ui/pages/SaoLuuPage.ui
+)
 
 set(PROJECT_SOURCES
     src/main.cpp
@@ -49,6 +105,7 @@ set(PROJECT_SOURCES
     src/ui/pages/ToChucPages.cpp
     src/ui/pages/QuanTriPages.h
     src/ui/pages/QuanTriPages.cpp
+    ${PROJECT_UI_FILES}
     resources/app.qrc
 )
 

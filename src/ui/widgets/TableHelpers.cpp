@@ -11,7 +11,7 @@
 #include <QStandardPaths>
 #include <algorithm>
 
-namespace Ui {
+namespace AppUi {
 
 StandardPageShell createStandardPageShell(QWidget *parentPage, const QString &titleUpper) {
     StandardPageShell shell;
@@ -323,4 +323,4 @@ void showOpError(QWidget *parent, const QString &title, const QString &msg) {
     QMessageBox::warning(parent, title, msg);
 }
 
-} // namespace Ui
+} // namespace AppUi

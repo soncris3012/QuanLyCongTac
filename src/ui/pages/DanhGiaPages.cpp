@@ -1,96 +1,63 @@
 #include "ui/pages/DanhGiaPages.h"
+#include "ui_DanhGiaCaNhanPage.h"
+#include "ui_DanhGiaTapThePage.h"
 
 #include "data/MockRepository.h"
 #include "ui/dialogs/NghiepVuDialogs.h"
 #include "ui/widgets/TableHelpers.h"
-
-#include <QLabel>
-#include <QSplitter>
-#include <QTabWidget>
-#include <QVBoxLayout>
-
-namespace Ui {
 
 // ============================================================================
 // DanhGiaTapThePage
 // ============================================================================
 
 DanhGiaTapThePage::DanhGiaTapThePage(QWidget *parent)
-    : QWidget(parent) {
-    auto shell = createStandardPageShell(this, QStringLiteral("ĐÁNH GIÁ TẬP THỂ"));
+    : QWidget(parent), ui(new Ui::DanhGiaTapThePage) {
+    ui->setupUi(this);
 
-    auto *dgBtn = makeActionButton(QStringLiteral("Đánh giá kết quả (lần mới)"), this);
-    shell.actionLayout->addWidget(dgBtn);
+    AppUi::populateDonViCombo(ui->dvFilter, true, false, false);
+    ui->cheDoFilter->addItem(QStringLiteral("-- Tất cả --"), QString());
+    ui->cheDoFilter->addItem(QStringLiteral("Xác nhận"), QStringLiteral("XACNHAN"));
+    ui->cheDoFilter->addItem(QStringLiteral("Chất lượng"), QStringLiteral("CHATLUONG"));
 
-    m_dvFilter = new QComboBox(this);
-    populateDonViCombo(m_dvFilter, true, false, false);
-    m_cheDoFilter = new QComboBox(this);
-    m_cheDoFilter->addItem(QStringLiteral("-- Tất cả --"), QString());
-    m_cheDoFilter->addItem(QStringLiteral("Xác nhận"), QStringLiteral("XACNHAN"));
-    m_cheDoFilter->addItem(QStringLiteral("Chất lượng"), QStringLiteral("CHATLUONG"));
-    auto *searchBtn = makeSearchButton(this);
-
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Đơn vị báo cáo:"), this));
-    shell.filterLayout->addWidget(m_dvFilter);
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Chế độ đánh giá:"), this));
-    shell.filterLayout->addWidget(m_cheDoFilter);
-    shell.filterLayout->addStretch(1);
-    shell.filterLayout->addWidget(searchBtn);
-
-    auto *splitter = new QSplitter(Qt::Vertical, this);
-    auto *topPane = new QWidget(splitter);
-    auto *topLay = new QVBoxLayout(topPane);
-    topLay->setContentsMargins(0, 0, 0, 0);
-    topLay->setSpacing(0);
-
-    m_table = new QTableWidget(topPane);
-    setupDataTable(
-        m_table,
+    AppUi::setupDataTable(
+        ui->table,
         {QString(), QStringLiteral("Mã BC"), QStringLiteral("Công việc"), QStringLiteral("Đơn vị báo cáo"),
          QStringLiteral("Lần BC"), QStringLiteral("Chế độ"), QStringLiteral("Kết quả báo cáo"),
          QStringLiteral("Đánh giá mới nhất"), QStringLiteral("Mức chất lượng")},
         true, {34, 70, 225, 155, 65, 95, 125, 140, 120}, 2);
 
-    m_pagination = new PaginationBar(topPane);
-    topLay->addWidget(m_table, 1);
-    topLay->addWidget(m_pagination);
-
-    auto *tabs = new QTabWidget(splitter);
-    m_historyTable = new QTableWidget(tabs);
-    setupDataTable(
-        m_historyTable,
+    AppUi::setupDataTable(
+        ui->historyTable,
         {QStringLiteral("Lần ĐG"), QStringLiteral("Đơn vị đánh giá"), QStringLiteral("Kết quả"),
          QStringLiteral("Mức đánh giá"), QStringLiteral("Lý do (nếu KHT)"), QStringLiteral("Nhận xét"),
          QStringLiteral("Người đánh giá"), QStringLiteral("Thời điểm")},
         false, {60, 150, 120, 110, 150, 220, 150, 120}, 5);
-    tabs->addTab(m_historyTable, QStringLiteral("Lịch sử các lần đánh giá tập thể"));
 
-    splitter->addWidget(topPane);
-    splitter->addWidget(tabs);
-    splitter->setStretchFactor(0, 3);
-    splitter->setStretchFactor(1, 2);
-    shell.bodyLayout->addWidget(splitter, 1);
+    ui->splitter->setStretchFactor(0, 7);
+    ui->splitter->setStretchFactor(1, 4);
 
-    connect(dgBtn, &QPushButton::clicked, this, &DanhGiaTapThePage::onDanhGia);
-    connect(searchBtn, &QPushButton::clicked, this, &DanhGiaTapThePage::onSearch);
-    connect(m_dvFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &DanhGiaTapThePage::onSearch);
-    connect(m_cheDoFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &DanhGiaTapThePage::onSearch);
-    connect(m_pagination, &PaginationBar::paginationChanged, this, &DanhGiaTapThePage::refresh);
-    connect(m_table, &QTableWidget::itemSelectionChanged, this, &DanhGiaTapThePage::refreshHistory);
+    connect(ui->dgBtn, &QPushButton::clicked, this, &DanhGiaTapThePage::onDanhGia);
+    connect(ui->SearchBtn, &QPushButton::clicked, this, &DanhGiaTapThePage::onSearch);
+    connect(ui->dvFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &DanhGiaTapThePage::onSearch);
+    connect(ui->cheDoFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &DanhGiaTapThePage::onSearch);
+    connect(ui->pagination, &PaginationBar::paginationChanged, this, &DanhGiaTapThePage::refresh);
+    connect(ui->table, &QTableWidget::itemSelectionChanged, this, &DanhGiaTapThePage::refreshHistory);
     connect(&Data::MockRepository::instance(), &Data::MockRepository::dataChanged, this, &DanhGiaTapThePage::refresh);
 
     refresh();
 }
 
+DanhGiaTapThePage::~DanhGiaTapThePage() { delete ui; }
+
 void DanhGiaTapThePage::onSearch() {
-    m_pagination->resetToFirstPage();
+    ui->pagination->resetToFirstPage();
     refresh();
 }
 
 void DanhGiaTapThePage::refresh() {
     const auto &repo = Data::MockRepository::instance();
-    const int dvId = m_dvFilter->currentData().toInt();
-    const QString cheDo = m_cheDoFilter->currentData().toString();
+    const int dvId = ui->dvFilter->currentData().toInt();
+    const QString cheDo = ui->cheDoFilter->currentData().toString();
 
     QList<Domain::BaoCaoTapThe> filtered;
     for (const auto &bc : repo.baoCaoTapThes()) {
@@ -100,17 +67,17 @@ void DanhGiaTapThePage::refresh() {
         filtered.push_back(bc);
     }
 
-    m_pagination->setTotalRecords(filtered.size());
-    const int start = m_pagination->startIndex();
-    const int end = m_pagination->endIndex(filtered.size());
+    ui->pagination->setTotalRecords(filtered.size());
+    const int start = ui->pagination->startIndex();
+    const int end = ui->pagination->endIndex(filtered.size());
 
-    const qint64 prev = activeRowId(m_table);
-    m_table->setRowCount(0);
+    const qint64 prev = AppUi::activeRowId(ui->table);
+    ui->table->setRowCount(0);
     int restoreRow = -1;
     for (int i = start; i < end; ++i) {
         const auto &bc = filtered[i];
-        const int r = m_table->rowCount();
-        m_table->insertRow(r);
+        const int r = ui->table->rowCount();
+        ui->table->insertRow(r);
         if (bc.maBaoCao == prev) restoreRow = r;
 
         const auto *cv = repo.findCongViec(bc.maCongViec);
@@ -126,48 +93,49 @@ void DanhGiaTapThePage::refresh() {
             }
         }
 
-        setCheckCell(m_table, r, bc.maBaoCao);
-        setTextCell(m_table, r, 1, QStringLiteral("BC-%1").arg(bc.maBaoCao, 3, 10, QLatin1Char('0')), Qt::AlignCenter);
-        setTextCell(m_table, r, 2, cv ? QStringLiteral("%1 - %2").arg(cv->soCongViec, cv->tenCongViec) : QString());
-        setTextCell(m_table, r, 3, repo.tenDonViDayDu(bc.maDonVi));
-        setTextCell(m_table, r, 4, QString::number(bc.lanBaoCao), Qt::AlignCenter);
-        setTextCell(m_table, r, 5, cv ? Domain::formatCheDoDanhGia(cv->cheDoDanhGia) : QString(), Qt::AlignCenter);
-        setTextCell(m_table, r, 6, Domain::formatKetQuaBaoCao(bc.ketQua), Qt::AlignCenter);
-        setTextCell(m_table, r, 7, dgKetQua, Qt::AlignCenter, dgColor);
-        setTextCell(m_table, r, 8, dgMuc, Qt::AlignCenter);
+        AppUi::setCheckCell(ui->table, r, bc.maBaoCao);
+        AppUi::setTextCell(ui->table, r, 1, QStringLiteral("BC-%1").arg(bc.maBaoCao, 3, 10, QLatin1Char('0')), Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 2, cv ? QStringLiteral("%1 - %2").arg(cv->soCongViec, cv->tenCongViec) : QString());
+        AppUi::setTextCell(ui->table, r, 3, repo.tenDonViDayDu(bc.maDonVi));
+        AppUi::setTextCell(ui->table, r, 4, QString::number(bc.lanBaoCao), Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 5, cv ? Domain::formatCheDoDanhGia(cv->cheDoDanhGia) : QString(), Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 6, Domain::formatKetQuaBaoCao(bc.ketQua), Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 7, dgKetQua, Qt::AlignCenter, dgColor);
+        AppUi::setTextCell(ui->table, r, 8, dgMuc, Qt::AlignCenter);
     }
 
-    adjustTableColumns(m_table, 2, true, 165);
-    if (restoreRow >= 0) m_table->selectRow(restoreRow);
-    else if (m_table->rowCount() > 0) m_table->selectRow(0);
+    AppUi::adjustTableColumns(ui->table, 2, true, 165);
+    if (restoreRow >= 0) ui->table->selectRow(restoreRow);
+    else if (ui->table->rowCount() > 0) ui->table->selectRow(0);
     refreshHistory();
 }
 
 void DanhGiaTapThePage::refreshHistory() {
-    m_historyTable->setRowCount(0);
-    const qint64 bcId = activeRowId(m_table);
+    ui->historyTable->setRowCount(0);
+    const qint64 bcId = AppUi::activeRowId(ui->table);
     if (bcId <= 0) return;
     const auto &repo = Data::MockRepository::instance();
     for (const auto &dg : repo.danhGiaTapThes()) {
         if (dg.maBaoCao != bcId) continue;
-        const int r = m_historyTable->rowCount();
-        m_historyTable->insertRow(r);
+        const int r = ui->historyTable->rowCount();
+        ui->historyTable->insertRow(r);
         const auto *muc = dg.maMuc.has_value() ? repo.findMucDanhGia(*dg.maMuc) : nullptr;
-        setTextCell(m_historyTable, r, 0, QString::number(dg.lanDanhGia), Qt::AlignCenter);
-        setTextCell(m_historyTable, r, 1, repo.tenDonViDayDu(dg.maDonViDanhGia));
-        setTextCell(m_historyTable, r, 2, dg.hoanThanh ? QStringLiteral("Hoàn thành") : QStringLiteral("Không hoàn thành"), Qt::AlignCenter);
-        setTextCell(m_historyTable, r, 3, muc ? muc->tenMuc : QStringLiteral("--"), Qt::AlignCenter);
-        setTextCell(m_historyTable, r, 4, dg.lyDo);
-        setTextCell(m_historyTable, r, 5, dg.nhanXet);
-        setTextCell(m_historyTable, r, 6, repo.tenNguoiDungTaiKhoan(dg.maNguoiDanhGia));
-        setTextCell(m_historyTable, r, 7, dg.danhGiaLuc.toString(QStringLiteral("dd/MM/yyyy HH:mm")), Qt::AlignCenter);
+        AppUi::setTextCell(ui->historyTable, r, 0, QString::number(dg.lanDanhGia), Qt::AlignCenter);
+        AppUi::setTextCell(ui->historyTable, r, 1, repo.tenDonViDayDu(dg.maDonViDanhGia));
+        AppUi::setTextCell(ui->historyTable, r, 2, dg.hoanThanh ? QStringLiteral("Hoàn thành") : QStringLiteral("Không hoàn thành"), Qt::AlignCenter);
+        AppUi::setTextCell(ui->historyTable, r, 3, muc ? muc->tenMuc : QStringLiteral("--"), Qt::AlignCenter);
+        AppUi::setTextCell(ui->historyTable, r, 4, dg.lyDo);
+        AppUi::setTextCell(ui->historyTable, r, 5, dg.nhanXet);
+        AppUi::setTextCell(ui->historyTable, r, 6, repo.tenNguoiDungTaiKhoan(dg.maNguoiDanhGia));
+        AppUi::setTextCell(ui->historyTable, r, 7, dg.danhGiaLuc.toString(QStringLiteral("dd/MM/yyyy HH:mm")), Qt::AlignCenter);
     }
+    AppUi::adjustTableColumns(ui->historyTable, 5, false, 165);
 }
 
 void DanhGiaTapThePage::onDanhGia() {
-    const qint64 bcId = activeRowId(m_table);
+    const qint64 bcId = AppUi::activeRowId(ui->table);
     if (bcId <= 0) {
-        showOpError(this, QStringLiteral("Chưa chọn báo cáo"), QStringLiteral("Vui lòng chọn báo cáo tập thể cần đánh giá."));
+        AppUi::showOpError(this, QStringLiteral("Chưa chọn báo cáo"), QStringLiteral("Vui lòng chọn báo cáo tập thể cần đánh giá."));
         return;
     }
     DanhGiaDialog dlg(DanhGiaDialog::TapThe, bcId, this);
@@ -179,75 +147,50 @@ void DanhGiaTapThePage::onDanhGia() {
 // ============================================================================
 
 DanhGiaCaNhanPage::DanhGiaCaNhanPage(QWidget *parent)
-    : QWidget(parent) {
-    auto shell = createStandardPageShell(this, QStringLiteral("ĐÁNH GIÁ CÁ NHÂN"));
+    : QWidget(parent), ui(new Ui::DanhGiaCaNhanPage) {
+    ui->setupUi(this);
 
-    auto *dgBtn = makeActionButton(QStringLiteral("Đánh giá cá nhân (lần mới)"), this);
-    shell.actionLayout->addWidget(dgBtn);
+    ui->cheDoFilter->addItem(QStringLiteral("-- Tất cả --"), QString());
+    ui->cheDoFilter->addItem(QStringLiteral("Xác nhận"), QStringLiteral("XACNHAN"));
+    ui->cheDoFilter->addItem(QStringLiteral("Chất lượng"), QStringLiteral("CHATLUONG"));
 
-    m_cheDoFilter = new QComboBox(this);
-    m_cheDoFilter->addItem(QStringLiteral("-- Tất cả --"), QString());
-    m_cheDoFilter->addItem(QStringLiteral("Xác nhận"), QStringLiteral("XACNHAN"));
-    m_cheDoFilter->addItem(QStringLiteral("Chất lượng"), QStringLiteral("CHATLUONG"));
-    auto *searchBtn = makeSearchButton(this);
-
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Chế độ đánh giá:"), this));
-    shell.filterLayout->addWidget(m_cheDoFilter);
-    shell.filterLayout->addStretch(1);
-    shell.filterLayout->addWidget(searchBtn);
-
-    auto *splitter = new QSplitter(Qt::Vertical, this);
-    auto *topPane = new QWidget(splitter);
-    auto *topLay = new QVBoxLayout(topPane);
-    topLay->setContentsMargins(0, 0, 0, 0);
-    topLay->setSpacing(0);
-
-    m_table = new QTableWidget(topPane);
-    setupDataTable(
-        m_table,
+    AppUi::setupDataTable(
+        ui->table,
         {QString(), QStringLiteral("Mã BC"), QStringLiteral("Việc nhỏ"), QStringLiteral("Quân nhân"),
          QStringLiteral("Lần BC"), QStringLiteral("Chế độ"), QStringLiteral("Kết quả báo cáo"),
          QStringLiteral("Đánh giá mới nhất"), QStringLiteral("Mức chất lượng")},
         true, {34, 70, 220, 175, 65, 95, 125, 140, 120}, 2);
 
-    m_pagination = new PaginationBar(topPane);
-    topLay->addWidget(m_table, 1);
-    topLay->addWidget(m_pagination);
-
-    auto *tabs = new QTabWidget(splitter);
-    m_historyTable = new QTableWidget(tabs);
-    setupDataTable(
-        m_historyTable,
+    AppUi::setupDataTable(
+        ui->historyTable,
         {QStringLiteral("Lần ĐG"), QStringLiteral("Đơn vị đánh giá"), QStringLiteral("Kết quả"),
          QStringLiteral("Mức đánh giá"), QStringLiteral("Lý do (nếu KHT)"), QStringLiteral("Nhận xét"),
          QStringLiteral("Người đánh giá"), QStringLiteral("Thời điểm")},
         false, {60, 150, 120, 110, 150, 220, 150, 120}, 5);
-    tabs->addTab(m_historyTable, QStringLiteral("Lịch sử các lần đánh giá cá nhân"));
 
-    splitter->addWidget(topPane);
-    splitter->addWidget(tabs);
-    splitter->setStretchFactor(0, 3);
-    splitter->setStretchFactor(1, 2);
-    shell.bodyLayout->addWidget(splitter, 1);
+    ui->splitter->setStretchFactor(0, 7);
+    ui->splitter->setStretchFactor(1, 4);
 
-    connect(dgBtn, &QPushButton::clicked, this, &DanhGiaCaNhanPage::onDanhGia);
-    connect(searchBtn, &QPushButton::clicked, this, &DanhGiaCaNhanPage::onSearch);
-    connect(m_cheDoFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &DanhGiaCaNhanPage::onSearch);
-    connect(m_pagination, &PaginationBar::paginationChanged, this, &DanhGiaCaNhanPage::refresh);
-    connect(m_table, &QTableWidget::itemSelectionChanged, this, &DanhGiaCaNhanPage::refreshHistory);
+    connect(ui->dgBtn, &QPushButton::clicked, this, &DanhGiaCaNhanPage::onDanhGia);
+    connect(ui->SearchBtn, &QPushButton::clicked, this, &DanhGiaCaNhanPage::onSearch);
+    connect(ui->cheDoFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &DanhGiaCaNhanPage::onSearch);
+    connect(ui->pagination, &PaginationBar::paginationChanged, this, &DanhGiaCaNhanPage::refresh);
+    connect(ui->table, &QTableWidget::itemSelectionChanged, this, &DanhGiaCaNhanPage::refreshHistory);
     connect(&Data::MockRepository::instance(), &Data::MockRepository::dataChanged, this, &DanhGiaCaNhanPage::refresh);
 
     refresh();
 }
 
+DanhGiaCaNhanPage::~DanhGiaCaNhanPage() { delete ui; }
+
 void DanhGiaCaNhanPage::onSearch() {
-    m_pagination->resetToFirstPage();
+    ui->pagination->resetToFirstPage();
     refresh();
 }
 
 void DanhGiaCaNhanPage::refresh() {
     const auto &repo = Data::MockRepository::instance();
-    const QString cheDo = m_cheDoFilter->currentData().toString();
+    const QString cheDo = ui->cheDoFilter->currentData().toString();
 
     QList<Domain::BaoCaoCaNhan> filtered;
     for (const auto &bc : repo.baoCaoCaNhans()) {
@@ -257,17 +200,17 @@ void DanhGiaCaNhanPage::refresh() {
         filtered.push_back(bc);
     }
 
-    m_pagination->setTotalRecords(filtered.size());
-    const int start = m_pagination->startIndex();
-    const int end = m_pagination->endIndex(filtered.size());
+    ui->pagination->setTotalRecords(filtered.size());
+    const int start = ui->pagination->startIndex();
+    const int end = ui->pagination->endIndex(filtered.size());
 
-    const qint64 prev = activeRowId(m_table);
-    m_table->setRowCount(0);
+    const qint64 prev = AppUi::activeRowId(ui->table);
+    ui->table->setRowCount(0);
     int restoreRow = -1;
     for (int i = start; i < end; ++i) {
         const auto &bc = filtered[i];
-        const int r = m_table->rowCount();
-        m_table->insertRow(r);
+        const int r = ui->table->rowCount();
+        ui->table->insertRow(r);
         if (bc.maBaoCaoCaNhan == prev) restoreRow = r;
 
         const auto *vn = repo.findViecNho(bc.maViecNho);
@@ -283,52 +226,51 @@ void DanhGiaCaNhanPage::refresh() {
             }
         }
 
-        setCheckCell(m_table, r, bc.maBaoCaoCaNhan);
-        setTextCell(m_table, r, 1, QStringLiteral("BCN-%1").arg(bc.maBaoCaoCaNhan, 3, 10, QLatin1Char('0')), Qt::AlignCenter);
-        setTextCell(m_table, r, 2, vn ? vn->tenViecNho : QString());
-        setTextCell(m_table, r, 3, qn ? QStringLiteral("%1 (%2)").arg(qn->hoTen, qn->soHieu) : QString());
-        setTextCell(m_table, r, 4, QString::number(bc.lanBaoCao), Qt::AlignCenter);
-        setTextCell(m_table, r, 5, cv ? Domain::formatCheDoDanhGia(cv->cheDoDanhGia) : QString(), Qt::AlignCenter);
-        setTextCell(m_table, r, 6, Domain::formatKetQuaBaoCao(bc.ketQua), Qt::AlignCenter);
-        setTextCell(m_table, r, 7, dgKetQua, Qt::AlignCenter);
-        setTextCell(m_table, r, 8, dgMuc, Qt::AlignCenter);
+        AppUi::setCheckCell(ui->table, r, bc.maBaoCaoCaNhan);
+        AppUi::setTextCell(ui->table, r, 1, QStringLiteral("BCN-%1").arg(bc.maBaoCaoCaNhan, 3, 10, QLatin1Char('0')), Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 2, vn ? vn->tenViecNho : QString());
+        AppUi::setTextCell(ui->table, r, 3, qn ? QStringLiteral("%1 (%2)").arg(qn->hoTen, qn->soHieu) : QString());
+        AppUi::setTextCell(ui->table, r, 4, QString::number(bc.lanBaoCao), Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 5, cv ? Domain::formatCheDoDanhGia(cv->cheDoDanhGia) : QString(), Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 6, Domain::formatKetQuaBaoCao(bc.ketQua), Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 7, dgKetQua, Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 8, dgMuc, Qt::AlignCenter);
     }
 
-    adjustTableColumns(m_table, 2, true, 165);
-    if (restoreRow >= 0) m_table->selectRow(restoreRow);
-    else if (m_table->rowCount() > 0) m_table->selectRow(0);
+    AppUi::adjustTableColumns(ui->table, 2, true, 165);
+    if (restoreRow >= 0) ui->table->selectRow(restoreRow);
+    else if (ui->table->rowCount() > 0) ui->table->selectRow(0);
     refreshHistory();
 }
 
 void DanhGiaCaNhanPage::refreshHistory() {
-    m_historyTable->setRowCount(0);
-    const qint64 bcId = activeRowId(m_table);
+    ui->historyTable->setRowCount(0);
+    const qint64 bcId = AppUi::activeRowId(ui->table);
     if (bcId <= 0) return;
     const auto &repo = Data::MockRepository::instance();
     for (const auto &dg : repo.danhGiaCaNhans()) {
         if (dg.maBaoCaoCaNhan != bcId) continue;
-        const int r = m_historyTable->rowCount();
-        m_historyTable->insertRow(r);
+        const int r = ui->historyTable->rowCount();
+        ui->historyTable->insertRow(r);
         const auto *muc = dg.maMuc.has_value() ? repo.findMucDanhGia(*dg.maMuc) : nullptr;
-        setTextCell(m_historyTable, r, 0, QString::number(dg.lanDanhGia), Qt::AlignCenter);
-        setTextCell(m_historyTable, r, 1, repo.tenDonViDayDu(dg.maDonViDanhGia));
-        setTextCell(m_historyTable, r, 2, dg.hoanThanh ? QStringLiteral("Hoàn thành") : QStringLiteral("Không hoàn thành"), Qt::AlignCenter);
-        setTextCell(m_historyTable, r, 3, muc ? muc->tenMuc : QStringLiteral("--"), Qt::AlignCenter);
-        setTextCell(m_historyTable, r, 4, dg.lyDo);
-        setTextCell(m_historyTable, r, 5, dg.nhanXet);
-        setTextCell(m_historyTable, r, 6, repo.tenNguoiDungTaiKhoan(dg.maNguoiDanhGia));
-        setTextCell(m_historyTable, r, 7, dg.danhGiaLuc.toString(QStringLiteral("dd/MM/yyyy HH:mm")), Qt::AlignCenter);
+        AppUi::setTextCell(ui->historyTable, r, 0, QString::number(dg.lanDanhGia), Qt::AlignCenter);
+        AppUi::setTextCell(ui->historyTable, r, 1, repo.tenDonViDayDu(dg.maDonViDanhGia));
+        AppUi::setTextCell(ui->historyTable, r, 2, dg.hoanThanh ? QStringLiteral("Hoàn thành") : QStringLiteral("Không hoàn thành"), Qt::AlignCenter);
+        AppUi::setTextCell(ui->historyTable, r, 3, muc ? muc->tenMuc : QStringLiteral("--"), Qt::AlignCenter);
+        AppUi::setTextCell(ui->historyTable, r, 4, dg.lyDo);
+        AppUi::setTextCell(ui->historyTable, r, 5, dg.nhanXet);
+        AppUi::setTextCell(ui->historyTable, r, 6, repo.tenNguoiDungTaiKhoan(dg.maNguoiDanhGia));
+        AppUi::setTextCell(ui->historyTable, r, 7, dg.danhGiaLuc.toString(QStringLiteral("dd/MM/yyyy HH:mm")), Qt::AlignCenter);
     }
+    AppUi::adjustTableColumns(ui->historyTable, 5, false, 165);
 }
 
 void DanhGiaCaNhanPage::onDanhGia() {
-    const qint64 bcId = activeRowId(m_table);
+    const qint64 bcId = AppUi::activeRowId(ui->table);
     if (bcId <= 0) {
-        showOpError(this, QStringLiteral("Chưa chọn báo cáo"), QStringLiteral("Vui lòng chọn báo cáo cá nhân cần đánh giá."));
+        AppUi::showOpError(this, QStringLiteral("Chưa chọn báo cáo"), QStringLiteral("Vui lòng chọn báo cáo cá nhân cần đánh giá."));
         return;
     }
     DanhGiaDialog dlg(DanhGiaDialog::CaNhan, bcId, this);
     dlg.exec();
 }
-
-} // namespace Ui

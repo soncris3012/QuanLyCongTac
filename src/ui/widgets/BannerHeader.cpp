@@ -1,45 +1,25 @@
 #include "ui/widgets/BannerHeader.h"
+#include "ui_BannerHeader.h"
 
-#include <QHBoxLayout>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPolygonF>
 #include <QtMath>
 
-namespace Ui {
-
 BannerHeader::BannerHeader(QWidget *parent)
-    : QWidget(parent) {
-    setFixedHeight(48);
-
-    auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(10, 4, 14, 4);
-    layout->setSpacing(10);
-
-    m_logoLabel = new QLabel(this);
-    m_logoLabel->setFixedSize(38, 38);
-    m_logoLabel->setPixmap(buildEmblemPixmap(38));
-
-    m_titleLabel = new QLabel(QStringLiteral("QUẢN LÝ CÔNG TÁC - TIỂU ĐOÀN 1, HỌC VIỆN KỸ THUẬT QUÂN SỰ"), this);
-    m_titleLabel->setStyleSheet(QStringLiteral(
-        "color: #0b2466; font-size: 15px; font-weight: 700; letter-spacing: 0.2px; background: transparent;"));
-
-    m_greetingLabel = new QLabel(this);
-    m_greetingLabel->setStyleSheet(QStringLiteral(
-        "color: #ffffff; font-size: 12px; font-weight: 600; background: transparent;"));
-    m_greetingLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-
-    layout->addWidget(m_logoLabel);
-    layout->addWidget(m_titleLabel);
-    layout->addStretch(1);
-    layout->addWidget(m_greetingLabel);
-
+    : QWidget(parent), ui(new Ui::BannerHeader) {
+    ui->setupUi(this);
+    ui->logoLabel->setPixmap(buildEmblemPixmap(38));
     setUserInfo(QStringLiteral("Tiểu đoàn 1"), QDate(2026, 12, 10));
 }
 
+BannerHeader::~BannerHeader() {
+    delete ui;
+}
+
 void BannerHeader::setUserInfo(const QString &displayName, const QDate &date) {
-    m_greetingLabel->setText(QStringLiteral("Xin chào: %1  |  %2")
-                                 .arg(displayName, date.toString(QStringLiteral("dd/MM/yyyy"))));
+    ui->greetingLabel->setText(QStringLiteral("Xin chào: %1  |  %2")
+                                   .arg(displayName, date.toString(QStringLiteral("dd/MM/yyyy"))));
 }
 
 void BannerHeader::paintEvent(QPaintEvent *event) {
@@ -75,7 +55,6 @@ QPixmap BannerHeader::buildEmblemPixmap(int sizePx) const {
         painter.setPen(QPen(QColor(QStringLiteral("#ffffff")), dpr * 1.2));
         painter.drawEllipse(QRectF(1, 1, px - 2, px - 2));
     } else {
-        // Fallback: huy hieu tron ve bang QPainter
         painter.setBrush(QColor(QStringLiteral("#0d5c2e")));
         painter.setPen(QPen(QColor(QStringLiteral("#facc15")), dpr * 2.0));
         painter.drawEllipse(QRectF(2, 2, px - 4, px - 4));
@@ -98,5 +77,3 @@ QPixmap BannerHeader::buildEmblemPixmap(int sizePx) const {
     out.setDevicePixelRatio(dpr);
     return out;
 }
-
-} // namespace Ui

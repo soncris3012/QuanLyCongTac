@@ -1,18 +1,18 @@
 #pragma once
 
-#include "ui/widgets/BannerHeader.h"
-
 #include <QLabel>
 #include <QMainWindow>
-#include <QStackedWidget>
-#include <QTreeWidget>
+#include <QTreeWidgetItem>
 
 namespace Ui {
+class MainWindow;
+}
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
 
 private slots:
     void onTreeItemClicked(QTreeWidgetItem *item, int column);
@@ -25,11 +25,7 @@ private slots:
 private:
     void buildSidebarAndPages();
 
-    BannerHeader *m_banner = nullptr;
-    QTreeWidget *m_sidebarTree = nullptr;
-    QStackedWidget *m_stacked = nullptr;
+    Ui::MainWindow *ui = nullptr;
     QLabel *m_statusLeftLabel = nullptr;
     QLabel *m_statusRightLabel = nullptr;
 };
-
-} // namespace Ui

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>HuongDanDialog</class>
+ <widget class="QDialog" name="HuongDanDialog">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>560</width><height>380</height></rect></property>
+  <property name="minimumSize"><size><width>560</width><height>380</height></size></property>
+  <property name="windowTitle"><string>Hướng dẫn nghiệp vụ</string></property>
+  <layout class="QVBoxLayout" name="rootLayout">
+   <item>
+    <widget class="QPlainTextEdit" name="guideText">
+     <property name="readOnly"><bool>true</bool></property>
+     <property name="plainText"><string>1. Quy trình lập và trình duyệt Kế hoạch:
+   - Lập kế hoạch công tác và thêm các công việc thuộc kế hoạch.
+   - Kế hoạch phải có ít nhất 1 công việc trước khi trình hồ sơ.
+   - Sau khi trình hồ sơ, nội dung kế hoạch và công việc thuộc kế hoạch được đóng băng.
+
+2. Công việc thường xuyên và đột xuất:
+   - Công việc thường xuyên được sinh tự động từ Mẫu công việc và Lịch định kỳ.
+   - Chỉ công việc Đột xuất được trình hồ sơ đề xuất phê duyệt độc lập.
+
+3. Phân công đơn vị và cá nhân:
+   - Công việc phải ở trạng thái Đã phê duyệt (hoặc lịch thường xuyên đang hoạt động).
+   - Phải chỉ định đúng 1 đơn vị Chủ trì trước khi phân công các đơn vị Phối hợp.
+   - Khi giao quân nhân vào việc nhỏ, hệ thống tự kiểm tra xung đột lịch bận Cứng / Mềm.
+
+4. Báo cáo và Đánh giá:
+   - Báo cáo và đánh giá lưu vết theo từng lần mới, không sửa xóa lần cũ.
+   - Công việc chế độ Chất lượng khi đánh giá Hoàn thành bắt buộc chọn Mức đánh giá.</string></property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="btnRow">
+     <item><spacer name="spLeft"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+     <item>
+      <widget class="QPushButton" name="closeBtn">
+       <property name="cursor"><cursorShape>PointingHandCursor</cursorShape></property>
+       <property name="text"><string>Đóng</string></property>
+       <property name="btnRole" stdset="0"><string>primary</string></property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

@@ -6,7 +6,7 @@
 #include <QPalette>
 #include <QString>
 
-namespace Ui {
+namespace AppUi {
 
 inline void applyLightFusionTheme(QApplication &app) {
     QPalette pal;
@@ -287,4 +287,4 @@ inline QString mainStyleSheet() {
     )QSS");
 }
 
-} // namespace Ui
+} // namespace AppUi

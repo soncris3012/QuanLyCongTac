@@ -1,4 +1,7 @@
 #include "ui/pages/ToChucPages.h"
+#include "ui_DanhMucPage.h"
+#include "ui_DonViPage.h"
+#include "ui_QuanNhanPage.h"
 
 #include "data/MockRepository.h"
 #include "ui/dialogs/HeThongDialogs.h"
@@ -6,80 +9,51 @@
 
 #include <QHeaderView>
 #include <QInputDialog>
-#include <QLabel>
 #include <QMap>
-#include <QSplitter>
-#include <QVBoxLayout>
-
-namespace Ui {
 
 // ============================================================================
 // DonViPage
 // ============================================================================
 
 DonViPage::DonViPage(QWidget *parent)
-    : QWidget(parent) {
-    auto shell = createStandardPageShell(this, QStringLiteral("ĐƠN VỊ TỔ CHỨC"));
+    : QWidget(parent), ui(new Ui::DonViPage) {
+    ui->setupUi(this);
 
-    auto *themBtn = makeActionButton(QStringLiteral("Thêm đơn vị"), this);
-    auto *suaBtn = makeActionButton(QStringLiteral("Sửa đơn vị"), this);
-    auto *toggleBtn = makeActionButton(QStringLiteral("Bật/Ngừng"), this);
-    shell.actionLayout->addWidget(themBtn);
-    shell.actionLayout->addWidget(suaBtn);
-    shell.actionLayout->addWidget(toggleBtn);
+    ui->capFilter->addItem(QStringLiteral("-- Tất cả --"), QString());
+    ui->capFilter->addItem(QStringLiteral("Tiểu đoàn"), QStringLiteral("TIEUDOAN"));
+    ui->capFilter->addItem(QStringLiteral("Đại đội"), QStringLiteral("DAIDOI"));
+    ui->capFilter->addItem(QStringLiteral("Lớp chuyên ngành"), QStringLiteral("LOPCN"));
 
-    m_searchFilter = new QLineEdit(this);
-    m_searchFilter->setPlaceholderText(QStringLiteral("Tìm ký hiệu hoặc tên đơn vị..."));
-    m_searchFilter->setMinimumWidth(210);
-    m_capFilter = new QComboBox(this);
-    m_capFilter->addItem(QStringLiteral("-- Tất cả --"), QString());
-    m_capFilter->addItem(QStringLiteral("Tiểu đoàn"), QStringLiteral("TIEUDOAN"));
-    m_capFilter->addItem(QStringLiteral("Đại đội"), QStringLiteral("DAIDOI"));
-    m_capFilter->addItem(QStringLiteral("Lớp chuyên ngành"), QStringLiteral("LOPCN"));
-    auto *searchBtn = makeSearchButton(this);
+    ui->OrgTree->setColumnCount(5);
+    ui->OrgTree->setHeaderLabels({QStringLiteral("Đơn vị (Cây tổ chức)"), QStringLiteral("Ký hiệu"),
+                                  QStringLiteral("Cấp đơn vị"), QStringLiteral("Quân số hiện tại"),
+                                  QStringLiteral("Trạng thái")});
+    ui->OrgTree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    ui->OrgTree->setColumnWidth(1, 145);
+    ui->OrgTree->setColumnWidth(2, 150);
+    ui->OrgTree->setColumnWidth(3, 125);
+    ui->OrgTree->setColumnWidth(4, 130);
 
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Từ khóa:"), this));
-    shell.filterLayout->addWidget(m_searchFilter);
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Cấp đơn vị:"), this));
-    shell.filterLayout->addWidget(m_capFilter);
-    shell.filterLayout->addStretch(1);
-    shell.filterLayout->addWidget(searchBtn);
-
-    m_tree = new QTreeWidget(this);
-    m_tree->setObjectName(QStringLiteral("OrgTree"));
-    m_tree->setAlternatingRowColors(true);
-    m_tree->setColumnCount(5);
-    m_tree->setHeaderLabels({QStringLiteral("Đơn vị (Cây tổ chức)"), QStringLiteral("Ký hiệu"),
-                             QStringLiteral("Cấp đơn vị"), QStringLiteral("Quân số hiện tại"),
-                             QStringLiteral("Trạng thái")});
-    m_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    m_tree->setColumnWidth(1, 145);
-    m_tree->setColumnWidth(2, 150);
-    m_tree->setColumnWidth(3, 125);
-    m_tree->setColumnWidth(4, 130);
-
-    m_pagination = new PaginationBar(this);
-    shell.bodyLayout->addWidget(m_tree, 1);
-    shell.bodyLayout->addWidget(m_pagination);
-
-    connect(themBtn, &QPushButton::clicked, this, &DonViPage::onThem);
-    connect(suaBtn, &QPushButton::clicked, this, &DonViPage::onSua);
-    connect(toggleBtn, &QPushButton::clicked, this, &DonViPage::onDaoTrangThai);
-    connect(searchBtn, &QPushButton::clicked, this, &DonViPage::refresh);
-    connect(m_searchFilter, &QLineEdit::returnPressed, this, &DonViPage::refresh);
-    connect(m_capFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &DonViPage::refresh);
-    connect(m_tree, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *, int) { onSua(); });
+    connect(ui->themBtn, &QPushButton::clicked, this, &DonViPage::onThem);
+    connect(ui->suaBtn, &QPushButton::clicked, this, &DonViPage::onSua);
+    connect(ui->toggleBtn, &QPushButton::clicked, this, &DonViPage::onDaoTrangThai);
+    connect(ui->SearchBtn, &QPushButton::clicked, this, &DonViPage::refresh);
+    connect(ui->searchFilter, &QLineEdit::returnPressed, this, &DonViPage::refresh);
+    connect(ui->capFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &DonViPage::refresh);
+    connect(ui->OrgTree, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *, int) { onSua(); });
     connect(&Data::MockRepository::instance(), &Data::MockRepository::dataChanged, this, &DonViPage::refresh);
 
     refresh();
 }
 
+DonViPage::~DonViPage() { delete ui; }
+
 void DonViPage::refresh() {
     const auto &repo = Data::MockRepository::instance();
-    const QString key = m_searchFilter->text().trimmed();
-    const QString cap = m_capFilter->currentData().toString();
+    const QString key = ui->searchFilter->text().trimmed();
+    const QString cap = ui->capFilter->currentData().toString();
 
-    m_tree->clear();
+    ui->OrgTree->clear();
     const bool flatFilter = !key.isEmpty() || !cap.isEmpty();
 
     QMap<int, QTreeWidgetItem *> nodeMap;
@@ -108,13 +82,13 @@ void DonViPage::refresh() {
         if (!flatFilter && dv.maDonViCha.has_value() && nodeMap.contains(*dv.maDonViCha)) {
             nodeMap[*dv.maDonViCha]->addChild(item);
         } else {
-            m_tree->addTopLevelItem(item);
+            ui->OrgTree->addTopLevelItem(item);
         }
         nodeMap.insert(dv.maDonVi, item);
     }
 
-    m_tree->expandAll();
-    m_pagination->setTotalRecords(totalMatched);
+    ui->OrgTree->expandAll();
+    ui->pagination->setTotalRecords(totalMatched);
 }
 
 void DonViPage::onThem() {
@@ -123,9 +97,9 @@ void DonViPage::onThem() {
 }
 
 void DonViPage::onSua() {
-    auto *item = m_tree->currentItem();
+    auto *item = ui->OrgTree->currentItem();
     if (!item) {
-        showOpError(this, QStringLiteral("Chưa chọn đơn vị"), QStringLiteral("Vui lòng chọn đơn vị cần sửa."));
+        AppUi::showOpError(this, QStringLiteral("Chưa chọn đơn vị"), QStringLiteral("Vui lòng chọn đơn vị cần sửa."));
         return;
     }
     const int dvId = item->data(0, Qt::UserRole).toInt();
@@ -136,11 +110,11 @@ void DonViPage::onSua() {
 }
 
 void DonViPage::onDaoTrangThai() {
-    auto *item = m_tree->currentItem();
+    auto *item = ui->OrgTree->currentItem();
     if (!item) return;
     const int dvId = item->data(0, Qt::UserRole).toInt();
     const auto res = Data::MockRepository::instance().daoTrangThaiDonVi(dvId);
-    if (!res.ok) showOpError(this, QStringLiteral("Lỗi"), res.message);
+    if (!res.ok) AppUi::showOpError(this, QStringLiteral("Lỗi"), res.message);
 }
 
 // ============================================================================
@@ -148,107 +122,63 @@ void DonViPage::onDaoTrangThai() {
 // ============================================================================
 
 QuanNhanPage::QuanNhanPage(QWidget *parent)
-    : QWidget(parent) {
-    auto shell = createStandardPageShell(this, QStringLiteral("QUÂN NHÂN & QUÁ TRÌNH CÔNG TÁC"));
+    : QWidget(parent), ui(new Ui::QuanNhanPage) {
+    ui->setupUi(this);
 
-    auto *themBtn = makeActionButton(QStringLiteral("Thêm quân nhân"), this);
-    auto *dcBtn = makeActionButton(QStringLiteral("Điều chuyển đơn vị"), this);
-    auto *csvBtn = makeActionButton(QStringLiteral("Xuất CSV"), this);
-    shell.actionLayout->addWidget(themBtn);
-    shell.actionLayout->addWidget(dcBtn);
-    shell.actionLayout->addWidget(csvBtn);
-
-    m_keyFilter = new QLineEdit(this);
-    m_keyFilter->setPlaceholderText(QStringLiteral("Tìm số hiệu hoặc họ tên..."));
-    m_keyFilter->setMinimumWidth(165);
-
-    m_dvFilter = new QComboBox(this);
-    populateDonViCombo(m_dvFilter, true, false, false);
-    m_dvFilter->setMinimumWidth(175);
-
+    AppUi::populateDonViCombo(ui->dvFilter, true, false, false);
     const auto &repo = Data::MockRepository::instance();
-    m_cbFilter = new QComboBox(this);
-    m_cbFilter->addItem(QStringLiteral("-- Tất cả --"), 0);
-    for (const auto &c : repo.capBacs()) m_cbFilter->addItem(c.tenCapBac, c.maCapBac);
+    ui->cbFilter->addItem(QStringLiteral("-- Tất cả --"), 0);
+    for (const auto &c : repo.capBacs()) ui->cbFilter->addItem(c.tenCapBac, c.maCapBac);
 
-    m_cvFilter = new QComboBox(this);
-    m_cvFilter->addItem(QStringLiteral("-- Tất cả --"), 0);
-    for (const auto &c : repo.chucVus()) m_cvFilter->addItem(c.tenChucVu, c.maChucVu);
+    ui->cvFilter->addItem(QStringLiteral("-- Tất cả --"), 0);
+    for (const auto &c : repo.chucVus()) ui->cvFilter->addItem(c.tenChucVu, c.maChucVu);
 
-    auto *searchBtn = makeSearchButton(this);
-
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Tìm kiếm:"), this));
-    shell.filterLayout->addWidget(m_keyFilter);
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Đơn vị:"), this));
-    shell.filterLayout->addWidget(m_dvFilter);
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Cấp bậc:"), this));
-    shell.filterLayout->addWidget(m_cbFilter);
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Chức vụ:"), this));
-    shell.filterLayout->addWidget(m_cvFilter);
-    shell.filterLayout->addStretch(1);
-    shell.filterLayout->addWidget(searchBtn);
-
-    auto *splitter = new QSplitter(Qt::Vertical, this);
-    auto *topPane = new QWidget(splitter);
-    auto *topLay = new QVBoxLayout(topPane);
-    topLay->setContentsMargins(0, 0, 0, 0);
-    topLay->setSpacing(0);
-
-    m_table = new QTableWidget(topPane);
-    setupDataTable(
-        m_table,
+    AppUi::setupDataTable(
+        ui->table,
         {QString(), QStringLiteral("Số hiệu"), QStringLiteral("Họ và tên"), QStringLiteral("Cấp bậc"),
          QStringLiteral("Chức vụ"), QStringLiteral("Đơn vị hiện tại"), QStringLiteral("Trạng thái")},
         true, {34, 90, 230, 125, 145, 220, 130}, 5);
 
-    m_pagination = new PaginationBar(topPane);
-    topLay->addWidget(m_table, 1);
-    topLay->addWidget(m_pagination);
-
-    auto *tabs = new QTabWidget(splitter);
-    m_qtTable = new QTableWidget(tabs);
-    setupDataTable(
-        m_qtTable,
+    AppUi::setupDataTable(
+        ui->qtTable,
         {QStringLiteral("Đơn vị công tác"), QStringLiteral("Ký hiệu"), QStringLiteral("Từ thời điểm"),
          QStringLiteral("Đến thời điểm"), QStringLiteral("Trạng thái")},
         false, {260, 140, 140, 140, 140}, 0);
-    tabs->addTab(m_qtTable, QStringLiteral("Quá trình công tác theo đơn vị"));
 
-    splitter->addWidget(topPane);
-    splitter->addWidget(tabs);
-    splitter->setStretchFactor(0, 3);
-    splitter->setStretchFactor(1, 1);
-    shell.bodyLayout->addWidget(splitter, 1);
+    ui->splitter->setStretchFactor(0, 7);
+    ui->splitter->setStretchFactor(1, 3);
 
-    connect(themBtn, &QPushButton::clicked, this, &QuanNhanPage::onThem);
-    connect(dcBtn, &QPushButton::clicked, this, &QuanNhanPage::onDieuChuyen);
-    connect(csvBtn, &QPushButton::clicked, this, [this]() {
-        exportTableToCsv(this, m_table, QStringLiteral("DanhSachQuanNhan.csv"), true);
+    connect(ui->themBtn, &QPushButton::clicked, this, &QuanNhanPage::onThem);
+    connect(ui->dcBtn, &QPushButton::clicked, this, &QuanNhanPage::onDieuChuyen);
+    connect(ui->csvBtn, &QPushButton::clicked, this, [this]() {
+        AppUi::exportTableToCsv(this, ui->table, QStringLiteral("DanhSachQuanNhan.csv"), true);
     });
-    connect(searchBtn, &QPushButton::clicked, this, &QuanNhanPage::onSearch);
-    connect(m_keyFilter, &QLineEdit::returnPressed, this, &QuanNhanPage::onSearch);
-    connect(m_dvFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &QuanNhanPage::onSearch);
-    connect(m_cbFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &QuanNhanPage::onSearch);
-    connect(m_cvFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &QuanNhanPage::onSearch);
-    connect(m_pagination, &PaginationBar::paginationChanged, this, &QuanNhanPage::refresh);
-    connect(m_table, &QTableWidget::itemSelectionChanged, this, &QuanNhanPage::refreshQuaTrinh);
+    connect(ui->SearchBtn, &QPushButton::clicked, this, &QuanNhanPage::onSearch);
+    connect(ui->keyFilter, &QLineEdit::returnPressed, this, &QuanNhanPage::onSearch);
+    connect(ui->dvFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &QuanNhanPage::onSearch);
+    connect(ui->cbFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &QuanNhanPage::onSearch);
+    connect(ui->cvFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &QuanNhanPage::onSearch);
+    connect(ui->pagination, &PaginationBar::paginationChanged, this, &QuanNhanPage::refresh);
+    connect(ui->table, &QTableWidget::itemSelectionChanged, this, &QuanNhanPage::refreshQuaTrinh);
     connect(&Data::MockRepository::instance(), &Data::MockRepository::dataChanged, this, &QuanNhanPage::refresh);
 
     refresh();
 }
 
+QuanNhanPage::~QuanNhanPage() { delete ui; }
+
 void QuanNhanPage::onSearch() {
-    m_pagination->resetToFirstPage();
+    ui->pagination->resetToFirstPage();
     refresh();
 }
 
 void QuanNhanPage::refresh() {
     const auto &repo = Data::MockRepository::instance();
-    const QString key = m_keyFilter->text().trimmed();
-    const int dvFilter = m_dvFilter->currentData().toInt();
+    const QString key = ui->keyFilter->text().trimmed();
+    const int dvFilter = ui->dvFilter->currentData().toInt();
     const QList<int> dvScope = dvFilter > 0 ? repo.layConChauDonVi(dvFilter, true) : QList<int>{};
-    const int cbFilter = m_cbFilter->currentData().toInt();
-    const int cvFilter = m_cvFilter->currentData().toInt();
+    const int cbFilter = ui->cbFilter->currentData().toInt();
+    const int cvFilter = ui->cvFilter->currentData().toInt();
 
     QList<Domain::QuanNhan> filtered;
     for (const auto &qn : repo.quanNhans()) {
@@ -263,57 +193,57 @@ void QuanNhanPage::refresh() {
         filtered.push_back(qn);
     }
 
-    m_pagination->setTotalRecords(filtered.size());
-    const int start = m_pagination->startIndex();
-    const int end = m_pagination->endIndex(filtered.size());
+    ui->pagination->setTotalRecords(filtered.size());
+    const int start = ui->pagination->startIndex();
+    const int end = ui->pagination->endIndex(filtered.size());
 
-    const int prev = static_cast<int>(activeRowId(m_table));
-    m_table->setRowCount(0);
+    const int prev = static_cast<int>(AppUi::activeRowId(ui->table));
+    ui->table->setRowCount(0);
     int restoreRow = -1;
     for (int i = start; i < end; ++i) {
         const auto &qn = filtered[i];
-        const int r = m_table->rowCount();
-        m_table->insertRow(r);
+        const int r = ui->table->rowCount();
+        ui->table->insertRow(r);
         if (qn.maQuanNhan == prev) restoreRow = r;
 
         const auto *cb = repo.findCapBac(qn.maCapBac);
         const auto *cv = repo.findChucVu(qn.maChucVu);
         const int dvId = repo.donViHienTaiCuaQuanNhan(qn.maQuanNhan);
 
-        setCheckCell(m_table, r, qn.maQuanNhan);
-        setTextCell(m_table, r, 1, qn.soHieu, Qt::AlignCenter);
-        setTextCell(m_table, r, 2, qn.hoTen);
-        setTextCell(m_table, r, 3, cb ? cb->tenCapBac : QString());
-        setTextCell(m_table, r, 4, cv ? cv->tenChucVu : QString());
-        setTextCell(m_table, r, 5, repo.tenDonViDayDu(dvId));
-        setTextCell(m_table, r, 6, qn.hoatDong ? QStringLiteral("Đang công tác") : QStringLiteral("Ngừng hoạt động"),
-                    Qt::AlignCenter, qn.hoatDong ? QColor(QStringLiteral("#15803d")) : QColor(QStringLiteral("#b91c1c")));
+        AppUi::setCheckCell(ui->table, r, qn.maQuanNhan);
+        AppUi::setTextCell(ui->table, r, 1, qn.soHieu, Qt::AlignCenter);
+        AppUi::setTextCell(ui->table, r, 2, qn.hoTen);
+        AppUi::setTextCell(ui->table, r, 3, cb ? cb->tenCapBac : QString());
+        AppUi::setTextCell(ui->table, r, 4, cv ? cv->tenChucVu : QString());
+        AppUi::setTextCell(ui->table, r, 5, repo.tenDonViDayDu(dvId));
+        AppUi::setTextCell(ui->table, r, 6, qn.hoatDong ? QStringLiteral("Đang công tác") : QStringLiteral("Ngừng hoạt động"),
+                           Qt::AlignCenter, qn.hoatDong ? QColor(QStringLiteral("#15803d")) : QColor(QStringLiteral("#b91c1c")));
     }
 
-    adjustTableColumns(m_table, 5, true, 185);
-    if (restoreRow >= 0) m_table->selectRow(restoreRow);
-    else if (m_table->rowCount() > 0) m_table->selectRow(0);
+    AppUi::adjustTableColumns(ui->table, 5, true, 185);
+    if (restoreRow >= 0) ui->table->selectRow(restoreRow);
+    else if (ui->table->rowCount() > 0) ui->table->selectRow(0);
     refreshQuaTrinh();
 }
 
 void QuanNhanPage::refreshQuaTrinh() {
-    m_qtTable->setRowCount(0);
-    const int qnId = static_cast<int>(activeRowId(m_table));
+    ui->qtTable->setRowCount(0);
+    const int qnId = static_cast<int>(AppUi::activeRowId(ui->table));
     if (qnId <= 0) return;
 
     const auto &repo = Data::MockRepository::instance();
     for (const auto &qt : repo.quaTrinhDonVis()) {
         if (qt.maQuanNhan != qnId) continue;
-        const int r = m_qtTable->rowCount();
-        m_qtTable->insertRow(r);
+        const int r = ui->qtTable->rowCount();
+        ui->qtTable->insertRow(r);
         const auto *dv = repo.findDonVi(qt.maDonVi);
-        setTextCell(m_qtTable, r, 0, repo.tenDonViDayDu(qt.maDonVi));
-        setTextCell(m_qtTable, r, 1, dv ? dv->kyHieu : QString(), Qt::AlignCenter);
-        setTextCell(m_qtTable, r, 2, qt.tuLuc.toString(QStringLiteral("dd/MM/yyyy HH:mm")), Qt::AlignCenter);
-        setTextCell(m_qtTable, r, 3, qt.denLuc.has_value() ? qt.denLuc->toString(QStringLiteral("dd/MM/yyyy HH:mm")) : QStringLiteral("--"), Qt::AlignCenter);
-        setTextCell(m_qtTable, r, 4, qt.denLuc.has_value() ? QStringLiteral("Đã chuyển") : QStringLiteral("Hiện tại"), Qt::AlignCenter);
+        AppUi::setTextCell(ui->qtTable, r, 0, repo.tenDonViDayDu(qt.maDonVi));
+        AppUi::setTextCell(ui->qtTable, r, 1, dv ? dv->kyHieu : QString(), Qt::AlignCenter);
+        AppUi::setTextCell(ui->qtTable, r, 2, qt.tuLuc.toString(QStringLiteral("dd/MM/yyyy HH:mm")), Qt::AlignCenter);
+        AppUi::setTextCell(ui->qtTable, r, 3, qt.denLuc.has_value() ? qt.denLuc->toString(QStringLiteral("dd/MM/yyyy HH:mm")) : QStringLiteral("--"), Qt::AlignCenter);
+        AppUi::setTextCell(ui->qtTable, r, 4, qt.denLuc.has_value() ? QStringLiteral("Đã chuyển") : QStringLiteral("Hiện tại"), Qt::AlignCenter);
     }
-    adjustTableColumns(m_qtTable, 0, false, 165);
+    AppUi::adjustTableColumns(ui->qtTable, 0, false, 165);
 }
 
 void QuanNhanPage::onThem() {
@@ -322,9 +252,9 @@ void QuanNhanPage::onThem() {
 }
 
 void QuanNhanPage::onDieuChuyen() {
-    const int qnId = static_cast<int>(activeRowId(m_table));
+    const int qnId = static_cast<int>(AppUi::activeRowId(ui->table));
     if (qnId <= 0) {
-        showOpError(this, QStringLiteral("Chưa chọn quân nhân"), QStringLiteral("Vui lòng chọn quân nhân cần điều chuyển đơn vị."));
+        AppUi::showOpError(this, QStringLiteral("Chưa chọn quân nhân"), QStringLiteral("Vui lòng chọn quân nhân cần điều chuyển đơn vị."));
         return;
     }
     DieuChuyenDialog dlg(qnId, this);
@@ -336,109 +266,82 @@ void QuanNhanPage::onDieuChuyen() {
 // ============================================================================
 
 DanhMucPage::DanhMucPage(QWidget *parent)
-    : QWidget(parent) {
-    auto shell = createStandardPageShell(this, QStringLiteral("DANH MỤC HỆ THỐNG"));
+    : QWidget(parent), ui(new Ui::DanhMucPage) {
+    ui->setupUi(this);
 
-    auto *themBtn = makeActionButton(QStringLiteral("Thêm mục mới"), this);
-    shell.actionLayout->addWidget(themBtn);
+    AppUi::setupDataTable(ui->capBacTable, {QString(), QStringLiteral("Mã"), QStringLiteral("Tên cấp bậc")}, true, {34, 80, 400}, 2);
+    AppUi::setupDataTable(ui->chucVuTable, {QString(), QStringLiteral("Mã"), QStringLiteral("Tên chức vụ")}, true, {34, 80, 400}, 2);
+    AppUi::setupDataTable(ui->mucDgTable, {QString(), QStringLiteral("Mã"), QStringLiteral("Tên mức đánh giá")}, true, {34, 80, 400}, 2);
+    AppUi::setupDataTable(ui->chucNangTable, {QString(), QStringLiteral("Mã chức năng"), QStringLiteral("Tên chức năng")}, true, {34, 180, 400}, 2);
 
-    m_searchFilter = new QLineEdit(this);
-    m_searchFilter->setPlaceholderText(QStringLiteral("Tìm tên danh mục..."));
-    m_searchFilter->setMinimumWidth(220);
-    auto *searchBtn = makeSearchButton(this);
-    shell.filterLayout->addWidget(new QLabel(QStringLiteral("Tên danh mục:"), this));
-    shell.filterLayout->addWidget(m_searchFilter);
-    shell.filterLayout->addStretch(1);
-    shell.filterLayout->addWidget(searchBtn);
-
-    m_tabs = new QTabWidget(this);
-    m_capBacTable = new QTableWidget(m_tabs);
-    setupDataTable(m_capBacTable, {QString(), QStringLiteral("Mã"), QStringLiteral("Tên cấp bậc")}, true, {34, 80, 400}, 2);
-
-    m_chucVuTable = new QTableWidget(m_tabs);
-    setupDataTable(m_chucVuTable, {QString(), QStringLiteral("Mã"), QStringLiteral("Tên chức vụ")}, true, {34, 80, 400}, 2);
-
-    m_mucDgTable = new QTableWidget(m_tabs);
-    setupDataTable(m_mucDgTable, {QString(), QStringLiteral("Mã"), QStringLiteral("Tên mức đánh giá")}, true, {34, 80, 400}, 2);
-
-    m_chucNangTable = new QTableWidget(m_tabs);
-    setupDataTable(m_chucNangTable, {QString(), QStringLiteral("Mã chức năng"), QStringLiteral("Tên chức năng")}, true, {34, 180, 400}, 2);
-
-    m_tabs->addTab(m_capBacTable, QStringLiteral("Cấp bậc"));
-    m_tabs->addTab(m_chucVuTable, QStringLiteral("Chức vụ"));
-    m_tabs->addTab(m_mucDgTable, QStringLiteral("Mức đánh giá"));
-    m_tabs->addTab(m_chucNangTable, QStringLiteral("Chức năng hệ thống"));
-
-    m_pagination = new PaginationBar(this);
-    shell.bodyLayout->addWidget(m_tabs, 1);
-    shell.bodyLayout->addWidget(m_pagination);
-
-    connect(themBtn, &QPushButton::clicked, this, &DanhMucPage::onThemDanhMuc);
-    connect(searchBtn, &QPushButton::clicked, this, &DanhMucPage::refresh);
-    connect(m_searchFilter, &QLineEdit::returnPressed, this, &DanhMucPage::refresh);
-    connect(m_tabs, &QTabWidget::currentChanged, this, &DanhMucPage::refresh);
+    connect(ui->themBtn, &QPushButton::clicked, this, &DanhMucPage::onThemDanhMuc);
+    connect(ui->SearchBtn, &QPushButton::clicked, this, &DanhMucPage::refresh);
+    connect(ui->searchFilter, &QLineEdit::returnPressed, this, &DanhMucPage::refresh);
+    connect(ui->tabs, &QTabWidget::currentChanged, this, &DanhMucPage::refresh);
     connect(&Data::MockRepository::instance(), &Data::MockRepository::dataChanged, this, &DanhMucPage::refresh);
 
     refresh();
 }
 
+DanhMucPage::~DanhMucPage() { delete ui; }
+
 void DanhMucPage::refresh() {
     const auto &repo = Data::MockRepository::instance();
-    const QString key = m_searchFilter->text().trimmed();
+    const QString key = ui->searchFilter->text().trimmed();
 
-    m_capBacTable->setRowCount(0);
+    ui->capBacTable->setRowCount(0);
     for (const auto &c : repo.capBacs()) {
         if (!key.isEmpty() && !c.tenCapBac.contains(key, Qt::CaseInsensitive)) continue;
-        const int r = m_capBacTable->rowCount();
-        m_capBacTable->insertRow(r);
-        setCheckCell(m_capBacTable, r, c.maCapBac);
-        setTextCell(m_capBacTable, r, 1, QString::number(c.maCapBac), Qt::AlignCenter);
-        setTextCell(m_capBacTable, r, 2, c.tenCapBac);
+        const int r = ui->capBacTable->rowCount();
+        ui->capBacTable->insertRow(r);
+        AppUi::setCheckCell(ui->capBacTable, r, c.maCapBac);
+        AppUi::setTextCell(ui->capBacTable, r, 1, QString::number(c.maCapBac), Qt::AlignCenter);
+        AppUi::setTextCell(ui->capBacTable, r, 2, c.tenCapBac);
     }
 
-    m_chucVuTable->setRowCount(0);
+    ui->chucVuTable->setRowCount(0);
     for (const auto &c : repo.chucVus()) {
         if (!key.isEmpty() && !c.tenChucVu.contains(key, Qt::CaseInsensitive)) continue;
-        const int r = m_chucVuTable->rowCount();
-        m_chucVuTable->insertRow(r);
-        setCheckCell(m_chucVuTable, r, c.maChucVu);
-        setTextCell(m_chucVuTable, r, 1, QString::number(c.maChucVu), Qt::AlignCenter);
-        setTextCell(m_chucVuTable, r, 2, c.tenChucVu);
+        const int r = ui->chucVuTable->rowCount();
+        ui->chucVuTable->insertRow(r);
+        AppUi::setCheckCell(ui->chucVuTable, r, c.maChucVu);
+        AppUi::setTextCell(ui->chucVuTable, r, 1, QString::number(c.maChucVu), Qt::AlignCenter);
+        AppUi::setTextCell(ui->chucVuTable, r, 2, c.tenChucVu);
     }
 
-    m_mucDgTable->setRowCount(0);
+    ui->mucDgTable->setRowCount(0);
     for (const auto &m : repo.mucDanhGias()) {
         if (!key.isEmpty() && !m.tenMuc.contains(key, Qt::CaseInsensitive)) continue;
-        const int r = m_mucDgTable->rowCount();
-        m_mucDgTable->insertRow(r);
-        setCheckCell(m_mucDgTable, r, m.maMuc);
-        setTextCell(m_mucDgTable, r, 1, QString::number(m.maMuc), Qt::AlignCenter);
-        setTextCell(m_mucDgTable, r, 2, m.tenMuc);
+        const int r = ui->mucDgTable->rowCount();
+        ui->mucDgTable->insertRow(r);
+        AppUi::setCheckCell(ui->mucDgTable, r, m.maMuc);
+        AppUi::setTextCell(ui->mucDgTable, r, 1, QString::number(m.maMuc), Qt::AlignCenter);
+        AppUi::setTextCell(ui->mucDgTable, r, 2, m.tenMuc);
     }
 
-    m_chucNangTable->setRowCount(0);
+    ui->chucNangTable->setRowCount(0);
     for (const auto &cn : repo.chucNangs()) {
         if (!key.isEmpty() && !cn.tenChucNang.contains(key, Qt::CaseInsensitive) && !cn.maChucNang.contains(key, Qt::CaseInsensitive)) continue;
-        const int r = m_chucNangTable->rowCount();
-        m_chucNangTable->insertRow(r);
-        setCheckCell(m_chucNangTable, r, r + 1, cn.maChucNang);
-        setTextCell(m_chucNangTable, r, 1, cn.maChucNang);
-        setTextCell(m_chucNangTable, r, 2, cn.tenChucNang);
+        const int r = ui->chucNangTable->rowCount();
+        ui->chucNangTable->insertRow(r);
+        AppUi::setCheckCell(ui->chucNangTable, r, r + 1, cn.maChucNang);
+        AppUi::setTextCell(ui->chucNangTable, r, 1, cn.maChucNang);
+        AppUi::setTextCell(ui->chucNangTable, r, 2, cn.tenChucNang);
     }
 
-    const int idx = m_tabs->currentIndex();
+    const int idx = ui->tabs->currentIndex();
     int total = 0;
-    if (idx == 0) total = m_capBacTable->rowCount();
-    else if (idx == 1) total = m_chucVuTable->rowCount();
-    else if (idx == 2) total = m_mucDgTable->rowCount();
-    else total = m_chucNangTable->rowCount();
-    m_pagination->setTotalRecords(total);
+    if (idx == 0) total = ui->capBacTable->rowCount();
+    else if (idx == 1) total = ui->chucVuTable->rowCount();
+    else if (idx == 2) total = ui->mucDgTable->rowCount();
+    else total = ui->chucNangTable->rowCount();
+    ui->pagination->setTotalRecords(total);
 }
 
 void DanhMucPage::onThemDanhMuc() {
-    const int idx = m_tabs->currentIndex();
+    const int idx = ui->tabs->currentIndex();
     if (idx == 3) {
-        showOpError(this, QStringLiteral("Danh mục cố định"), QStringLiteral("Danh mục chức năng gắn với quy trình hệ thống, không thêm mới."));
+        AppUi::showOpError(this, QStringLiteral("Danh mục cố định"), QStringLiteral("Danh mục chức năng gắn với quy trình hệ thống, không thêm mới."));
         return;
     }
     QString title = QStringLiteral("Thêm cấp bậc");
@@ -455,7 +358,5 @@ void DanhMucPage::onThemDanhMuc() {
     else if (idx == 1) res = repo.themChucVu(val);
     else res = repo.themMucDanhGia(val);
 
-    if (!res.ok) showOpError(this, QStringLiteral("Không thể thêm"), res.message);
+    if (!res.ok) AppUi::showOpError(this, QStringLiteral("Không thể thêm"), res.message);
 }
-
-} // namespace Ui

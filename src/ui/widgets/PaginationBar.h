@@ -1,18 +1,18 @@
 #pragma once
 
-#include <QComboBox>
 #include <QFrame>
-#include <QHBoxLayout>
-#include <QLabel>
 #include <QPushButton>
 #include <QVector>
 
 namespace Ui {
+class PaginationBar;
+}
 
 class PaginationBar : public QFrame {
     Q_OBJECT
 public:
     explicit PaginationBar(QWidget *parent = nullptr);
+    ~PaginationBar() override;
 
     void setTotalRecords(int total);
     void resetToFirstPage();
@@ -32,17 +32,10 @@ private:
     void rebuildPageButtons();
     void goToPage(int page);
 
+    Ui::PaginationBar *ui = nullptr;
     int m_currentPage = 1;
     int m_pageSize = 20;
     int m_totalRecords = 0;
     int m_totalPages = 1;
-
-    QLabel *m_infoLabel = nullptr;
-    QPushButton *m_prevBtn = nullptr;
-    QPushButton *m_nextBtn = nullptr;
-    QHBoxLayout *m_pageNumLayout = nullptr;
     QVector<QPushButton *> m_pageButtons;
-    QComboBox *m_pageSizeCombo = nullptr;
 };
-
-} // namespace Ui
