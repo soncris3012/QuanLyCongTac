@@ -2,6 +2,7 @@
 
 #include <QLabel>
 #include <QMainWindow>
+#include <QPixmap>
 #include <QTreeWidgetItem>
 
 namespace Ui {
@@ -24,6 +25,7 @@ private slots:
 
 private:
     void buildSidebarAndPages();
+    QPixmap buildEmblemPixmap(int sizePx) const;
 
     Ui::MainWindow *ui = nullptr;
     QLabel *m_statusLeftLabel = nullptr;

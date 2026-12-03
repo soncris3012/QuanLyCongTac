@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>DanhGiaCaNhanPage</class>
  <widget class="QWidget" name="DanhGiaCaNhanPage">
@@ -9,6 +9,109 @@
     <width>1080</width>
     <height>720</height>
    </rect>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QFrame#PageContainer {
+    background-color: #ffffff;
+    border: 1px solid #b5cbe4;
+}
+QFrame#PageHeaderBar {
+    background-color: #f7faff;
+    border-bottom: 1px solid #d7e4f2;
+}
+QLabel#PageTitleLabel {
+    color: #0d3273;
+    font-size: 16px;
+    font-weight: 700;
+}
+QFrame#FilterBar {
+    background-color: #f3f7fc;
+    border-bottom: 1px solid #d5e2f0;
+}
+QLabel {
+    color: #162b46;
+}
+QPushButton[btnRole="action"], QPushButton#SearchBtn {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #dceafa);
+    border: 1px solid #8eb1d8;
+    border-radius: 3px;
+    color: #0d3273;
+    font-weight: 600;
+    padding: 4px 12px;
+    min-height: 22px;
+}
+QPushButton[btnRole="action"]:hover, QPushButton#SearchBtn:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #c6def8);
+    border-color: #5c8ec9;
+}
+QPushButton[btnRole="primary"] {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2862ba, stop:1 #164085);
+    border: 1px solid #113573;
+    border-radius: 3px;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 4px 14px;
+    min-height: 22px;
+}
+QPushButton[btnRole="danger"] {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff5f5, stop:1 #fed7d7);
+    border: 1px solid #e08e8e;
+    border-radius: 3px;
+    color: #8b1d1d;
+    font-weight: 600;
+    padding: 4px 12px;
+    min-height: 22px;
+}
+QLineEdit, QComboBox, QDateEdit, QTimeEdit, QDateTimeEdit, QSpinBox {
+    background-color: #ffffff;
+    border: 1px solid #aec5de;
+    border-radius: 2px;
+    padding: 3px 6px;
+    color: #13263d;
+}
+QTableWidget, QTreeWidget#OrgTree {
+    background-color: #ffffff;
+    alternate-background-color: #f6f9fd;
+    gridline-color: #dce6f2;
+    border: none;
+    color: #13263d;
+    selection-background-color: #b7d7fa;
+    selection-color: #0b2466;
+}
+QHeaderView::section {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1d4e9b, stop:1 #113573);
+    color: #ffffff;
+    font-weight: 700;
+    padding: 5px 8px;
+    border: none;
+    border-right: 1px solid #3568b5;
+    border-bottom: 1px solid #0d2b5e;
+    min-height: 24px;
+}
+QTabWidget::pane {
+    border: 1px solid #b5cbe4;
+    background-color: #ffffff;
+    top: -1px;
+}
+QTabBar::tab {
+    background: #e9f2fc;
+    border: 1px solid #b5cbe4;
+    border-bottom: none;
+    padding: 5px 14px;
+    margin-right: 2px;
+    color: #0d3273;
+    font-weight: 600;
+}
+QTabBar::tab:selected {
+    background: #ffffff;
+    color: #0b2466;
+    border-top: 2px solid #1d4e9b;
+}
+PaginationBar, QFrame#PaginationBar {
+    background-color: #eef4fb;
+    border-top: 1px solid #c5d8ec;
+    min-height: 34px;
+}</string>
   </property>
   <layout class="QVBoxLayout" name="outerLayout">
    <property name="spacing">
@@ -88,19 +191,19 @@
            </property>
           </spacer>
          </item>
-       <item>
-        <widget class="QPushButton" name="dgBtn">
-         <property name="cursor">
-          <cursorShape>PointingHandCursor</cursorShape>
-         </property>
-         <property name="text">
-          <string>Đánh giá cá nhân (lần mới)</string>
-         </property>
-        <property name="btnRole" stdset="0">
-         <string>action</string>
-        </property>
-        </widget>
-       </item>
+         <item>
+          <widget class="QPushButton" name="dgBtn">
+           <property name="cursor">
+            <cursorShape>PointingHandCursor</cursorShape>
+           </property>
+           <property name="text">
+            <string>Đánh giá cá nhân (lần mới)</string>
+           </property>
+           <property name="btnRole" stdset="0">
+            <string>action</string>
+           </property>
+          </widget>
+         </item>
         </layout>
        </widget>
       </item>
@@ -122,46 +225,46 @@
          <property name="bottomMargin">
           <number>6</number>
          </property>
-       <item>
-        <widget class="QLabel" name="lblCd">
-         <property name="text">
-          <string>Chế độ đánh giá:</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QComboBox" name="cheDoFilter">
-         <property name="minimumSize">
-          <size>
-           <width>150</width>
-           <height>0</height>
-          </size>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="filterSpacer">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>40</width>
-           <height>20</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
-       <item>
-        <widget class="QPushButton" name="SearchBtn">
-         <property name="cursor">
-          <cursorShape>PointingHandCursor</cursorShape>
-         </property>
-         <property name="text">
-          <string>Tìm kiếm</string>
-         </property>
-        </widget>
-       </item>
+         <item>
+          <widget class="QLabel" name="lblCd">
+           <property name="text">
+            <string>Chế độ đánh giá:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="cheDoFilter">
+           <property name="minimumSize">
+            <size>
+             <width>150</width>
+             <height>0</height>
+            </size>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="filterSpacer">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QPushButton" name="SearchBtn">
+           <property name="cursor">
+            <cursorShape>PointingHandCursor</cursorShape>
+           </property>
+           <property name="text">
+            <string>Tìm kiếm</string>
+           </property>
+          </widget>
+         </item>
         </layout>
        </widget>
       </item>
@@ -188,10 +291,75 @@
            <number>0</number>
           </property>
           <item>
-           <widget class="QTableWidget" name="table"/>
+           <widget class="QTableWidget" name="table">
+            <property name="alternatingRowColors">
+             <bool>true</bool>
+            </property>
+            <property name="selectionBehavior">
+             <enum>QAbstractItemView::SelectRows</enum>
+            </property>
+            <attribute name="verticalHeaderVisible">
+             <bool>false</bool>
+            </attribute>
+            <attribute name="horizontalHeaderStretchLastSection">
+             <bool>true</bool>
+            </attribute>
+            <column>
+             <property name="text">
+              <string>☐</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Mã BC</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Việc nhỏ</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Quân nhân</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Lần BC</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Chế độ</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Kết quả báo cáo</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Đánh giá mới nhất</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Mức chất lượng</string>
+             </property>
+            </column>
+           </widget>
           </item>
           <item>
-           <widget class="PaginationBar" name="pagination" native="true"/>
+           <widget class="PaginationBar" name="pagination" native="true">
+            <property name="minimumSize">
+             <size>
+              <width>0</width>
+              <height>34</height>
+             </size>
+            </property>
+           </widget>
           </item>
          </layout>
         </widget>
@@ -220,7 +388,60 @@
             <number>0</number>
            </property>
            <item>
-            <widget class="QTableWidget" name="historyTable"/>
+            <widget class="QTableWidget" name="historyTable">
+             <property name="alternatingRowColors">
+              <bool>true</bool>
+             </property>
+             <property name="selectionBehavior">
+              <enum>QAbstractItemView::SelectRows</enum>
+             </property>
+             <attribute name="verticalHeaderVisible">
+              <bool>false</bool>
+             </attribute>
+             <attribute name="horizontalHeaderStretchLastSection">
+              <bool>true</bool>
+             </attribute>
+             <column>
+              <property name="text">
+               <string>Lần ĐG</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Đơn vị đánh giá</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Kết quả</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Mức đánh giá</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Lý do (nếu KHT)</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Nhận xét</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Người đánh giá</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Thời điểm</string>
+              </property>
+             </column>
+            </widget>
            </item>
           </layout>
          </widget>
@@ -240,6 +461,6 @@
    <container>1</container>
   </customwidget>
  </customwidgets>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

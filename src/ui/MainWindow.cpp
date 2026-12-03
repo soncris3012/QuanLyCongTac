@@ -12,26 +12,18 @@
 #include "ui/pages/ToChucPages.h"
 
 #include <QApplication>
-#include <QMenu>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPolygonF>
 #include <QStyle>
+#include <QVector>
+#include <QtMath>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow) {
     ui->setupUi(this);
     ui->topMenuBar->setNativeMenuBar(false);
-
-    auto *sysMenu = ui->topMenuBar->addMenu(QStringLiteral("Hệ thống"));
-    auto *actSwitch = sysMenu->addAction(QStringLiteral("Chuyển tài khoản..."));
-    auto *actChangePass = sysMenu->addAction(QStringLiteral("Đổi mật khẩu"));
-    sysMenu->addSeparator();
-    auto *actLogout = sysMenu->addAction(QStringLiteral("Đăng xuất"));
-    sysMenu->addSeparator();
-    auto *actQuit = sysMenu->addAction(QStringLiteral("Thoát"));
-
-    auto *helpMenu = ui->topMenuBar->addMenu(QStringLiteral("Trợ giúp"));
-    auto *actGuide = helpMenu->addAction(QStringLiteral("Hướng dẫn nghiệp vụ"));
-    helpMenu->addSeparator();
-    auto *actAbout = helpMenu->addAction(QStringLiteral("Giới thiệu"));
+    ui->logoLabel->setPixmap(buildEmblemPixmap(38));
 
     ui->mainSplitter->setStretchFactor(0, 0);
     ui->mainSplitter->setStretchFactor(1, 1);
@@ -46,12 +38,12 @@ MainWindow::MainWindow(QWidget *parent)
 
     buildSidebarAndPages();
 
-    connect(actSwitch, &QAction::triggered, this, &MainWindow::onDangXuat);
-    connect(actChangePass, &QAction::triggered, this, &MainWindow::onDoiMatKhau);
-    connect(actLogout, &QAction::triggered, this, &MainWindow::onDangXuat);
-    connect(actQuit, &QAction::triggered, qApp, &QApplication::quit);
-    connect(actGuide, &QAction::triggered, this, &MainWindow::onHuongDan);
-    connect(actAbout, &QAction::triggered, this, &MainWindow::onGioiThieu);
+    connect(ui->actChuyenTaiKhoan, &QAction::triggered, this, &MainWindow::onDangXuat);
+    connect(ui->actDoiMatKhau, &QAction::triggered, this, &MainWindow::onDoiMatKhau);
+    connect(ui->actDangXuat, &QAction::triggered, this, &MainWindow::onDangXuat);
+    connect(ui->actThoat, &QAction::triggered, qApp, &QApplication::quit);
+    connect(ui->actHuongDan, &QAction::triggered, this, &MainWindow::onHuongDan);
+    connect(ui->actGioiThieu, &QAction::triggered, this, &MainWindow::onGioiThieu);
     connect(ui->SidebarTree, &QTreeWidget::itemClicked, this, &MainWindow::onTreeItemClicked);
     connect(&Data::MockRepository::instance(), &Data::MockRepository::sessionChanged, this, &MainWindow::onSessionChanged);
 
@@ -63,69 +55,109 @@ MainWindow::~MainWindow() {
 }
 
 void MainWindow::buildSidebarAndPages() {
+    // Loai bo trang xem truoc thiet ke trong stackedWidget de nap 18 trang nghiep vu thuc
+    while (ui->stackedWidget->count() > 0) {
+        QWidget *w = ui->stackedWidget->widget(0);
+        ui->stackedWidget->removeWidget(w);
+        delete w;
+    }
+
+    const QVector<QWidget *> pages = {
+        new KeHoachPage(ui->stackedWidget),
+        new CongViecPage(ui->stackedWidget),
+        new MauCongViecPage(ui->stackedWidget),
+        new LichDinhKyPage(ui->stackedWidget),
+        new PhanCongDonViPage(ui->stackedWidget),
+        new ViecNhoCaNhanPage(ui->stackedWidget),
+        new LichBanPage(ui->stackedWidget),
+        new HoSoDuyetPage(ui->stackedWidget),
+        new BaoCaoTapThePage(ui->stackedWidget),
+        new BaoCaoCaNhanPage(ui->stackedWidget),
+        new DanhGiaTapThePage(ui->stackedWidget),
+        new DanhGiaCaNhanPage(ui->stackedWidget),
+        new DonViPage(ui->stackedWidget),
+        new QuanNhanPage(ui->stackedWidget),
+        new DanhMucPage(ui->stackedWidget),
+        new TaiKhoanPage(ui->stackedWidget),
+        new NhatKyPage(ui->stackedWidget),
+        new SaoLuuPage(ui->stackedWidget),
+    };
+    for (QWidget *p : pages) {
+        ui->stackedWidget->addWidget(p);
+    }
+
     const QIcon dirIcon = style()->standardIcon(QStyle::SP_DirIcon);
     const QIcon fileIcon = style()->standardIcon(QStyle::SP_FileIcon);
 
-    auto addGroup = [this, &dirIcon](const QString &title, bool expanded = false) -> QTreeWidgetItem * {
-        auto *g = new QTreeWidgetItem(ui->SidebarTree, {title});
-        g->setIcon(0, dirIcon);
-        g->setData(0, Qt::UserRole, -1);
-        QFont f = g->font(0);
+    int nextPageIdx = 0;
+    QTreeWidgetItem *firstLeaf = nullptr;
+    for (int g = 0; g < ui->SidebarTree->topLevelItemCount(); ++g) {
+        QTreeWidgetItem *group = ui->SidebarTree->topLevelItem(g);
+        group->setIcon(0, dirIcon);
+        group->setData(0, Qt::UserRole, -1);
+        QFont f = group->font(0);
         f.setBold(true);
-        g->setFont(0, f);
-        g->setExpanded(expanded);
-        return g;
-    };
+        group->setFont(0, f);
+        group->setExpanded(g == 0);
 
-    auto addPage = [this, &fileIcon](QTreeWidgetItem *group, const QString &title, QWidget *page) -> QTreeWidgetItem * {
-        const int idx = ui->stackedWidget->addWidget(page);
-        auto *leaf = new QTreeWidgetItem(group, {title});
-        leaf->setIcon(0, fileIcon);
-        leaf->setData(0, Qt::UserRole, idx);
-        return leaf;
-    };
+        for (int c = 0; c < group->childCount(); ++c) {
+            QTreeWidgetItem *leaf = group->child(c);
+            leaf->setIcon(0, fileIcon);
+            if (nextPageIdx < pages.size()) {
+                leaf->setData(0, Qt::UserRole, nextPageIdx++);
+            } else {
+                leaf->setData(0, Qt::UserRole, 0);
+            }
+            if (!firstLeaf) firstLeaf = leaf;
+        }
+    }
 
-    // 1. Ke hoach
-    auto *gKeHoach = addGroup(QStringLiteral("Kế hoạch"), true);
-    auto *firstLeaf = addPage(gKeHoach, QStringLiteral("Kế hoạch công tác"), new KeHoachPage(ui->stackedWidget));
-    addPage(gKeHoach, QStringLiteral("Công việc"), new CongViecPage(ui->stackedWidget));
-    addPage(gKeHoach, QStringLiteral("Mẫu công việc"), new MauCongViecPage(ui->stackedWidget));
-    addPage(gKeHoach, QStringLiteral("Lịch định kỳ"), new LichDinhKyPage(ui->stackedWidget));
-
-    // 2. Phan cong
-    auto *gPhanCong = addGroup(QStringLiteral("Phân công"));
-    addPage(gPhanCong, QStringLiteral("Phân công đơn vị"), new PhanCongDonViPage(ui->stackedWidget));
-    addPage(gPhanCong, QStringLiteral("Việc nhỏ & phân công cá nhân"), new ViecNhoCaNhanPage(ui->stackedWidget));
-    addPage(gPhanCong, QStringLiteral("Lịch bận quân nhân"), new LichBanPage(ui->stackedWidget));
-
-    // 3. Ho so duyet
-    auto *gHoSo = addGroup(QStringLiteral("Hồ sơ duyệt"));
-    addPage(gHoSo, QStringLiteral("Hồ sơ đề xuất & phê duyệt"), new HoSoDuyetPage(ui->stackedWidget));
-
-    // 4. Bao cao
-    auto *gBaoCao = addGroup(QStringLiteral("Báo cáo"));
-    addPage(gBaoCao, QStringLiteral("Báo cáo tập thể"), new BaoCaoTapThePage(ui->stackedWidget));
-    addPage(gBaoCao, QStringLiteral("Báo cáo cá nhân"), new BaoCaoCaNhanPage(ui->stackedWidget));
-
-    // 5. Danh gia
-    auto *gDanhGia = addGroup(QStringLiteral("Đánh giá"));
-    addPage(gDanhGia, QStringLiteral("Đánh giá tập thể"), new DanhGiaTapThePage(ui->stackedWidget));
-    addPage(gDanhGia, QStringLiteral("Đánh giá cá nhân"), new DanhGiaCaNhanPage(ui->stackedWidget));
-
-    // 6. To chuc
-    auto *gToChuc = addGroup(QStringLiteral("Tổ chức"));
-    addPage(gToChuc, QStringLiteral("Đơn vị"), new DonViPage(ui->stackedWidget));
-    addPage(gToChuc, QStringLiteral("Quân nhân & quá trình công tác"), new QuanNhanPage(ui->stackedWidget));
-    addPage(gToChuc, QStringLiteral("Danh mục (Cấp bậc, Chức vụ, Mức đánh giá)"), new DanhMucPage(ui->stackedWidget));
-
-    // 7. Quan tri
-    auto *gQuanTri = addGroup(QStringLiteral("Quản trị"));
-    addPage(gQuanTri, QStringLiteral("Tài khoản & phân quyền"), new TaiKhoanPage(ui->stackedWidget));
-    addPage(gQuanTri, QStringLiteral("Nhật ký thao tác"), new NhatKyPage(ui->stackedWidget));
-    addPage(gQuanTri, QStringLiteral("Lịch sử sao lưu"), new SaoLuuPage(ui->stackedWidget));
-
-    ui->SidebarTree->setCurrentItem(firstLeaf);
+    if (firstLeaf) ui->SidebarTree->setCurrentItem(firstLeaf);
     ui->stackedWidget->setCurrentIndex(0);
+}
+
+QPixmap MainWindow::buildEmblemPixmap(int sizePx) const {
+    const qreal dpr = devicePixelRatioF() > 0 ? devicePixelRatioF() : 1.0;
+    const int px = qRound(sizePx * dpr);
+    QPixmap out(px, px);
+    out.fill(Qt::transparent);
+
+    QPainter painter(&out);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+
+    QPixmap src(QStringLiteral(":/logo.png"));
+    if (!src.isNull()) {
+        QPainterPath clipPath;
+        clipPath.addEllipse(1, 1, px - 2, px - 2);
+        painter.setClipPath(clipPath);
+        painter.drawPixmap(QRect(1, 1, px - 2, px - 2),
+                           src.scaled(px - 2, px - 2, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+        painter.setClipping(false);
+        painter.setPen(QPen(QColor(QStringLiteral("#ffffff")), dpr * 1.2));
+        painter.drawEllipse(QRectF(1, 1, px - 2, px - 2));
+    } else {
+        painter.setBrush(QColor(QStringLiteral("#0d5c2e")));
+        painter.setPen(QPen(QColor(QStringLiteral("#facc15")), dpr * 2.0));
+        painter.drawEllipse(QRectF(2, 2, px - 4, px - 4));
+
+        painter.setBrush(QColor(QStringLiteral("#dc2626")));
+        painter.setPen(Qt::NoPen);
+        QPolygonF star;
+        const qreal cx = px * 0.5;
+        const qreal cy = px * 0.48;
+        const qreal rOuter = px * 0.28;
+        const qreal rInner = px * 0.11;
+        for (int i = 0; i < 10; ++i) {
+            const qreal angle = -M_PI_2 + i * M_PI / 5.0;
+            const qreal r = (i % 2 == 0) ? rOuter : rInner;
+            star << QPointF(cx + r * qCos(angle), cy + r * qSin(angle));
+        }
+        painter.drawPolygon(star);
+    }
+
+    out.setDevicePixelRatio(dpr);
+    return out;
 }
 
 void MainWindow::onTreeItemClicked(QTreeWidgetItem *item, int column) {
@@ -141,7 +173,9 @@ void MainWindow::onTreeItemClicked(QTreeWidgetItem *item, int column) {
 
 void MainWindow::onSessionChanged() {
     const auto &repo = Data::MockRepository::instance();
-    ui->bannerHeader->setUserInfo(repo.currentDisplayName(), repo.currentSystemDate());
+    ui->greetingLabel->setText(QStringLiteral("Xin chào: %1  |  %2")
+                                   .arg(repo.currentDisplayName(),
+                                        repo.currentSystemDate().toString(QStringLiteral("dd/MM/yyyy"))));
 
     const auto *tk = repo.currentTaiKhoan();
     const auto *qn = repo.currentQuanNhan();
