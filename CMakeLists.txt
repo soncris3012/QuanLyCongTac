@@ -85,3 +85,21 @@ if(QT_VERSION_MAJOR GREATER_EQUAL 6)
     qt_finalize_executable(QLYCONGTAC)
 endif()
 
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(TestRepository
+        tests/TestRepository.cpp
+        src/models/DomainModels.h
+        src/data/MockRepository.h
+        src/data/MockRepository.cpp
+        src/data/SeedPersonnel.cpp
+    )
+    target_include_directories(TestRepository PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(TestRepository PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+    if(MSVC)
+        target_compile_options(TestRepository PRIVATE /utf-8 /W3)
+    else()
+        target_compile_options(TestRepository PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME RepositoryInvariants COMMAND TestRepository)
+endif()
