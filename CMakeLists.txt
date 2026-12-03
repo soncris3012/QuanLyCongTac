@@ -22,7 +22,6 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
 
 set(PROJECT_UI_FILES
     src/ui/MainWindow.ui
-    src/ui/widgets/BannerHeader.ui
     src/ui/widgets/PaginationBar.ui
     src/ui/dialogs/KeHoachDialog.ui
     src/ui/dialogs/CongViecDialog.ui
@@ -79,8 +78,6 @@ set(PROJECT_SOURCES
     src/ui/Theme.h
     src/ui/MainWindow.h
     src/ui/MainWindow.cpp
-    src/ui/widgets/BannerHeader.h
-    src/ui/widgets/BannerHeader.cpp
     src/ui/widgets/PaginationBar.h
     src/ui/widgets/PaginationBar.cpp
     src/ui/widgets/TableHelpers.h

@@ -22,6 +22,52 @@
     <height>34</height>
    </size>
   </property>
+  <property name="styleSheet">
+   <string notr="true">QFrame#PaginationBar {
+    background-color: #eef4fb;
+    border-top: 1px solid #c5d8ec;
+}
+QLabel {
+    color: #334e6f;
+    font-size: 12px;
+}
+QPushButton[pageBtn="nav"] {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    color: #2b4c7e;
+    padding: 2px 7px;
+    min-width: 22px;
+}
+QPushButton[pageBtn="nav"]:hover:!disabled {
+    background: #dbeafe;
+    border-color: #93b8e8;
+}
+QPushButton[pageBtn="nav"]:disabled {
+    color: #9fb1c6;
+}
+QPushButton[pageBtn="num"] {
+    background: #ffffff;
+    border: 1px solid #adc5e0;
+    border-radius: 2px;
+    color: #0d3273;
+    padding: 2px 7px;
+    min-width: 22px;
+}
+QPushButton[pageBtn="num"][active="true"] {
+    background: #2f77cf;
+    border-color: #1d4e9b;
+    color: #ffffff;
+    font-weight: 700;
+}
+QComboBox {
+    background-color: #ffffff;
+    border: 1px solid #aec5de;
+    border-radius: 2px;
+    padding: 2px 6px;
+    color: #13263d;
+}</string>
+  </property>
   <layout class="QHBoxLayout" name="horizontalLayout">
    <property name="spacing">
     <number>6</number>
@@ -40,9 +86,6 @@
    </property>
    <item>
     <widget class="QLabel" name="infoLabel">
-     <property name="styleSheet">
-      <string notr="true">color: #334e6f; font-size: 12px;</string>
-     </property>
      <property name="text">
       <string>Trang 1 trên 1 (0 bản ghi)</string>
      </property>
@@ -95,6 +138,19 @@
       <property name="bottomMargin">
        <number>0</number>
       </property>
+      <item>
+       <widget class="QPushButton" name="designPageOneBtn">
+        <property name="text">
+         <string>1</string>
+        </property>
+        <property name="pageBtn" stdset="0">
+         <string>num</string>
+        </property>
+        <property name="active" stdset="0">
+         <string>true</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -126,9 +182,6 @@
    </item>
    <item>
     <widget class="QLabel" name="sizeLabel">
-     <property name="styleSheet">
-      <string notr="true">color: #334e6f; font-size: 12px;</string>
-     </property>
      <property name="text">
       <string>Số bản ghi trên một trang:</string>
      </property>

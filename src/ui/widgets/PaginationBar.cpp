@@ -8,6 +8,14 @@ PaginationBar::PaginationBar(QWidget *parent)
     : QFrame(parent), ui(new Ui::PaginationBar) {
     ui->setupUi(this);
 
+    // Xoa nut xem truoc thiet ke trong pageNumLayout truoc khi dung nut trang dong
+    while (QLayoutItem *it = ui->pageNumLayout->takeAt(0)) {
+        if (QWidget *w = it->widget()) {
+            w->deleteLater();
+        }
+        delete it;
+    }
+
     ui->pageSizeCombo->addItem(QStringLiteral("20"), 20);
     ui->pageSizeCombo->addItem(QStringLiteral("50"), 50);
     ui->pageSizeCombo->addItem(QStringLiteral("100"), 100);
