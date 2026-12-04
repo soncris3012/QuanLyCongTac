@@ -25,6 +25,7 @@ private slots:
 
 private:
     void buildSidebarAndPages();
+    void selectPageByIndex(int pageIdx);
     QPixmap buildEmblemPixmap(int sizePx) const;
 
     Ui::MainWindow *ui = nullptr;
