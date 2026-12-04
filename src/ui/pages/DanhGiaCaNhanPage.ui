@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version='1.0' encoding='utf-8'?>
 <ui version="4.0">
  <class>DanhGiaCaNhanPage</class>
  <widget class="QWidget" name="DanhGiaCaNhanPage">
@@ -16,20 +16,20 @@
 }
 QFrame#PageContainer {
     background-color: #ffffff;
-    border: 1px solid #cdd4dc;
+    border: none;
 }
 QFrame#PageHeaderBar {
-    background-color: #f7f8f5;
-    border-bottom: 1px solid #d5dbe2;
+    background-color: transparent;
+    border: none;
 }
 QLabel#PageTitleLabel {
-    color: #b81d24;
+    color: #c81018;
     font-size: 15px;
     font-weight: 700;
 }
 QFrame#FilterBar {
-    background-color: #fafbf9;
-    border-bottom: 1px solid #dfe4ea;
+    background-color: transparent;
+    border: none;
 }
 QLabel {
     color: #1f2937;
@@ -49,8 +49,8 @@ QPushButton[btnRole="action"]:hover, QPushButton#SearchBtn:hover {
     color: #18427a;
 }
 QPushButton[btnRole="primary"] {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2b5d9e, stop:1 #18427a);
-    border: 1px solid #11315c;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #3b78ce, stop:1 #2258a6);
+    border: 1px solid #163e78;
     border-radius: 3px;
     color: #ffffff;
     font-weight: 600;
@@ -73,48 +73,54 @@ QLineEdit, QComboBox, QDateEdit, QTimeEdit, QDateTimeEdit, QSpinBox {
     padding: 3px 6px;
     color: #1f2937;
 }
+QSplitter#splitter::handle {
+    background-color: #ffffff;
+}
 QTableWidget, QTreeWidget#OrgTree {
     background-color: #ffffff;
-    alternate-background-color: #f8faf3;
-    gridline-color: #dfe4ea;
-    border: none;
+    alternate-background-color: #f3f7ea;
+    gridline-color: #dde3ea;
+    border: 1px solid #c5cdd6;
     color: #1f2937;
-    selection-background-color: #e4efd1;
-    selection-color: #162b46;
+    selection-background-color: #dcebfa;
+    selection-color: #111827;
+}
+QTabWidget#detailTabs QTableWidget {
+    border: none;
 }
 QHeaderView::section {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #8da82e, stop:1 #6e871b);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #9ec03e, stop:1 #7e9e22);
     color: #ffffff;
     font-weight: 700;
     padding: 5px 8px;
     border: none;
-    border-right: 1px solid #a6bf4b;
-    border-bottom: 1px solid #596f13;
+    border-right: 1px solid #b5d457;
+    border-bottom: 1px solid #658218;
     min-height: 24px;
 }
 QTabWidget::pane {
-    border: 1px solid #cdd4dc;
+    border: 1px solid #c5cdd6;
     background-color: #ffffff;
     top: -1px;
 }
 QTabBar::tab {
-    background: #f2f5ed;
-    border: 1px solid #cdd4dc;
+    background: #f3f6ee;
+    border: 1px solid #c5cdd6;
     border-bottom: none;
-    padding: 5px 14px;
+    padding: 4px 13px;
     margin-right: 2px;
     color: #365314;
     font-weight: 600;
 }
 QTabBar::tab:selected {
     background: #ffffff;
-    color: #b81d24;
-    border-top: 2px solid #7c9821;
+    color: #c81018;
+    border-top: 2px solid #7e9e22;
 }
 PaginationBar, QFrame#PaginationBar {
-    background-color: #f2f3ef;
-    border-top: 1px solid #cdd4dc;
-    min-height: 34px;
+    background-color: #ffffff;
+    border: none;
+    min-height: 30px;
 }</string>
   </property>
   <layout class="QVBoxLayout" name="outerLayout">
@@ -137,80 +143,84 @@ PaginationBar, QFrame#PaginationBar {
     <widget class="QFrame" name="PageContainer">
      <layout class="QVBoxLayout" name="cardLayout">
       <property name="spacing">
-       <number>0</number>
+       <number>4</number>
       </property>
       <property name="leftMargin">
-       <number>0</number>
+       <number>12</number>
       </property>
       <property name="topMargin">
-       <number>0</number>
+       <number>8</number>
       </property>
       <property name="rightMargin">
-       <number>0</number>
+       <number>12</number>
       </property>
       <property name="bottomMargin">
-       <number>0</number>
+       <number>6</number>
       </property>
       <item>
        <widget class="QFrame" name="PageHeaderBar">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>40</height>
-         </size>
-        </property>
-        <layout class="QHBoxLayout" name="headerLayout">
+        <layout class="QVBoxLayout" name="headerLayout">
          <property name="spacing">
-          <number>6</number>
+          <number>4</number>
          </property>
          <property name="leftMargin">
-          <number>12</number>
+          <number>0</number>
          </property>
          <property name="topMargin">
-          <number>6</number>
+          <number>0</number>
          </property>
          <property name="rightMargin">
-          <number>12</number>
+          <number>0</number>
          </property>
          <property name="bottomMargin">
-          <number>6</number>
+          <number>2</number>
          </property>
          <item>
           <widget class="QLabel" name="PageTitleLabel">
            <property name="text">
             <string>ĐÁNH GIÁ CÁ NHÂN</string>
            </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
           </widget>
          </item>
          <item>
-          <spacer name="headerSpacer">
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
+          <layout class="QHBoxLayout" name="headerBtnLayout">
+           <property name="spacing">
+            <number>6</number>
            </property>
-           <property name="sizeHint" stdset="0">
-            <size>
-             <width>40</width>
-             <height>20</height>
-            </size>
-           </property>
-          </spacer>
-         </item>
-         <item>
-          <widget class="QPushButton" name="dgBtn">
-           <property name="cursor">
-            <cursorShape>PointingHandCursor</cursorShape>
-           </property>
-           <property name="text">
-            <string>Đánh giá cá nhân (lần mới)</string>
-           </property>
-           <property name="btnRole" stdset="0">
-            <string>action</string>
-           </property>
-           <property name="icon">
-            <iconset resource="../../../resources/app.qrc">
-             <normaloff>:/icons/star_eval.png</normaloff>:/icons/star_eval.png</iconset>
-           </property>
-          </widget>
+           <item>
+            <spacer name="headerSpacer">
+             <property name="orientation">
+              <enum>Qt::Horizontal</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>40</width>
+               <height>20</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+           <item>
+            <widget class="QPushButton" name="dgBtn">
+             <property name="cursor">
+              <cursorShape>PointingHandCursor</cursorShape>
+             </property>
+             <property name="text">
+              <string>Đánh giá cá nhân (lần mới)</string>
+             </property>
+             <property name="btnRole" stdset="0">
+              <string>action</string>
+             </property>
+             <property name="icon">
+              <iconset resource="../../../resources/app.qrc">
+               <normaloff>:/icons/star_eval.png</normaloff>:/icons/star_eval.png</iconset>
+             </property>
+            </widget>
+           </item>
+          </layout>
          </item>
         </layout>
        </widget>
@@ -222,16 +232,16 @@ PaginationBar, QFrame#PaginationBar {
           <number>8</number>
          </property>
          <property name="leftMargin">
-          <number>12</number>
+          <number>0</number>
          </property>
          <property name="topMargin">
-          <number>6</number>
+          <number>0</number>
          </property>
          <property name="rightMargin">
-          <number>12</number>
+          <number>0</number>
          </property>
          <property name="bottomMargin">
-          <number>6</number>
+          <number>4</number>
          </property>
          <item>
           <widget class="QLabel" name="lblCd">
@@ -368,7 +378,7 @@ PaginationBar, QFrame#PaginationBar {
             <property name="minimumSize">
              <size>
               <width>0</width>
-              <height>34</height>
+              <height>30</height>
              </size>
             </property>
            </widget>

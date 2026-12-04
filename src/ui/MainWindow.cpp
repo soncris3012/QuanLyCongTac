@@ -12,9 +12,13 @@
 #include "ui/pages/ToChucPages.h"
 
 #include <QApplication>
+#include <QHBoxLayout>
+#include <QHeaderView>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPolygonF>
+#include <QPushButton>
+#include <QTableWidget>
 #include <QVector>
 #include <QtMath>
 
@@ -26,7 +30,29 @@ MainWindow::MainWindow(QWidget *parent)
 
     ui->mainSplitter->setStretchFactor(0, 0);
     ui->mainSplitter->setStretchFactor(1, 1);
-    ui->mainSplitter->setSizes({245, 1075});
+    ui->mainSplitter->setSizes({225, 1155});
+
+    auto *cornerHost = new QWidget(ui->topMenuBar);
+    auto *cornerLayout = new QHBoxLayout(cornerHost);
+    cornerLayout->setContentsMargins(0, 0, 0, 0);
+    cornerLayout->setSpacing(0);
+    auto makeCornerBtn = [&](const QString &text, const QString &iconPath) {
+        auto *btn = new QPushButton(QIcon(iconPath), text, cornerHost);
+        btn->setProperty("menuCorner", QStringLiteral("true"));
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setFlat(true);
+        cornerLayout->addWidget(btn);
+        return btn;
+    };
+    connect(makeCornerBtn(QStringLiteral("Lịch định kỳ"), QStringLiteral(":/icons/calendar.png")),
+            &QPushButton::clicked, this, [this]() { selectPageByIndex(3); });
+    connect(makeCornerBtn(QStringLiteral("Nhật ký thao tác"), QStringLiteral(":/icons/log.png")),
+            &QPushButton::clicked, this, [this]() { selectPageByIndex(16); });
+    connect(makeCornerBtn(QStringLiteral("Đổi mật khẩu"), QStringLiteral(":/icons/shield_key.png")),
+            &QPushButton::clicked, this, &MainWindow::onDoiMatKhau);
+    connect(makeCornerBtn(QStringLiteral("Chuyển tài khoản"), QStringLiteral(":/icons/go.png")),
+            &QPushButton::clicked, this, &MainWindow::onDangXuat);
+    ui->topMenuBar->setCornerWidget(cornerHost, Qt::TopRightCorner);
 
     m_statusLeftLabel = new QLabel(QStringLiteral("  © Học viện Kỹ thuật quân sự  |  Tiểu đoàn 1"), this);
     m_statusLeftLabel->setStyleSheet(QStringLiteral("color: #ffffff; font-weight: 600; background: transparent;"));
@@ -143,6 +169,33 @@ void MainWindow::buildSidebarAndPages() {
 
     if (firstLeaf) ui->SidebarTree->setCurrentItem(firstLeaf);
     ui->stackedWidget->setCurrentIndex(0);
+
+    for (QTableWidget *tbl : ui->stackedWidget->findChildren<QTableWidget *>()) {
+        if (tbl->horizontalHeader()) {
+            tbl->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
+        }
+    }
+    for (QTreeWidget *tree : ui->stackedWidget->findChildren<QTreeWidget *>()) {
+        if (tree->header()) {
+            tree->header()->setDefaultAlignment(Qt::AlignCenter);
+        }
+    }
+}
+
+void MainWindow::selectPageByIndex(int pageIdx) {
+    if (pageIdx < 0 || pageIdx >= ui->stackedWidget->count()) return;
+    ui->stackedWidget->setCurrentIndex(pageIdx);
+    for (int g = 0; g < ui->SidebarTree->topLevelItemCount(); ++g) {
+        QTreeWidgetItem *group = ui->SidebarTree->topLevelItem(g);
+        for (int c = 0; c < group->childCount(); ++c) {
+            QTreeWidgetItem *leaf = group->child(c);
+            if (leaf->data(0, Qt::UserRole).toInt() == pageIdx) {
+                group->setExpanded(true);
+                ui->SidebarTree->setCurrentItem(leaf);
+                return;
+            }
+        }
+    }
 }
 
 QPixmap MainWindow::buildEmblemPixmap(int sizePx) const {
