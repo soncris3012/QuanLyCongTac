@@ -50,7 +50,7 @@ export function GioiThieuModal({ onClose }) {
       footer={<ActionButton variant="primary" onClick={onClose}>Đóng</ActionButton>}
     >
       <div style={{ textAlign: "center", padding: "8px 0" }}>
-        <img src="/logo.png" alt="MTA" style={{ width: 64, height: 64, borderRadius: "50%", border: "2px solid #1b6d2f" }} />
+        <img src="/logo.png" alt="MTA" style={{ width: 64, height: 64, objectFit: "contain", background: "transparent" }} />
         <h3 style={{ color: "#b81d24", margin: "10px 0 6px 0", fontSize: 15 }}>
           HỆ THỐNG QUẢN LÝ CÔNG TÁC<br />TIỂU ĐOÀN 1 - HỌC VIỆN KỸ THUẬT QUÂN SỰ
         </h3>

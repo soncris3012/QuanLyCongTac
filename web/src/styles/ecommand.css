@@ -50,10 +50,9 @@ body,
 .banner-logo {
   width: 48px;
   height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid #166826;
-  background: #ffffff;
+  object-fit: contain;
+  background: transparent;
+  border: none;
   flex-shrink: 0;
 }
 
