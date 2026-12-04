@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 
-export default function TopMenuBar({ onSwitchAccount, onChangePass, onLogout, onOpenGuide, onOpenAbout, onResetData }) {
+export default function TopMenuBar({
+  onSwitchAccount,
+  onChangePass,
+  onLogout,
+  onOpenGuide,
+  onOpenAbout,
+  onResetData,
+  onSelectPage,
+}) {
   const [openMenu, setOpenMenu] = useState(null);
   const barRef = useRef(null);
 
@@ -28,7 +36,7 @@ export default function TopMenuBar({ onSwitchAccount, onChangePass, onLogout, on
             className={`menubar-trigger ${openMenu === "sys" ? "open" : ""}`}
             onClick={() => setOpenMenu(openMenu === "sys" ? null : "sys")}
           >
-            Hệ thống
+            <img src="/icons/shield_key.png" alt="" /> Hệ thống
           </button>
           {openMenu === "sys" && (
             <div className="menubar-dropdown">
@@ -56,7 +64,7 @@ export default function TopMenuBar({ onSwitchAccount, onChangePass, onLogout, on
             className={`menubar-trigger ${openMenu === "help" ? "open" : ""}`}
             onClick={() => setOpenMenu(openMenu === "help" ? null : "help")}
           >
-            Trợ giúp
+            <img src="/icons/info.png" alt="" /> Trợ giúp
           </button>
           {openMenu === "help" && (
             <div className="menubar-dropdown">
@@ -70,6 +78,21 @@ export default function TopMenuBar({ onSwitchAccount, onChangePass, onLogout, on
             </div>
           )}
         </div>
+      </div>
+
+      <div className="menubar-right">
+        <button type="button" className="menubar-util-btn" onClick={() => onSelectPage?.("lichdinhky")}>
+          <img src="/icons/calendar.png" alt="" /> Lịch định kỳ
+        </button>
+        <button type="button" className="menubar-util-btn" onClick={() => onSelectPage?.("nhatky")}>
+          <img src="/icons/log.png" alt="" /> Nhật ký thao tác
+        </button>
+        <button type="button" className="menubar-util-btn" onClick={onChangePass}>
+          <img src="/icons/shield_key.png" alt="" /> Đổi mật khẩu
+        </button>
+        <button type="button" className="menubar-util-btn" onClick={onLogout}>
+          <img src="/icons/go.png" alt="" /> Chuyển tài khoản
+        </button>
       </div>
     </nav>
   );

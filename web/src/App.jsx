@@ -109,6 +109,7 @@ export default function App() {
         onLogout={() => setSysModal("login")}
         onOpenGuide={() => setSysModal("guide")}
         onOpenAbout={() => setSysModal("about")}
+        onSelectPage={setActivePage}
         onResetData={() => {
           showAlert("confirm", "Khôi phục dữ liệu mẫu", "Đặt lại toàn bộ dữ liệu về trạng thái ban đầu của Tiểu đoàn 1?", () => {
             localStorage.removeItem(STORAGE_KEY);
