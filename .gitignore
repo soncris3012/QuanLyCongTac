@@ -1,15 +1,15 @@
-# Build outputs
-build/
-cmake-build-*/
-out/
-
-# Qt / IDE / OS
+# Build / IDE / .NET
+bin/
+obj/
+.vs/
 *.user
-*.autosave
-.qtcreator/
+*.suo
+*.userosscache
+*.sln.docstates
+[Tt]est[Rr]esult*/
 .DS_Store
 Thumbs.db
-.vscode/
-.idea/
-*.swp
-*~
+
+# Local web / Vercel leftovers on disk
+.vercel/
+.env*.local
