@@ -54,7 +54,7 @@ partial class PhanCongCaNhanDialog
         for (int i = 0; i < labels.Length; i++)
             tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = labels[i], TextAlign = i == 4 ? ContentAlignment.TopLeft : ContentAlignment.MiddleLeft, Padding = new Padding(0, i == 4 ? 6 : 0, 0, 0) }, 0, i);
 
-        lblViecNhoValue.Dock = DockStyle.Fill; lblViecNhoValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblViecNhoValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblViecNhoValue.Dock = DockStyle.Fill; lblViecNhoValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblViecNhoValue.TextAlign = ContentAlignment.MiddleLeft;
         lblKhungGioValue.Dock = DockStyle.Fill; lblKhungGioValue.TextAlign = ContentAlignment.MiddleLeft;
         cmbDonViFilter.Dock = DockStyle.Fill; cmbDonViFilter.Margin = new Padding(4, 3, 0, 3); cmbDonViFilter.DropDownStyle = ComboBoxStyle.DropDownList; cmbDonViFilter.SelectedIndexChanged += OnUnitFilterChanged;
         cmbQuanNhan.Dock = DockStyle.Fill; cmbQuanNhan.Margin = new Padding(4, 3, 0, 3); cmbQuanNhan.DropDownStyle = ComboBoxStyle.DropDownList; cmbQuanNhan.SelectedIndexChanged += OnPersonChanged;

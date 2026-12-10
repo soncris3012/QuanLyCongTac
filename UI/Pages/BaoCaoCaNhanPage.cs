@@ -42,13 +42,14 @@ public partial class BaoCaoCaNhanPage : UserControl, IAppPage
     {
         btnReport.Height = 26;
         btnReport.AutoSize = true;
-        btnReport.MinimumSize = new Size(120, 26);
+        btnReport.MinimumSize = Size.Empty;
         btnReport.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnReport, "report_person");
 
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
-        btnSearch.MinimumSize = new Size(92, 25);
+        btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnSearch.MinimumSize = Size.Empty;
         btnSearch.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnSearch, "search");
     }

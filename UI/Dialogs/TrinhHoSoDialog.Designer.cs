@@ -47,7 +47,7 @@ partial class TrinhHoSoDialog
         tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Đối tượng trình:", TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
         tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Đơn vị nhận hồ sơ:", TextAlign = ContentAlignment.MiddleLeft }, 0, 1);
 
-        lblTargetValue.Dock = DockStyle.Fill; lblTargetValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblTargetValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblTargetValue.Dock = DockStyle.Fill; lblTargetValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblTargetValue.TextAlign = ContentAlignment.MiddleLeft;
         cmbDonViNhan.Dock = DockStyle.Fill; cmbDonViNhan.Margin = new Padding(4, 5, 0, 5); cmbDonViNhan.DropDownStyle = ComboBoxStyle.DropDownList;
 
         pnlButtons.Dock = DockStyle.Fill;

@@ -16,15 +16,15 @@ public partial class LichDinhKyPage : UserControl, IAppPage
 
         DataGridViewHelper.Configure(grid,
             new GridCol(string.Empty, 32, false, DataGridViewContentAlignment.MiddleCenter, true),
-            new GridCol("Mã lịch", 84, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Tên mẫu", 200, true),
-            new GridCol("Đơn vị", 150),
-            new GridCol("Thứ", 86, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Giờ bắt đầu", 88, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Giờ kết thúc", 88, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Từ ngày", 92, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Đến ngày", 92, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Hoạt động", 125, false, DataGridViewContentAlignment.MiddleCenter));
+            new GridCol("Mã lịch", 86, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Tên mẫu", 190, true),
+            new GridCol("Đơn vị", 180),
+            new GridCol("Thứ", 90, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Giờ bắt đầu", 94, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Giờ kết thúc", 94, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Từ ngày", 96, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Đến ngày", 100, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Hoạt động", 132, false, DataGridViewContentAlignment.MiddleCenter));
 
         cmbDonVi.SelectedIndexChanged += OnFilterChanged;
         cmbHoatDong.SelectedIndexChanged += OnFilterChanged;
@@ -38,7 +38,8 @@ public partial class LichDinhKyPage : UserControl, IAppPage
         {
             b.Height = 26;
             b.AutoSize = true;
-            b.MinimumSize = new Size(74, 26);
+            b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            b.MinimumSize = Size.Empty;
             b.Padding = new Padding(6, 0, 8, 0);
             b.Margin = new Padding(4, 0, 0, 0);
             ActionButtonFactory.StyleToolbarButton(b, icon);
@@ -49,7 +50,8 @@ public partial class LichDinhKyPage : UserControl, IAppPage
         Setup(btnGenerate, "generate");
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
-        btnSearch.MinimumSize = new Size(92, 25);
+        btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnSearch.MinimumSize = Size.Empty;
         btnSearch.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnSearch, "search");
     }

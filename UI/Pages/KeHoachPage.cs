@@ -15,14 +15,14 @@ public partial class KeHoachPage : UserControl, IAppPage
         ConfigureToolbarButtons();
         DataGridViewHelper.Configure(grid,
             new GridCol(string.Empty, 32, false, DataGridViewContentAlignment.MiddleCenter, true),
-            new GridCol("Số kế hoạch", 100),
-            new GridCol("Tên kế hoạch", 240, true),
-            new GridCol("Đơn vị lập", 150),
-            new GridCol("Ngày lập", 92, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Người lập", 150),
-            new GridCol("Bắt đầu", 92, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Kết thúc", 92, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Trạng thái hồ sơ", 130, false, DataGridViewContentAlignment.MiddleCenter));
+            new GridCol("Số kế hoạch", 105),
+            new GridCol("Tên kế hoạch", 220, true),
+            new GridCol("Đơn vị lập", 178),
+            new GridCol("Ngày lập", 96, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Người lập", 160),
+            new GridCol("Bắt đầu", 96, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Kết thúc", 96, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Trạng thái hồ sơ", 136, false, DataGridViewContentAlignment.MiddleCenter));
 
         cmbDonVi.SelectedIndexChanged += OnFilterChanged;
         cmbTrangThai.SelectedIndexChanged += OnFilterChanged;
@@ -37,7 +37,8 @@ public partial class KeHoachPage : UserControl, IAppPage
         {
             b.Height = 26;
             b.AutoSize = true;
-            b.MinimumSize = new Size(74, 26);
+            b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            b.MinimumSize = Size.Empty;
             b.Padding = new Padding(6, 0, 8, 0);
             b.Margin = new Padding(4, 0, 0, 0);
             ActionButtonFactory.StyleToolbarButton(b, icon);
@@ -48,7 +49,8 @@ public partial class KeHoachPage : UserControl, IAppPage
         Setup(btnSubmit, "send");
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
-        btnSearch.MinimumSize = new Size(92, 25);
+        btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnSearch.MinimumSize = Size.Empty;
         btnSearch.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnSearch, "search");
     }

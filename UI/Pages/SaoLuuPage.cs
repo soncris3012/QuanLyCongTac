@@ -14,13 +14,14 @@ public partial class SaoLuuPage : UserControl, IAppPage
         InitializeComponent();
         btnBackup.Height = 26;
         btnBackup.AutoSize = true;
-        btnBackup.MinimumSize = new Size(155, 26);
+        btnBackup.MinimumSize = Size.Empty;
         btnBackup.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnBackup, "backup");
 
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
-        btnSearch.MinimumSize = new Size(92, 25);
+        btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnSearch.MinimumSize = Size.Empty;
         btnSearch.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnSearch, "search");
 

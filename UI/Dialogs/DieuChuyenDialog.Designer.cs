@@ -51,7 +51,7 @@ partial class DieuChuyenDialog
         for (int i = 0; i < labels.Length; i++)
             tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = labels[i], TextAlign = ContentAlignment.MiddleLeft }, 0, i);
 
-        lblPersonValue.Dock = DockStyle.Fill; lblPersonValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblPersonValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblPersonValue.Dock = DockStyle.Fill; lblPersonValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblPersonValue.TextAlign = ContentAlignment.MiddleLeft;
         lblCurrentUnitValue.Dock = DockStyle.Fill; lblCurrentUnitValue.TextAlign = ContentAlignment.MiddleLeft;
         cmbNewUnit.Dock = DockStyle.Fill; cmbNewUnit.Margin = new Padding(4, 4, 0, 4); cmbNewUnit.DropDownStyle = ComboBoxStyle.DropDownList;
         dtpThoiDiem.Dock = DockStyle.Fill; dtpThoiDiem.Margin = new Padding(4, 4, 0, 4); dtpThoiDiem.Format = DateTimePickerFormat.Custom; dtpThoiDiem.CustomFormat = "dd/MM/yyyy HH:mm";

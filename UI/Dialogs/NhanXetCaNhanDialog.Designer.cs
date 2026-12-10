@@ -53,7 +53,7 @@ partial class NhanXetCaNhanDialog
         tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Loại nhận xét:", TextAlign = ContentAlignment.MiddleLeft }, 0, 2);
         tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Nội dung nhận xét:", TextAlign = ContentAlignment.TopLeft, Padding = new Padding(0, 6, 0, 0) }, 0, 3);
 
-        lblBaoCaoValue.Dock = DockStyle.Fill; lblBaoCaoValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblBaoCaoValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblBaoCaoValue.Dock = DockStyle.Fill; lblBaoCaoValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblBaoCaoValue.TextAlign = ContentAlignment.MiddleLeft;
         cmbQuanNhan.Dock = DockStyle.Fill; cmbQuanNhan.Margin = new Padding(4, 4, 0, 4); cmbQuanNhan.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbLoai.Dock = DockStyle.Fill; cmbLoai.Margin = new Padding(4, 4, 0, 4); cmbLoai.DropDownStyle = ComboBoxStyle.DropDownList;
         txtNoiDung.Dock = DockStyle.Fill; txtNoiDung.Margin = new Padding(4, 4, 0, 4); txtNoiDung.Multiline = true; txtNoiDung.ScrollBars = ScrollBars.Vertical;

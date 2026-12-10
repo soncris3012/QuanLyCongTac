@@ -16,13 +16,13 @@ public partial class HoSoDuyetPage : UserControl, IAppPage
 
         DataGridViewHelper.Configure(grid,
             new GridCol(string.Empty, 32, false, DataGridViewContentAlignment.MiddleCenter, true),
-            new GridCol("Mã HS", 84, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Mã HS", 88, false, DataGridViewContentAlignment.MiddleCenter),
             new GridCol("Loại hồ sơ", 105),
-            new GridCol("Tên kế hoạch / công việc", 240, true),
-            new GridCol("Người trình", 145),
-            new GridCol("Đơn vị đang xử lý", 150),
-            new GridCol("Ngày trình", 115, false, DataGridViewContentAlignment.MiddleCenter),
-            new GridCol("Trạng thái", 130, false, DataGridViewContentAlignment.MiddleCenter));
+            new GridCol("Tên kế hoạch / công việc", 220, true),
+            new GridCol("Người trình", 150),
+            new GridCol("Đơn vị đang xử lý", 175),
+            new GridCol("Ngày trình", 122, false, DataGridViewContentAlignment.MiddleCenter),
+            new GridCol("Trạng thái", 136, false, DataGridViewContentAlignment.MiddleCenter));
 
         DataGridViewHelper.StyleReadOnlySubGrid(gridHistory,
             new GridCol("Bước", 56, false, DataGridViewContentAlignment.MiddleCenter),
@@ -43,7 +43,8 @@ public partial class HoSoDuyetPage : UserControl, IAppPage
         {
             b.Height = 26;
             b.AutoSize = true;
-            b.MinimumSize = new Size(76, 26);
+            b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            b.MinimumSize = Size.Empty;
             b.Padding = new Padding(6, 0, 8, 0);
             b.Margin = new Padding(4, 0, 0, 0);
             ActionButtonFactory.StyleToolbarButton(b, icon);
@@ -54,7 +55,8 @@ public partial class HoSoDuyetPage : UserControl, IAppPage
         Setup(btnReject, "delete");
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
-        btnSearch.MinimumSize = new Size(92, 25);
+        btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnSearch.MinimumSize = Size.Empty;
         btnSearch.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnSearch, "search");
     }

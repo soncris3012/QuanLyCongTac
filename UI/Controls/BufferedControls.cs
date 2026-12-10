@@ -33,92 +33,6 @@ public sealed class BufferedDataGridView : DataGridView
     }
 }
 
-public sealed class StyledSidebarTreeView : TreeView
-{
-    private TreeNode? _hoveredNode;
-
-    public StyledSidebarTreeView()
-    {
-        DoubleBuffered = true;
-        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
-        DrawMode = TreeViewDrawMode.OwnerDrawText;
-        BorderStyle = BorderStyle.None;
-        BackColor = AppTheme.SidebarBg;
-        ForeColor = AppTheme.TextPrimary;
-        Font = AppTheme.FontDefault;
-        FullRowSelect = true;
-        HideSelection = false;
-        HotTracking = false;
-        Indent = 18;
-        ItemHeight = 25;
-        ShowLines = true;
-        ShowPlusMinus = true;
-        ShowRootLines = true;
-        LineColor = Color.FromArgb(182, 194, 208);
-    }
-
-    protected override void OnMouseMove(MouseEventArgs e)
-    {
-        base.OnMouseMove(e);
-        var hit = HitTest(e.Location);
-        if (hit.Node != _hoveredNode)
-        {
-            _hoveredNode = hit.Node;
-            Cursor = hit.Node != null ? Cursors.Hand : Cursors.Default;
-            Invalidate();
-        }
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        if (_hoveredNode != null)
-        {
-            _hoveredNode = null;
-            Cursor = Cursors.Default;
-            Invalidate();
-        }
-    }
-
-    protected override void OnDrawNode(DrawTreeNodeEventArgs e)
-    {
-        if (e.Node == null) return;
-
-        bool isRoot = e.Node.Parent == null;
-        bool isSelected = (e.State & TreeNodeStates.Selected) != 0 || e.Node == SelectedNode;
-        bool isHovered = e.Node == _hoveredNode && !isSelected;
-
-        var rowBounds = new Rectangle(Math.Max(0, e.Bounds.X - 2), e.Bounds.Y + 1,
-            Math.Max(10, ClientSize.Width - Math.Max(0, e.Bounds.X - 2) - 4), e.Bounds.Height - 2);
-
-        Color fill = AppTheme.SidebarBg;
-        if (isSelected && !isRoot)
-            fill = AppTheme.SidebarActiveBg;
-        else if (isSelected && isRoot)
-            fill = AppTheme.SidebarHoverBg;
-        else if (isHovered)
-            fill = AppTheme.SidebarHoverBg;
-
-        using (var bgBrush = new SolidBrush(fill))
-            e.Graphics.FillRectangle(bgBrush, rowBounds);
-
-        if (isSelected && !isRoot)
-        {
-            using var borderPen = new Pen(AppTheme.SidebarActiveBorder);
-            e.Graphics.DrawRectangle(borderPen, rowBounds.X, rowBounds.Y, rowBounds.Width - 1, rowBounds.Height - 1);
-        }
-
-        Color foreColor = isRoot
-            ? AppTheme.SidebarParentText
-            : (isSelected ? AppTheme.HeaderRed : AppTheme.TextPrimary);
-        Font font = (isRoot || isSelected) ? AppTheme.FontBold : AppTheme.FontDefault;
-
-        var textRect = new Rectangle(e.Bounds.X + 2, e.Bounds.Y, Math.Max(40, ClientSize.Width - e.Bounds.X - 6), e.Bounds.Height);
-        TextRenderer.DrawText(e.Graphics, e.Node.Text, font, textRect, foreColor,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-    }
-}
-
 public sealed class MilitaryMenuRenderer : ToolStripProfessionalRenderer
 {
     protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
@@ -273,7 +187,8 @@ public static class ActionButtonFactory
         {
             Text = text,
             AutoSize = true,
-            MinimumSize = new Size(80, height),
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            MinimumSize = new Size(0, height),
             Height = height,
             Padding = new Padding(8, 0, 8, 0),
             Margin = new Padding(4, 0, 0, 0),
@@ -311,6 +226,7 @@ public static class ActionButtonFactory
         btn.ForeColor = Color.FromArgb(20, 48, 86);
         btn.Font = AppTheme.FontBold;
         btn.Cursor = Cursors.Hand;
+        btn.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         if (!string.IsNullOrWhiteSpace(iconName))
         {
             btn.Image = AppAssets.LoadIcon(iconName, 15);
@@ -341,13 +257,13 @@ public static class DataGridViewHelper
         grid.CellBorderStyle = DataGridViewCellBorderStyle.Single;
         grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
         grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        grid.ColumnHeadersHeight = 28;
+        grid.ColumnHeadersHeight = 30;
         grid.EnableHeadersVisualStyles = false;
         grid.GridColor = AppTheme.GridLine;
         grid.MultiSelect = false;
         grid.ReadOnly = true;
         grid.RowHeadersVisible = false;
-        grid.RowTemplate.Height = 24;
+        grid.RowTemplate.Height = 25;
         grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         grid.ShowCellToolTips = true;
 

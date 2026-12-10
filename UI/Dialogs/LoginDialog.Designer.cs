@@ -66,7 +66,7 @@ partial class LoginDialog
         pnlHeader.Paint += OnHeaderPaint;
 
         lblHeaderTitle.Dock = DockStyle.Fill;
-        lblHeaderTitle.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+        lblHeaderTitle.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(10.5F, FontStyle.Bold);
         lblHeaderTitle.ForeColor = Color.FromArgb(243, 198, 79);
         lblHeaderTitle.Text = "HỌC VIỆN KỸ THUẬT QUÂN SỰ - QUẢN LÝ CÔNG TÁC";
         lblHeaderTitle.TextAlign = ContentAlignment.MiddleCenter;
@@ -82,7 +82,7 @@ partial class LoginDialog
         };
 
         lblFooter.Dock = DockStyle.Fill;
-        lblFooter.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular);
+        lblFooter.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(8.5F, FontStyle.Regular);
         lblFooter.ForeColor = Color.FromArgb(75, 85, 99);
         lblFooter.Text = "Học viện Kỹ thuật Quân sự - Tiểu đoàn 1";
         lblFooter.TextAlign = ContentAlignment.MiddleCenter;
@@ -99,13 +99,13 @@ partial class LoginDialog
 
         grpForm.Location = new Point(112, 16);
         grpForm.Size = new Size(346, 174);
-        grpForm.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        grpForm.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold);
         grpForm.ForeColor = Color.FromArgb(30, 78, 121);
         grpForm.Text = "Đăng nhập hệ thống";
 
         lblQuick.Location = new Point(14, 26);
         lblQuick.Size = new Size(106, 22);
-        lblQuick.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+        lblQuick.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Regular);
         lblQuick.ForeColor = Color.FromArgb(31, 41, 55);
         lblQuick.Text = "Chọn nhanh:";
         lblQuick.TextAlign = ContentAlignment.MiddleLeft;
@@ -113,12 +113,12 @@ partial class LoginDialog
         cmbQuickAccount.Location = new Point(122, 25);
         cmbQuickAccount.Size = new Size(208, 23);
         cmbQuickAccount.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbQuickAccount.Font = new Font("Segoe UI", 8.75F, FontStyle.Regular);
+        cmbQuickAccount.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(8.75F, FontStyle.Regular);
         cmbQuickAccount.SelectedIndexChanged += OnQuickAccountChanged;
 
         lblUser.Location = new Point(14, 58);
         lblUser.Size = new Size(106, 22);
-        lblUser.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+        lblUser.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Regular);
         lblUser.ForeColor = Color.FromArgb(31, 41, 55);
         lblUser.Text = "Mã người dùng:";
         lblUser.TextAlign = ContentAlignment.MiddleLeft;
@@ -127,11 +127,11 @@ partial class LoginDialog
         txtUsername.Size = new Size(208, 23);
         txtUsername.BackColor = Color.FromArgb(255, 255, 216);
         txtUsername.BorderStyle = BorderStyle.FixedSingle;
-        txtUsername.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        txtUsername.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold);
 
         lblPass.Location = new Point(14, 90);
         lblPass.Size = new Size(106, 22);
-        lblPass.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+        lblPass.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Regular);
         lblPass.ForeColor = Color.FromArgb(31, 41, 55);
         lblPass.Text = "Mật khẩu:";
         lblPass.TextAlign = ContentAlignment.MiddleLeft;
@@ -139,12 +139,12 @@ partial class LoginDialog
         txtPassword.Location = new Point(122, 89);
         txtPassword.Size = new Size(208, 23);
         txtPassword.BorderStyle = BorderStyle.FixedSingle;
-        txtPassword.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+        txtPassword.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Regular);
         txtPassword.UseSystemPasswordChar = true;
 
         lblHint.Location = new Point(122, 115);
         lblHint.Size = new Size(208, 18);
-        lblHint.Font = new Font("Segoe UI", 8F, FontStyle.Italic);
+        lblHint.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(8F, FontStyle.Italic);
         lblHint.ForeColor = Color.FromArgb(107, 114, 128);
         lblHint.Text = "Mật khẩu mặc định tài khoản mẫu: 123456";
 

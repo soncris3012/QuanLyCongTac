@@ -23,7 +23,6 @@ public partial class MainForm : Form
         statusStrip.Renderer = new MilitaryStatusRenderer();
         AssignMenuIcons();
 
-        treeNav.ImageList = AppAssets.CreateTreeImageList(16);
         BuildSidebarTree();
         PositionBannerRight();
 
@@ -57,8 +56,8 @@ public partial class MainForm : Form
 
     private void PositionBannerRight()
     {
-        int rightInset = Math.Max(18, (int)(pnlBanner.ClientSize.Width * 0.08));
-        pnlBannerRight.Left = Math.Max(520, pnlBanner.ClientSize.Width - pnlBannerRight.Width - rightInset);
+        int rightInset = Math.Max(18, (int)(pnlBanner.ClientSize.Width * 0.03));
+        pnlBannerRight.Left = Math.Max(560, pnlBanner.ClientSize.Width - pnlBannerRight.Width - rightInset);
         pnlBannerRight.Top = (pnlBanner.Height - pnlBannerRight.Height) / 2;
     }
 
@@ -75,27 +74,13 @@ public partial class MainForm : Form
 
     private void BuildSidebarTree()
     {
-        treeNav.BeginUpdate();
-        treeNav.Nodes.Clear();
-
+        var groups = new List<SidebarNavControl.NavGroup>();
         void AddGroup(string title, string iconKey, params (string Key, string Title, string Icon)[] children)
         {
-            var group = new TreeNode(title)
-            {
-                ImageKey = iconKey,
-                SelectedImageKey = iconKey
-            };
+            var group = new SidebarNavControl.NavGroup(title, iconKey);
             foreach (var (key, childTitle, childIcon) in children)
-            {
-                group.Nodes.Add(new TreeNode(childTitle)
-                {
-                    Tag = key,
-                    ImageKey = childIcon,
-                    SelectedImageKey = childIcon
-                });
-            }
-            group.Expand();
-            treeNav.Nodes.Add(group);
+                group.Children.Add(new SidebarNavControl.NavLeaf(key, childTitle, childIcon));
+            groups.Add(group);
         }
 
         AddGroup("Kế hoạch", "folder_plan",
@@ -130,32 +115,10 @@ public partial class MainForm : Form
             ("nhat_ky", "Nhật ký thao tác", "log"),
             ("sao_luu", "Lịch sử sao lưu", "backup"));
 
-        treeNav.EndUpdate();
+        treeNav.SetGroups(groups);
     }
 
-    private void OnTreeAfterSelect(object? sender, TreeViewEventArgs e)
-    {
-        if (e.Node?.Tag is string key && !string.IsNullOrEmpty(key))
-            ShowPage(key);
-    }
-
-    public void NavigateToPage(string key)
-    {
-        foreach (TreeNode group in treeNav.Nodes)
-        {
-            foreach (TreeNode leaf in group.Nodes)
-            {
-                if (leaf.Tag as string == key)
-                {
-                    if (treeNav.SelectedNode != leaf)
-                        treeNav.SelectedNode = leaf;
-                    else
-                        ShowPage(key);
-                    return;
-                }
-            }
-        }
-    }
+    public void NavigateToPage(string key) => treeNav.SelectPage(key, raiseEvent: true);
 
     private void ShowPage(string key)
     {

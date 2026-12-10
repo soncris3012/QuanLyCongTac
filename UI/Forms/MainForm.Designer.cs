@@ -32,7 +32,7 @@ partial class MainForm
     private ToolStripMenuItem mnuQuickPass = null!;
     private ToolStripMenuItem mnuQuickSwitch = null!;
     private SplitContainer splitMain = null!;
-    private StyledSidebarTreeView treeNav = null!;
+    private SidebarNavControl treeNav = null!;
     private BufferedPanel pnlPageHost = null!;
     private StatusStrip statusStrip = null!;
     private ToolStripStatusLabel lblStatusLeft = null!;
@@ -70,7 +70,7 @@ partial class MainForm
         mnuQuickPass = new ToolStripMenuItem();
         mnuQuickSwitch = new ToolStripMenuItem();
         splitMain = new SplitContainer();
-        treeNav = new StyledSidebarTreeView();
+        treeNav = new SidebarNavControl();
         pnlPageHost = new BufferedPanel();
         statusStrip = new StatusStrip();
         lblStatusLeft = new ToolStripStatusLabel();
@@ -111,8 +111,8 @@ partial class MainForm
         lblSystemTitle.ForeColor = AppTheme.HeaderRed;
         lblSystemTitle.Text = "QUẢN LÝ CÔNG TÁC - TIỂU ĐOÀN 1";
 
-        pnlBannerRight.Size = new Size(276, 54);
-        pnlBannerRight.Location = new Point(920, 5);
+        pnlBannerRight.Size = new Size(340, 54);
+        pnlBannerRight.Location = new Point(980, 5);
         pnlBannerRight.BackColor = Color.Transparent;
 
         lblRightApp.Dock = DockStyle.Top;
@@ -124,7 +124,7 @@ partial class MainForm
 
         lblRightUnit.Dock = DockStyle.Top;
         lblRightUnit.Height = 18;
-        lblRightUnit.Font = new Font("Segoe UI", 9F, FontStyle.Bold | FontStyle.Italic);
+        lblRightUnit.Font = AppTheme.CreateFont(9F, FontStyle.Bold | FontStyle.Italic);
         lblRightUnit.ForeColor = AppTheme.HeaderRed;
         lblRightUnit.Text = "Tiểu đoàn 1";
         lblRightUnit.TextAlign = ContentAlignment.MiddleCenter;
@@ -147,7 +147,7 @@ partial class MainForm
 
         menuStrip.Dock = DockStyle.Top;
         menuStrip.AutoSize = false;
-        menuStrip.Height = 28;
+        menuStrip.Height = 30;
         menuStrip.GripStyle = ToolStripGripStyle.Hidden;
         menuStrip.Padding = new Padding(6, 0, 10, 0);
         menuStrip.Font = AppTheme.FontBold;
@@ -217,13 +217,13 @@ partial class MainForm
         splitMain.BackColor = AppTheme.SidebarBorder;
         splitMain.SplitterWidth = 1;
         splitMain.FixedPanel = FixedPanel.Panel1;
-        splitMain.Panel1MinSize = 195;
-        splitMain.SplitterDistance = 232;
+        splitMain.Panel1MinSize = 236;
+        splitMain.SplitterDistance = 264;
 
         splitMain.Panel1.BackColor = AppTheme.SidebarBg;
-        splitMain.Panel1.Padding = new Padding(4, 6, 4, 4);
+        splitMain.Panel1.Padding = new Padding(0);
         treeNav.Dock = DockStyle.Fill;
-        treeNav.AfterSelect += OnTreeAfterSelect;
+        treeNav.PageSelected += ShowPage;
         splitMain.Panel1.Controls.Add(treeNav);
 
         splitMain.Panel2.BackColor = Color.White;
@@ -248,8 +248,8 @@ partial class MainForm
 
         statusStrip.Items.AddRange([lblStatusLeft, lblStatusRight]);
 
-        ClientSize = new Size(1340, 820);
-        MinimumSize = new Size(1060, 660);
+        ClientSize = new Size(1380, 840);
+        MinimumSize = new Size(1180, 680);
         Controls.Add(splitMain);
         Controls.Add(statusStrip);
         Controls.Add(menuStrip);

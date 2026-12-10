@@ -66,7 +66,7 @@ partial class TaiKhoanPage
         SuspendLayout();
 
         pnlHeader.Dock = DockStyle.Top;
-        pnlHeader.Height = 34;
+        pnlHeader.Height = 38;
 
         lblTitle.Dock = DockStyle.Fill;
         lblTitle.Font = AppTheme.FontPageTitle;
@@ -76,6 +76,8 @@ partial class TaiKhoanPage
 
         pnlActions.Dock = DockStyle.Right;
         pnlActions.AutoSize = true;
+        pnlActions.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        pnlActions.WrapContents = false;
         pnlActions.FlowDirection = FlowDirection.LeftToRight;
         pnlActions.Padding = new Padding(0, 4, 0, 4);
         btnAdd.Text = "Thêm tài khoản"; btnAdd.Click += OnAddClick;
@@ -87,7 +89,7 @@ partial class TaiKhoanPage
         pnlHeader.Controls.Add(pnlActions);
 
         pnlFilter.Dock = DockStyle.Top;
-        pnlFilter.Height = 34;
+        pnlFilter.Height = 36;
         pnlFilter.FlowDirection = FlowDirection.LeftToRight;
         pnlFilter.WrapContents = false;
         pnlFilter.Padding = new Padding(0, 4, 0, 4);

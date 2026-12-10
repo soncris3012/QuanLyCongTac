@@ -13,13 +13,14 @@ public partial class NhatKyPage : UserControl, IAppPage
         InitializeComponent();
         btnRefresh.Height = 26;
         btnRefresh.AutoSize = true;
-        btnRefresh.MinimumSize = new Size(88, 26);
+        btnRefresh.MinimumSize = Size.Empty;
         btnRefresh.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnRefresh, "log");
 
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
-        btnSearch.MinimumSize = new Size(92, 25);
+        btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnSearch.MinimumSize = Size.Empty;
         btnSearch.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnSearch, "search");
 

@@ -58,8 +58,8 @@ partial class DanhGiaDialog
         for (int i = 0; i < labels.Length; i++)
             tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = labels[i], TextAlign = i == 6 ? ContentAlignment.TopLeft : ContentAlignment.MiddleLeft, Padding = new Padding(0, i == 6 ? 6 : 0, 0, 0) }, 0, i);
 
-        lblTargetValue.Dock = DockStyle.Fill; lblTargetValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblTargetValue.TextAlign = ContentAlignment.MiddleLeft;
-        lblCheDoValue.Dock = DockStyle.Fill; lblCheDoValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblCheDoValue.ForeColor = Color.FromArgb(30, 78, 121); lblCheDoValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblTargetValue.Dock = DockStyle.Fill; lblTargetValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblTargetValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblCheDoValue.Dock = DockStyle.Fill; lblCheDoValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblCheDoValue.ForeColor = Color.FromArgb(30, 78, 121); lblCheDoValue.TextAlign = ContentAlignment.MiddleLeft;
         cmbDonViDanhGia.Dock = DockStyle.Fill; cmbDonViDanhGia.Margin = new Padding(4, 3, 0, 3); cmbDonViDanhGia.DropDownStyle = ComboBoxStyle.DropDownList;
         chkHoanThanh.Dock = DockStyle.Fill; chkHoanThanh.Text = "Hoàn thành nhiệm vụ được giao"; chkHoanThanh.Checked = true; chkHoanThanh.Margin = new Padding(4, 3, 0, 3);
         chkHoanThanh.CheckedChanged += OnHoanThanhChanged;

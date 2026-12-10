@@ -30,7 +30,7 @@ partial class PaginationBar
 
         lblSummary.AutoSize = true;
         lblSummary.Dock = DockStyle.Left;
-        lblSummary.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular);
+        lblSummary.Font = Theme.AppTheme.FontSmall;
         lblSummary.ForeColor = Color.FromArgb(55, 65, 81);
         lblSummary.Padding = new Padding(2, 0, 8, 0);
         lblSummary.Text = "Trang 1 trên 1 (0 bản ghi)";
@@ -39,12 +39,12 @@ partial class PaginationBar
         pnlPageButtons.AutoSize = false;
         pnlPageButtons.Dock = DockStyle.Fill;
         pnlPageButtons.FlowDirection = FlowDirection.LeftToRight;
-        pnlPageButtons.Padding = new Padding(8, 2, 8, 2);
+        pnlPageButtons.Padding = new Padding(8, 3, 8, 2);
         pnlPageButtons.WrapContents = false;
 
         lblPageSize.AutoSize = true;
         lblPageSize.Dock = DockStyle.Right;
-        lblPageSize.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular);
+        lblPageSize.Font = Theme.AppTheme.FontSmall;
         lblPageSize.ForeColor = Color.FromArgb(55, 65, 81);
         lblPageSize.Padding = new Padding(8, 0, 6, 0);
         lblPageSize.Text = "Số bản ghi trên một trang:";
@@ -52,12 +52,12 @@ partial class PaginationBar
 
         cmbPageSize.Dock = DockStyle.Right;
         cmbPageSize.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbPageSize.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular);
+        cmbPageSize.Font = Theme.AppTheme.FontSmall;
         cmbPageSize.FormattingEnabled = true;
         cmbPageSize.Items.AddRange(["20", "50", "100", "500"]);
         cmbPageSize.Margin = new Padding(0, 3, 0, 3);
         cmbPageSize.Name = "cmbPageSize";
-        cmbPageSize.Size = new Size(58, 22);
+        cmbPageSize.Size = new Size(64, 24);
         cmbPageSize.SelectedIndexChanged += OnPageSizeChanged;
 
         BackColor = Color.White;
@@ -65,9 +65,9 @@ partial class PaginationBar
         Controls.Add(lblPageSize);
         Controls.Add(cmbPageSize);
         Controls.Add(lblSummary);
-        Height = 28;
+        Height = 32;
         Margin = new Padding(0);
-        Padding = new Padding(0, 2, 0, 0);
+        Padding = new Padding(0, 3, 0, 2);
         Name = "PaginationBar";
         ResumeLayout(false);
         PerformLayout();

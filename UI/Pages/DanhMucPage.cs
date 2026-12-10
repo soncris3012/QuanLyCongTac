@@ -13,7 +13,7 @@ public partial class DanhMucPage : UserControl, IAppPage
         InitializeComponent();
         btnAdd.Height = 26;
         btnAdd.AutoSize = true;
-        btnAdd.MinimumSize = new Size(105, 26);
+        btnAdd.MinimumSize = Size.Empty;
         btnAdd.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnAdd, "add");
 

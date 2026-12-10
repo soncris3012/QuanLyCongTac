@@ -48,13 +48,13 @@ partial class GioiThieuDialog
 
         lblTitle.Location = new Point(78, 12);
         lblTitle.Size = new Size(370, 24);
-        lblTitle.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+        lblTitle.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(10.5F, FontStyle.Bold);
         lblTitle.ForeColor = Color.FromArgb(200, 16, 24);
         lblTitle.Text = "HỆ THỐNG QUẢN LÝ CÔNG TÁC";
 
         lblUnit.Location = new Point(78, 38);
         lblUnit.Size = new Size(370, 22);
-        lblUnit.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        lblUnit.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9.5F, FontStyle.Bold);
         lblUnit.ForeColor = Color.FromArgb(22, 104, 38);
         lblUnit.Text = "Tiểu đoàn 1 - Học viện Kỹ thuật Quân sự";
 
@@ -67,7 +67,7 @@ partial class GioiThieuDialog
         txtBody.ReadOnly = true;
         txtBody.BackColor = Color.White;
         txtBody.BorderStyle = BorderStyle.FixedSingle;
-        txtBody.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+        txtBody.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Regular);
         txtBody.ScrollBars = ScrollBars.Vertical;
 
         pnlBottom.Dock = DockStyle.Bottom;

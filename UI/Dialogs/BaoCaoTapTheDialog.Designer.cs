@@ -60,7 +60,7 @@ partial class BaoCaoTapTheDialog
 
         cmbCongViec.Dock = DockStyle.Fill; cmbCongViec.Margin = new Padding(4, 3, 0, 3); cmbCongViec.DropDownStyle = ComboBoxStyle.DropDownList; cmbCongViec.SelectedIndexChanged += OnSelectionChanged;
         cmbDonVi.Dock = DockStyle.Fill; cmbDonVi.Margin = new Padding(4, 3, 0, 3); cmbDonVi.DropDownStyle = ComboBoxStyle.DropDownList; cmbDonVi.SelectedIndexChanged += OnSelectionChanged;
-        lblNextLanValue.Dock = DockStyle.Fill; lblNextLanValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblNextLanValue.ForeColor = Color.FromArgb(30, 78, 121); lblNextLanValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblNextLanValue.Dock = DockStyle.Fill; lblNextLanValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblNextLanValue.ForeColor = Color.FromArgb(30, 78, 121); lblNextLanValue.TextAlign = ContentAlignment.MiddleLeft;
         dtpThucTeLuc.Dock = DockStyle.Fill; dtpThucTeLuc.Margin = new Padding(4, 3, 0, 3); dtpThucTeLuc.Format = DateTimePickerFormat.Custom; dtpThucTeLuc.CustomFormat = "dd/MM/yyyy HH:mm";
         cmbKetQua.Dock = DockStyle.Fill; cmbKetQua.Margin = new Padding(4, 3, 0, 3); cmbKetQua.DropDownStyle = ComboBoxStyle.DropDownList; cmbKetQua.SelectedIndexChanged += OnKetQuaChanged;
         txtLyDo.Dock = DockStyle.Fill; txtLyDo.Margin = new Padding(4, 3, 0, 3);

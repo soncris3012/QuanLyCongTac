@@ -44,13 +44,14 @@ public partial class DanhGiaCaNhanPage : UserControl, IAppPage
     {
         btnEvaluate.Height = 26;
         btnEvaluate.AutoSize = true;
-        btnEvaluate.MinimumSize = new Size(138, 26);
+        btnEvaluate.MinimumSize = Size.Empty;
         btnEvaluate.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnEvaluate, "star_eval");
 
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
-        btnSearch.MinimumSize = new Size(92, 25);
+        btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnSearch.MinimumSize = Size.Empty;
         btnSearch.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnSearch, "search");
     }

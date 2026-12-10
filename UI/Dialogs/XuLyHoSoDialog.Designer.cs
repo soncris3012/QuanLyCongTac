@@ -54,8 +54,8 @@ partial class XuLyHoSoDialog
         for (int i = 0; i < labels.Length; i++)
             tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = labels[i], TextAlign = i == 4 ? ContentAlignment.TopLeft : ContentAlignment.MiddleLeft, Padding = new Padding(0, i == 4 ? 6 : 0, 0, 0) }, 0, i);
 
-        lblTargetValue.Dock = DockStyle.Fill; lblTargetValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblTargetValue.TextAlign = ContentAlignment.MiddleLeft;
-        lblActionValue.Dock = DockStyle.Fill; lblActionValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblActionValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblTargetValue.Dock = DockStyle.Fill; lblTargetValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblTargetValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblActionValue.Dock = DockStyle.Fill; lblActionValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblActionValue.TextAlign = ContentAlignment.MiddleLeft;
         cmbDonViXuLy.Dock = DockStyle.Fill; cmbDonViXuLy.Margin = new Padding(4, 3, 0, 3); cmbDonViXuLy.DropDownStyle = ComboBoxStyle.DropDownList; cmbDonViXuLy.SelectedIndexChanged += OnDonViXuLyChanged;
         cmbDonViNhan.Dock = DockStyle.Fill; cmbDonViNhan.Margin = new Padding(4, 3, 0, 3); cmbDonViNhan.DropDownStyle = ComboBoxStyle.DropDownList;
         txtYKien.Dock = DockStyle.Fill; txtYKien.Margin = new Padding(4, 3, 0, 3); txtYKien.Multiline = true; txtYKien.ScrollBars = ScrollBars.Vertical;

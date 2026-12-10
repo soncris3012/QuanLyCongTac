@@ -52,7 +52,7 @@ partial class ThamGiaThucTeDialog
         tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Trạng thái thực tế:", TextAlign = ContentAlignment.MiddleLeft }, 0, 2);
         tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Lý do (Vắng/Miễn):", TextAlign = ContentAlignment.MiddleLeft }, 0, 3);
 
-        lblBaoCaoValue.Dock = DockStyle.Fill; lblBaoCaoValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblBaoCaoValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblBaoCaoValue.Dock = DockStyle.Fill; lblBaoCaoValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblBaoCaoValue.TextAlign = ContentAlignment.MiddleLeft;
         cmbQuanNhan.Dock = DockStyle.Fill; cmbQuanNhan.Margin = new Padding(4, 4, 0, 4); cmbQuanNhan.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbTrangThai.Dock = DockStyle.Fill; cmbTrangThai.Margin = new Padding(4, 4, 0, 4); cmbTrangThai.DropDownStyle = ComboBoxStyle.DropDownList; cmbTrangThai.SelectedIndexChanged += OnStatusChanged;
         txtLyDo.Dock = DockStyle.Fill; txtLyDo.Margin = new Padding(4, 4, 0, 4);

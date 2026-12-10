@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Drawing.Text;
 
 namespace QuanLyCongTac.UI.Theme;
 
@@ -49,10 +50,37 @@ public static class AppTheme
     public static readonly Color ButtonHoverBg = Color.FromArgb(230, 240, 252);
     public static readonly Color ButtonBorder = Color.FromArgb(192, 204, 218);
 
-    public static readonly Font FontDefault = new("Segoe UI", 9F, FontStyle.Regular);
-    public static readonly Font FontBold = new("Segoe UI", 9F, FontStyle.Bold);
-    public static readonly Font FontSmall = new("Segoe UI", 8.5F, FontStyle.Regular);
-    public static readonly Font FontPageTitle = new("Segoe UI", 12F, FontStyle.Bold);
-    public static readonly Font FontBannerSub = new("Segoe UI", 11F, FontStyle.Bold);
-    public static readonly Font FontBannerMain = new("Segoe UI", 12.5F, FontStyle.Bold);
+    public static readonly string UiFontName = ResolveUiFontName();
+
+    public static Font CreateFont(float size, FontStyle style = FontStyle.Regular) =>
+        new(UiFontName, size, style, GraphicsUnit.Point);
+
+    public static readonly Font FontDefault = CreateFont(9F, FontStyle.Regular);
+    public static readonly Font FontBold = CreateFont(9F, FontStyle.Bold);
+    public static readonly Font FontSmall = CreateFont(8.5F, FontStyle.Regular);
+    public static readonly Font FontPageTitle = CreateFont(12F, FontStyle.Bold);
+    public static readonly Font FontBannerSub = CreateFont(11F, FontStyle.Bold);
+    public static readonly Font FontBannerMain = CreateFont(12.5F, FontStyle.Bold);
+
+    private static string ResolveUiFontName()
+    {
+        try
+        {
+            using var installed = new InstalledFontCollection();
+            var names = new HashSet<string>(
+                installed.Families.Select(f => f.Name),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var candidate in new[] { "Segoe UI", "Tahoma", "Arial", "Verdana" })
+            {
+                if (names.Contains(candidate))
+                    return candidate;
+            }
+        }
+        catch
+        {
+            // Fallback cleanly if font enumeration fails.
+        }
+        return SystemFonts.DefaultFont.FontFamily.Name;
+    }
 }

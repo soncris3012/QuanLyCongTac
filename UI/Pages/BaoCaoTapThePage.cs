@@ -60,7 +60,8 @@ public partial class BaoCaoTapThePage : UserControl, IAppPage
         {
             b.Height = 26;
             b.AutoSize = true;
-            b.MinimumSize = new Size(80, 26);
+            b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            b.MinimumSize = Size.Empty;
             b.Padding = new Padding(6, 0, 8, 0);
             b.Margin = new Padding(4, 0, 0, 0);
             ActionButtonFactory.StyleToolbarButton(b, icon);
@@ -70,7 +71,8 @@ public partial class BaoCaoTapThePage : UserControl, IAppPage
         Setup(btnRemark, "edit");
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
-        btnSearch.MinimumSize = new Size(92, 25);
+        btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnSearch.MinimumSize = Size.Empty;
         btnSearch.Padding = new Padding(6, 0, 8, 0);
         ActionButtonFactory.StyleToolbarButton(btnSearch, "search");
     }

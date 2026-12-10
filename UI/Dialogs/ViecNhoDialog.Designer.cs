@@ -58,7 +58,7 @@ partial class ViecNhoDialog
         for (int i = 0; i < labels.Length; i++)
             tblMain.Controls.Add(new Label { Dock = DockStyle.Fill, Text = labels[i], TextAlign = i == 6 ? ContentAlignment.TopLeft : ContentAlignment.MiddleLeft, Padding = new Padding(0, i == 6 ? 6 : 0, 0, 0) }, 0, i);
 
-        lblCongViecValue.Dock = DockStyle.Fill; lblCongViecValue.Font = new Font("Segoe UI", 9F, FontStyle.Bold); lblCongViecValue.TextAlign = ContentAlignment.MiddleLeft;
+        lblCongViecValue.Dock = DockStyle.Fill; lblCongViecValue.Font = QuanLyCongTac.UI.Theme.AppTheme.CreateFont(9F, FontStyle.Bold); lblCongViecValue.TextAlign = ContentAlignment.MiddleLeft;
         cmbDonVi.Dock = DockStyle.Fill; cmbDonVi.Margin = new Padding(4, 3, 0, 3); cmbDonVi.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbViecCha.Dock = DockStyle.Fill; cmbViecCha.Margin = new Padding(4, 3, 0, 3); cmbViecCha.DropDownStyle = ComboBoxStyle.DropDownList;
         txtTen.Dock = DockStyle.Fill; txtTen.Margin = new Padding(4, 3, 0, 3);
