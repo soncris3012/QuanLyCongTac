@@ -77,7 +77,8 @@ export default function App() {
       if (cancelled) return;
       setSqlStatus({
         connected: Boolean(storeRes.connected),
-        apiAvailable: true,
+        apiAvailable: Boolean(storeRes.apiAvailable ?? status.apiAvailable),
+        apiBase: storeRes.apiBase ?? status.apiBase ?? "",
         message: storeRes.message || status.message,
         config: storeRes.config || status.config || null,
       });
@@ -109,6 +110,7 @@ export default function App() {
     setSqlStatus({
       connected: true,
       apiAvailable: true,
+      apiBase: statusPayload?.apiBase ?? sqlStatus.apiBase ?? "",
       message: statusPayload?.message || "Đã kết nối SQL Server.",
       config: statusPayload?.config || sqlStatus.config,
     });

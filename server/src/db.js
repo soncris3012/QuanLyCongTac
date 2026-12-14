@@ -7,7 +7,13 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const SERVER_ROOT = path.resolve(__dirname, "..");
 const REPO_ROOT = path.resolve(SERVER_ROOT, "..");
-const CONFIG_PATH = path.join(SERVER_ROOT, "sqlconfig.json");
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const CONFIG_PATH = IS_VERCEL ? "/tmp/qlycongtac_sqlconfig.json" : path.join(SERVER_ROOT, "sqlconfig.json");
+
+function isLoopbackHost(host) {
+  const h = String(host || "").trim().toLowerCase();
+  return h === "127.0.0.1" || h === "localhost" || h === "::1" || h === "(local)";
+}
 
 let activePool = null;
 let sqlEnabled = false;
@@ -113,6 +119,15 @@ export function getSqlErrorNumber(err) {
 }
 
 export async function testConnection(cfg) {
+  if (IS_VERCEL && isLoopbackHost(cfg.server)) {
+    return {
+      serverReachable: false,
+      hasDatabase: false,
+      hasSchema: false,
+      accountCount: 0,
+      message: "Máy chủ Vercel trên Internet không truy cập được 127.0.0.1 trên máy bạn. Hãy chạy 'npm run server' (cổng 3001) trên máy hoặc nhập địa chỉ SQL Server công khai.",
+    };
+  }
   let masterPool = null;
   let dbPool = null;
   try {
@@ -268,6 +283,7 @@ export function getStatusSnapshot() {
   const cfg = loadSqlConfig();
   return {
     connected: Boolean(getActivePool()),
+    runtime: IS_VERCEL ? "vercel" : "local",
     message: lastStatusMessage,
     config: maskConfig(cfg),
   };
@@ -275,8 +291,10 @@ export function getStatusSnapshot() {
 
 export async function tryAutoConnect() {
   const cfg = loadSqlConfig();
-  if (!cfg.autoConnect) {
-    lastStatusMessage = "Chế độ cục bộ (tắt tự động kết nối SQL).";
+  if (!cfg.autoConnect || (IS_VERCEL && isLoopbackHost(cfg.server))) {
+    lastStatusMessage = cfg.autoConnect
+      ? "Cần cầu nối SQL cục bộ (http://127.0.0.1:3001) hoặc SQL Server công khai."
+      : "Chế độ cục bộ (tắt tự động kết nối SQL).";
     return false;
   }
   try {

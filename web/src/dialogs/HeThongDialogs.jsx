@@ -2,7 +2,15 @@ import React, { useMemo, useState } from "react";
 import { ModalDialog } from "../components/ModalDialog.jsx";
 import ActionButton from "../components/ActionButton.jsx";
 import { buildDonViOptions, donViHienTaiCuaQuanNhan, tenDonViDayDu } from "../data/mockRepository.js";
-import { disconnectSql, initSqlDatabase, saveAndConnectSql, testSqlConnection } from "../api/sqlClient.js";
+import {
+  disconnectSql,
+  getEffectiveApiBase,
+  getSavedApiBase,
+  initSqlDatabase,
+  saveAndConnectSql,
+  setSavedApiBase,
+  testSqlConnection,
+} from "../api/sqlClient.js";
 
 export function DoiMatKhauModal({ onSubmit, onClose }) {
   const [oldPass, setOldPass] = useState("");
@@ -423,6 +431,7 @@ export function SaoLuuModal({ state, onSubmit, onClose }) {
 
 export function SqlConfigModal({ sqlStatus, currentTaiKhoanId, onConnectedState, onUseLocal, onClose }) {
   const initial = sqlStatus?.config || {};
+  const [apiBase, setApiBase] = useState(getSavedApiBase() || sqlStatus?.apiBase || getEffectiveApiBase() || "");
   const [server, setServer] = useState(initial.server || "127.0.0.1");
   const [port, setPort] = useState(String(initial.port || 1433));
   const [database, setDatabase] = useState(initial.database || "QLKeHoachCongTac");
@@ -432,6 +441,8 @@ export function SqlConfigModal({ sqlStatus, currentTaiKhoanId, onConnectedState,
   const [statusMsg, setStatusMsg] = useState(sqlStatus?.message || "Sẵn sàng kiểm tra kết nối SQL Server.");
   const [statusKind, setStatusKind] = useState(sqlStatus?.connected ? "info" : "warn");
   const [busy, setBusy] = useState(false);
+
+  const normalizedApiBase = () => apiBase.trim().replace(/\/+$/, "");
 
   const buildCfg = () => ({
     server: server.trim(),
@@ -448,13 +459,15 @@ export function SqlConfigModal({ sqlStatus, currentTaiKhoanId, onConnectedState,
     setBusy(true);
     setStatusKind("info");
     setStatusMsg("Đang kiểm tra kết nối SQL Server...");
-    const check = await testSqlConnection(buildCfg());
+    const overrideBase = normalizedApiBase() ? normalizedApiBase() : null;
+    const check = await testSqlConnection(buildCfg(), overrideBase);
     setBusy(false);
     if (!check.apiAvailable) {
       setStatusKind("warn");
       setStatusMsg(check.message);
       return;
     }
+    if (check.apiBase && !normalizedApiBase()) setApiBase(check.apiBase);
     setStatusKind(check.serverReachable && check.hasSchema && check.accountCount > 0 ? "info" : "warn");
     setStatusMsg(check.message);
   };
@@ -463,13 +476,15 @@ export function SqlConfigModal({ sqlStatus, currentTaiKhoanId, onConnectedState,
     setBusy(true);
     setStatusKind("info");
     setStatusMsg("Đang khởi tạo CSDL DB_QLYCONGTAC.sql & SeedWorkflow.sql...");
-    const res = await initSqlDatabase(buildCfg());
+    const overrideBase = normalizedApiBase() ? normalizedApiBase() : null;
+    const res = await initSqlDatabase(buildCfg(), overrideBase);
     setBusy(false);
     if (!res.ok) {
       setStatusKind("warn");
       setStatusMsg(res.message || "Không thể khởi tạo CSDL.");
       return;
     }
+    setSavedApiBase(normalizedApiBase());
     onConnectedState(res.state, res);
     onClose();
   };
@@ -478,8 +493,9 @@ export function SqlConfigModal({ sqlStatus, currentTaiKhoanId, onConnectedState,
     setBusy(true);
     setStatusKind("info");
     setStatusMsg("Đang kiểm tra và kết nối tới SQL Server...");
+    const overrideBase = normalizedApiBase() ? normalizedApiBase() : null;
     const cfg = buildCfg();
-    const check = await testSqlConnection(cfg);
+    const check = await testSqlConnection(cfg, overrideBase);
     if (!check.apiAvailable || !check.serverReachable) {
       setBusy(false);
       setStatusKind("warn");
@@ -489,20 +505,22 @@ export function SqlConfigModal({ sqlStatus, currentTaiKhoanId, onConnectedState,
     const res = await saveAndConnectSql({
       ...cfg,
       autoInitIfMissing: !check.hasDatabase || !check.hasSchema || check.accountCount === 0,
-    });
+    }, overrideBase);
     setBusy(false);
     if (!res.ok) {
       setStatusKind("warn");
       setStatusMsg(res.message || "Kết nối SQL Server thất bại.");
       return;
     }
+    setSavedApiBase(normalizedApiBase());
     onConnectedState(res.state, res);
     onClose();
   };
 
   const handleUseLocal = async () => {
     setBusy(true);
-    const res = await disconnectSql();
+    const overrideBase = normalizedApiBase() ? normalizedApiBase() : null;
+    const res = await disconnectSql(overrideBase);
     setBusy(false);
     onUseLocal(res);
     onClose();
@@ -527,7 +545,25 @@ export function SqlConfigModal({ sqlStatus, currentTaiKhoanId, onConnectedState,
     >
       <div className={statusKind === "warn" ? "warn-banner" : "info-banner"}>{statusMsg}</div>
       <div className="form-grid">
-        <label className="form-label">Máy chủ / IP (*):</label>
+        <label className="form-label">Cầu nối SQL API:</label>
+        <div style={{ display: "flex", gap: 6 }}>
+          <input
+            className="qt-input"
+            style={{ flex: 1 }}
+            value={apiBase}
+            placeholder="Tự động (cùng máy chủ hoặc http://127.0.0.1:3001)"
+            onChange={(e) => setApiBase(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn-action"
+            onClick={() => setApiBase("http://127.0.0.1:3001")}
+            title="Dùng API SQL cục bộ trên cổng 3001 (dùng khi mở bản Vercel kết nối Docker sql22)"
+          >
+            :3001
+          </button>
+        </div>
+        <label className="form-label">Máy chủ SQL / IP (*):</label>
         <div style={{ display: "flex", gap: 8 }}>
           <input className="qt-input" style={{ flex: 1 }} value={server} onChange={(e) => setServer(e.target.value)} />
           <label className="form-label" style={{ width: 44 }}>Cổng:</label>
