@@ -163,8 +163,8 @@ export function DanhGiaTapThePage({ state, runAction }) {
           isCollective
           maBaoCaoId={modal}
           onClose={() => setModal(null)}
-          onSubmit={(bcId, dvDG, ht, muc, lyDo, nx) => {
-            const res = runAction("danhGiaTapThe", bcId, dvDG, ht, muc, lyDo, nx);
+          onSubmit={async (bcId, dvDG, ht, muc, lyDo, nx) => {
+            const res = await runAction("danhGiaTapThe", bcId, dvDG, ht, muc, lyDo, nx);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -307,8 +307,8 @@ export function DanhGiaCaNhanPage({ state, runAction }) {
           isCollective={false}
           maBaoCaoId={modal}
           onClose={() => setModal(null)}
-          onSubmit={(bcId, dvDG, ht, muc, lyDo, nx) => {
-            const res = runAction("danhGiaCaNhan", bcId, dvDG, ht, muc, lyDo, nx);
+          onSubmit={async (bcId, dvDG, ht, muc, lyDo, nx) => {
+            const res = await runAction("danhGiaCaNhan", bcId, dvDG, ht, muc, lyDo, nx);
             if (res.ok) setModal(null);
             return res;
           }}

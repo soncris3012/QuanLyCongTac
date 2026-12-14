@@ -162,8 +162,8 @@ export default function HoSoDuyetPage({ state, runAction }) {
           maHoSo={modal.maHoSo}
           initialAction={modal.action}
           onClose={() => setModal(null)}
-          onSubmit={(hsId, dvXuLy, hanhDong, dvNhan, yKien) => {
-            const res = runAction("xuLyHoSo", hsId, dvXuLy, hanhDong, dvNhan, yKien);
+          onSubmit={async (hsId, dvXuLy, hanhDong, dvNhan, yKien) => {
+            const res = await runAction("xuLyHoSo", hsId, dvXuLy, hanhDong, dvNhan, yKien);
             if (res.ok) setModal(null);
             return res;
           }}

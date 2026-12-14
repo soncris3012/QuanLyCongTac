@@ -5,7 +5,7 @@ import SidebarTree from "./components/SidebarTree.jsx";
 import StatusFooterBar from "./components/StatusFooterBar.jsx";
 import { MessageDialog } from "./components/ModalDialog.jsx";
 import LoginModal from "./dialogs/LoginModal.jsx";
-import { DoiMatKhauModal, GioiThieuModal, HuongDanModal } from "./dialogs/HeThongDialogs.jsx";
+import { DoiMatKhauModal, GioiThieuModal, HuongDanModal, SqlConfigModal } from "./dialogs/HeThongDialogs.jsx";
 import {
   CongViecPage,
   KeHoachPage,
@@ -25,8 +25,15 @@ import {
   currentQuanNhan,
   currentTaiKhoan,
 } from "./data/mockRepository.js";
+import {
+  fetchSqlStatus,
+  fetchSqlStore,
+  resetSqlDatabase,
+  runSqlAction,
+} from "./api/sqlClient.js";
 
 const STORAGE_KEY = "qlycongtac_mta_store_v1";
+const SESSION_TK_KEY = "qlycongtac_mta_tk_id";
 
 function loadStore() {
   try {
@@ -43,21 +50,83 @@ function loadStore() {
   return createInitialStore();
 }
 
+function getSavedTkId() {
+  const v = Number(localStorage.getItem(SESSION_TK_KEY));
+  return Number.isFinite(v) && v > 0 ? v : 1;
+}
+
 export default function App() {
   const [state, setState] = useState(loadStore);
   const [activePage, setActivePage] = useState("kehoach");
   const [sysModal, setSysModal] = useState(null);
+  const [returnToLoginAfterSql, setReturnToLoginAfterSql] = useState(false);
   const [alertState, setAlertState] = useState(null);
+  const [sqlStatus, setSqlStatus] = useState({
+    connected: false,
+    apiAvailable: false,
+    message: "Đang sử dụng dữ liệu cục bộ trên trình duyệt.",
+    config: null,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    async function initSql() {
+      const status = await fetchSqlStatus();
+      if (cancelled || !status?.apiAvailable) return;
+      const storeRes = await fetchSqlStore(getSavedTkId());
+      if (cancelled) return;
+      setSqlStatus({
+        connected: Boolean(storeRes.connected),
+        apiAvailable: true,
+        message: storeRes.message || status.message,
+        config: storeRes.config || status.config || null,
+      });
+      if (storeRes.connected && storeRes.state) {
+        setState(storeRes.state);
+      }
+    }
+    initSql();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(SESSION_TK_KEY, String(state.currentTaiKhoanId || 1));
+      if (!sqlStatus.connected) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
     } catch {
       // Ignore quota exceeded
     }
-  }, [state]);
+  }, [state, sqlStatus.connected]);
 
-  const runAction = (actionName, ...args) => {
+  const showAlert = (kind, title, message, onConfirm = null) => {
+    setAlertState({ kind, title, message, onConfirm });
+  };
+
+  const applySqlConnected = (nextState, statusPayload) => {
+    if (nextState) setState(nextState);
+    setSqlStatus({
+      connected: true,
+      apiAvailable: true,
+      message: statusPayload?.message || "Đã kết nối SQL Server.",
+      config: statusPayload?.config || sqlStatus.config,
+    });
+  };
+
+  const runAction = async (actionName, ...args) => {
+    if (sqlStatus.connected) {
+      const res = await runSqlAction(actionName, args, state.currentTaiKhoanId, state.systemDate);
+      if (!res.apiAvailable) {
+        setSqlStatus((prev) => ({ ...prev, connected: false, apiAvailable: false, message: res.message }));
+        return { ok: false, requiresSoftConflictConfirm: false, message: res.message, createdId: 0 };
+      }
+      if (res.ok && res.state) {
+        setState(res.state);
+      }
+      return res;
+    }
+
     const fn = RepoActions[actionName];
     if (!fn) return { ok: false, message: "Thao tác không hợp lệ." };
     const { nextState, res } = fn(state, ...args);
@@ -67,8 +136,18 @@ export default function App() {
     return res;
   };
 
-  const showAlert = (kind, title, message, onConfirm = null) => {
-    setAlertState({ kind, title, message, onConfirm });
+  const handleSyncSql = async () => {
+    if (!sqlStatus.connected) {
+      setSysModal("sql");
+      return;
+    }
+    const res = await fetchSqlStore(state.currentTaiKhoanId);
+    if (res.connected && res.state) {
+      setState(res.state);
+      showAlert("info", "Đồng bộ SQL Server", "Đã tải dữ liệu mới nhất từ SQL Server.");
+    } else {
+      showAlert("warning", "Đồng bộ thất bại", res.message || "Không thể đồng bộ từ SQL Server.");
+    }
   };
 
   const tk = currentTaiKhoan(state);
@@ -106,15 +185,35 @@ export default function App() {
       <TopMenuBar
         onSwitchAccount={() => setSysModal("login")}
         onChangePass={() => setSysModal("password")}
+        onSqlConfig={() => {
+          setReturnToLoginAfterSql(false);
+          setSysModal("sql");
+        }}
+        onSyncSql={handleSyncSql}
+        sqlConnected={sqlStatus.connected}
         onLogout={() => setSysModal("login")}
         onOpenGuide={() => setSysModal("guide")}
         onOpenAbout={() => setSysModal("about")}
         onSelectPage={setActivePage}
         onResetData={() => {
-          showAlert("confirm", "Khôi phục dữ liệu mẫu", "Đặt lại toàn bộ dữ liệu về trạng thái ban đầu của Tiểu đoàn 1?", () => {
-            localStorage.removeItem(STORAGE_KEY);
-            setState(createInitialStore());
-            setActivePage("kehoach");
+          const msg = sqlStatus.connected
+            ? "Khôi phục toàn bộ CSDL SQL Server về dữ liệu mẫu ban đầu của Tiểu đoàn 1?"
+            : "Đặt lại toàn bộ dữ liệu về trạng thái ban đầu của Tiểu đoàn 1?";
+          showAlert("confirm", "Khôi phục dữ liệu mẫu", msg, async () => {
+            if (sqlStatus.connected) {
+              const res = await resetSqlDatabase();
+              if (!res.ok) {
+                showAlert("warning", "Khôi phục thất bại", res.message || "Không thể khôi phục CSDL SQL Server.");
+                return;
+              }
+              if (res.state) setState(res.state);
+              setActivePage("kehoach");
+              showAlert("info", "Khôi phục thành công", res.message || "Đã khôi phục dữ liệu SQL Server.");
+            } else {
+              localStorage.removeItem(STORAGE_KEY);
+              setState(createInitialStore());
+              setActivePage("kehoach");
+            }
           });
         }}
       />
@@ -124,14 +223,27 @@ export default function App() {
         {renderPage()}
       </div>
 
-      <StatusFooterBar accountName={tk?.tenDangNhap} personName={qn?.hoTen} />
+      <StatusFooterBar
+        accountName={tk?.tenDangNhap}
+        personName={qn?.hoTen}
+        sqlStatus={sqlStatus}
+        onOpenSqlConfig={() => {
+          setReturnToLoginAfterSql(false);
+          setSysModal("sql");
+        }}
+      />
 
       {sysModal === "login" && (
         <LoginModal
           state={state}
+          sqlStatus={sqlStatus}
           onClose={() => setSysModal(null)}
-          onLogin={(user, pass) => {
-            const res = runAction("dangNhap", user, pass);
+          onOpenSqlConfig={() => {
+            setReturnToLoginAfterSql(true);
+            setSysModal("sql");
+          }}
+          onLogin={async (user, pass) => {
+            const res = await runAction("dangNhap", user, pass);
             if (res.ok) setSysModal(null);
             return res;
           }}
@@ -140,13 +252,51 @@ export default function App() {
       {sysModal === "password" && (
         <DoiMatKhauModal
           onClose={() => setSysModal(null)}
-          onSubmit={(oldP, newP) => {
-            const res = runAction("doiMatKhau", oldP, newP);
+          onSubmit={async (oldP, newP) => {
+            const res = await runAction("doiMatKhau", oldP, newP);
             if (res.ok) {
               setSysModal(null);
               showAlert("info", "Thành công", res.message);
             }
             return res;
+          }}
+        />
+      )}
+      {sysModal === "sql" && (
+        <SqlConfigModal
+          sqlStatus={sqlStatus}
+          currentTaiKhoanId={state.currentTaiKhoanId}
+          onConnectedState={(nextState, statusPayload) => {
+            applySqlConnected(nextState, statusPayload);
+            if (returnToLoginAfterSql) {
+              setReturnToLoginAfterSql(false);
+              setSysModal("login");
+            } else {
+              setSysModal(null);
+            }
+          }}
+          onUseLocal={(res) => {
+            setSqlStatus({
+              connected: false,
+              apiAvailable: Boolean(res?.apiAvailable),
+              message: res?.message || "Chế độ cục bộ.",
+              config: res?.config || sqlStatus.config,
+            });
+            setState(loadStore());
+            if (returnToLoginAfterSql) {
+              setReturnToLoginAfterSql(false);
+              setSysModal("login");
+            } else {
+              setSysModal(null);
+            }
+          }}
+          onClose={() => {
+            if (returnToLoginAfterSql) {
+              setReturnToLoginAfterSql(false);
+              setSysModal("login");
+            } else {
+              setSysModal(null);
+            }
           }}
         />
       )}

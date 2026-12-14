@@ -240,8 +240,8 @@ export function BaoCaoTapThePage({ state, runAction }) {
           maCongViec={modal.maCV}
           maDonVi={modal.maDV}
           onClose={() => setModal(null)}
-          onSubmit={(cv, dv, luc, kq, lyDo, nd) => {
-            const res = runAction("nopBaoCaoTapThe", cv, dv, luc, kq, lyDo, nd);
+          onSubmit={async (cv, dv, luc, kq, lyDo, nd) => {
+            const res = await runAction("nopBaoCaoTapThe", cv, dv, luc, kq, lyDo, nd);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -252,8 +252,8 @@ export function BaoCaoTapThePage({ state, runAction }) {
           state={state}
           maBaoCao={modal.maBC}
           onClose={() => setModal(null)}
-          onSubmit={(bcId, qnId, tt, lyDo) => {
-            const res = runAction("ghiNhanThamGiaThucTe", bcId, qnId, tt, lyDo);
+          onSubmit={async (bcId, qnId, tt, lyDo) => {
+            const res = await runAction("ghiNhanThamGiaThucTe", bcId, qnId, tt, lyDo);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -264,8 +264,8 @@ export function BaoCaoTapThePage({ state, runAction }) {
           state={state}
           maBaoCao={modal.maBC}
           onClose={() => setModal(null)}
-          onSubmit={(bcId, qnId, loai, nd) => {
-            const res = runAction("themNhanXetCaNhan", bcId, qnId, loai, nd);
+          onSubmit={async (bcId, qnId, loai, nd) => {
+            const res = await runAction("themNhanXetCaNhan", bcId, qnId, loai, nd);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -416,8 +416,8 @@ export function BaoCaoCaNhanPage({ state, runAction }) {
           maViecNho={modal.maVN}
           maQuanNhan={modal.maQN}
           onClose={() => setModal(null)}
-          onSubmit={(vn, qn, luc, kq, lyDo, nd) => {
-            const res = runAction("nopBaoCaoCaNhan", vn, qn, luc, kq, lyDo, nd);
+          onSubmit={async (vn, qn, luc, kq, lyDo, nd) => {
+            const res = await runAction("nopBaoCaoCaNhan", vn, qn, luc, kq, lyDo, nd);
             if (res.ok) setModal(null);
             return res;
           }}

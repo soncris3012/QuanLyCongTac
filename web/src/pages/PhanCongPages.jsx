@@ -68,8 +68,8 @@ export function PhanCongDonViPage({ state, runAction, showAlert }) {
             disabled={!activePC}
             onClick={() => {
               if (!activePC) return;
-              showAlert("confirm", "Xác nhận xóa", "Xóa phân công đơn vị đã chọn?", () => {
-                const res = runAction("xoaPhanCongDonVi", activePC.maCongViec, activePC.maDonVi);
+              showAlert("confirm", "Xác nhận xóa", "Xóa phân công đơn vị đã chọn?", async () => {
+                const res = await runAction("xoaPhanCongDonVi", activePC.maCongViec, activePC.maDonVi);
                 if (!res.ok) showAlert("warning", "Không thể xóa phân công", res.message);
               });
             }}
@@ -138,10 +138,10 @@ export function PhanCongDonViPage({ state, runAction, showAlert }) {
           state={state}
           editPC={modal.type === "edit" ? modal.item : null}
           onClose={() => setModal(null)}
-          onSubmit={(maCV, maDV, vaiTro, nd, nguoi) => {
+          onSubmit={async (maCV, maDV, vaiTro, nd, nguoi) => {
             const res = modal.type === "edit"
-              ? runAction("suaPhanCongDonVi", maCV, maDV, nd, nguoi)
-              : runAction("phanCongDonVi", maCV, maDV, vaiTro, nd, nguoi, null);
+              ? await runAction("suaPhanCongDonVi", maCV, maDV, nd, nguoi)
+              : await runAction("phanCongDonVi", maCV, maDV, vaiTro, nd, nguoi, null);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -199,10 +199,10 @@ export function ViecNhoCaNhanPage({ state, runAction, showAlert }) {
           <ActionButton
             icon="/icons/delete.png"
             disabled={!activeVN || !activeAssigneeKey}
-            onClick={() => {
+            onClick={async () => {
               if (!activeVN || !activeAssigneeKey) return;
               const [, qnId] = String(activeAssigneeKey).split(":").map(Number);
-              const res = runAction("xoaPhanCongCaNhan", activeVN.maViecNho, qnId);
+              const res = await runAction("xoaPhanCongCaNhan", activeVN.maViecNho, qnId);
               if (!res.ok) showAlert("warning", "Không thể gỡ phân công", res.message);
             }}
           >
@@ -303,8 +303,8 @@ export function ViecNhoCaNhanPage({ state, runAction, showAlert }) {
           initialCongViecId={activeVN?.maCongViec || 0}
           initialDonViId={activeVN?.maDonVi || 0}
           onClose={() => setModal(null)}
-          onSubmit={(vn) => {
-            const res = runAction("chiaViecNho", vn);
+          onSubmit={async (vn) => {
+            const res = await runAction("chiaViecNho", vn);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -321,8 +321,8 @@ export function ViecNhoCaNhanPage({ state, runAction, showAlert }) {
               if (res2?.ok) setModal(null);
             });
           }}
-          onSubmit={(vnId, qnId, allowSoft) => {
-            const res = runAction("phanCongCaNhan", vnId, qnId, allowSoft);
+          onSubmit={async (vnId, qnId, allowSoft) => {
+            const res = await runAction("phanCongCaNhan", vnId, qnId, allowSoft);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -371,8 +371,8 @@ export function LichBanPage({ state, runAction, showAlert }) {
             disabled={!activeId}
             onClick={() => {
               if (!activeId) return;
-              showAlert("confirm", "Xác nhận xóa", "Xóa lịch bận đã chọn?", () => {
-                const res = runAction("xoaLichBan", activeId);
+              showAlert("confirm", "Xác nhận xóa", "Xóa lịch bận đã chọn?", async () => {
+                const res = await runAction("xoaLichBan", activeId);
                 if (!res.ok) showAlert("warning", "Không thể xóa", res.message);
               });
             }}
@@ -438,8 +438,8 @@ export function LichBanPage({ state, runAction, showAlert }) {
         <LichBanModal
           state={state}
           onClose={() => setModal(false)}
-          onSubmit={(lb) => {
-            const res = runAction("themLichBan", lb);
+          onSubmit={async (lb) => {
+            const res = await runAction("themLichBan", lb);
             if (res.ok) setModal(false);
             return res;
           }}

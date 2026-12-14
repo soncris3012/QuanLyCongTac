@@ -53,9 +53,9 @@ export function TaiKhoanPage({ state, runAction, showAlert }) {
           <ActionButton
             icon="/icons/delete.png"
             disabled={!activeTK}
-            onClick={() => {
+            onClick={async () => {
               if (!activeTK) return;
-              const res = runAction("daoKhoaTaiKhoan", activeTK.maTaiKhoan);
+              const res = await runAction("daoKhoaTaiKhoan", activeTK.maTaiKhoan);
               if (!res.ok) showAlert("warning", "Thao tác không hợp lệ", res.message);
             }}
           >
@@ -67,10 +67,10 @@ export function TaiKhoanPage({ state, runAction, showAlert }) {
           <ActionButton
             icon="/icons/delete.png"
             disabled={!activeTK || !activePermKey}
-            onClick={() => {
+            onClick={async () => {
               if (!activeTK || !activePermKey) return;
               const [, maCN, dvStr] = activePermKey.split(":");
-              const res = runAction("thuHoiQuyen", activeTK.maTaiKhoan, maCN, Number(dvStr));
+              const res = await runAction("thuHoiQuyen", activeTK.maTaiKhoan, maCN, Number(dvStr));
               if (!res.ok) showAlert("warning", "Không thể thu hồi quyền", res.message);
             }}
           >
@@ -143,8 +143,8 @@ export function TaiKhoanPage({ state, runAction, showAlert }) {
         <TaiKhoanModal
           state={state}
           onClose={() => setModal(null)}
-          onSubmit={(qnId, user, pass) => {
-            const res = runAction("themTaiKhoan", qnId, user, pass);
+          onSubmit={async (qnId, user, pass) => {
+            const res = await runAction("themTaiKhoan", qnId, user, pass);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -155,8 +155,8 @@ export function TaiKhoanPage({ state, runAction, showAlert }) {
           state={state}
           tk={modal.tk}
           onClose={() => setModal(null)}
-          onSubmit={(cq) => {
-            const res = runAction("capQuyen", cq);
+          onSubmit={async (cq) => {
+            const res = await runAction("capQuyen", cq);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -326,8 +326,8 @@ export function SaoLuuPage({ state, runAction }) {
         <SaoLuuModal
           state={state}
           onClose={() => setModal(false)}
-          onSubmit={(loai, bd, kt, tc, tep, check) => {
-            const res = runAction("ghiNhanSaoLuu", loai, bd, kt, tc, tep, check);
+          onSubmit={async (loai, bd, kt, tc, tep, check) => {
+            const res = await runAction("ghiNhanSaoLuu", loai, bd, kt, tc, tep, check);
             if (res.ok) setModal(false);
             return res;
           }}

@@ -30,7 +30,7 @@ function toggleInList(arr, id) {
 // ============================================================================
 // 6.1. DonViPage (Cay don vi 3 tang)
 // ============================================================================
-export function DonViPage({ state, runAction }) {
+export function DonViPage({ state, runAction, showAlert }) {
   const [searchText, setSearchText] = useState("");
   const [capFilter, setCapFilter] = useState("");
   const [selectedId, setSelectedId] = useState(state.donVis[0]?.maDonVi || null);
@@ -71,7 +71,15 @@ export function DonViPage({ state, runAction }) {
         <div className="action-btn-group">
           <ActionButton icon="/icons/add.png" onClick={() => setModal({ type: "add" })}>Thêm đơn vị</ActionButton>
           <ActionButton icon="/icons/edit.png" disabled={!activeDV} onClick={() => activeDV && setModal({ type: "edit", item: activeDV })}>Sửa đơn vị</ActionButton>
-          <ActionButton icon="/icons/delete.png" disabled={!activeDV} onClick={() => activeDV && runAction("daoTrangThaiDonVi", activeDV.maDonVi)}>
+          <ActionButton
+            icon="/icons/delete.png"
+            disabled={!activeDV}
+            onClick={async () => {
+              if (!activeDV) return;
+              const res = await runAction("daoTrangThaiDonVi", activeDV.maDonVi);
+              if (!res.ok) showAlert?.("warning", "Thao tác không hợp lệ", res.message);
+            }}
+          >
             Bật/Ngừng
           </ActionButton>
         </div>
@@ -157,8 +165,8 @@ export function DonViPage({ state, runAction }) {
           state={state}
           editItem={modal.type === "edit" ? modal.item : null}
           onClose={() => setModal(null)}
-          onSubmit={(dv) => {
-            const res = runAction(modal.type === "edit" ? "suaDonVi" : "themDonVi", dv);
+          onSubmit={async (dv) => {
+            const res = await runAction(modal.type === "edit" ? "suaDonVi" : "themDonVi", dv);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -310,8 +318,8 @@ export function QuanNhanPage({ state, runAction, showAlert }) {
         <QuanNhanModal
           state={state}
           onClose={() => setModal(null)}
-          onSubmit={(qn, dvId, tu) => {
-            const res = runAction("themQuanNhan", qn, dvId, tu);
+          onSubmit={async (qn, dvId, tu) => {
+            const res = await runAction("themQuanNhan", qn, dvId, tu);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -322,8 +330,8 @@ export function QuanNhanPage({ state, runAction, showAlert }) {
           state={state}
           qn={modal.item}
           onClose={() => setModal(null)}
-          onSubmit={(qnId, dvMoi, td) => {
-            const res = runAction("dieuChuyenQuanNhan", qnId, dvMoi, td);
+          onSubmit={async (qnId, dvMoi, td) => {
+            const res = await runAction("dieuChuyenQuanNhan", qnId, dvMoi, td);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -421,8 +429,8 @@ export function DanhMucPage({ state, runAction }) {
         <DanhMucModal
           kind={modalKind}
           onClose={() => setModalKind(null)}
-          onSubmit={(kind, ten) => {
-            const res = runAction("themDanhMuc", kind, ten);
+          onSubmit={async (kind, ten) => {
+            const res = await runAction("themDanhMuc", kind, ten);
             if (res.ok) setModalKind(null);
             return res;
           }}

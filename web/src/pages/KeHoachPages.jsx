@@ -112,8 +112,8 @@ export function KeHoachPage({ state, runAction, showAlert }) {
             disabled={!activeKH || frozen}
             onClick={() => {
               if (!activeKH) return;
-              showAlert("confirm", "Xác nhận xóa", `Bạn có chắc chắn muốn xóa kế hoạch ${activeKH.soKeHoach}?`, () => {
-                const res = runAction("xoaKeHoach", activeKH.maKeHoach);
+              showAlert("confirm", "Xác nhận xóa", `Bạn có chắc chắn muốn xóa kế hoạch ${activeKH.soKeHoach}?`, async () => {
+                const res = await runAction("xoaKeHoach", activeKH.maKeHoach);
                 if (!res.ok) showAlert("warning", "Không thể xóa kế hoạch", res.message);
               });
             }}
@@ -191,8 +191,8 @@ export function KeHoachPage({ state, runAction, showAlert }) {
         <KeHoachModal
           state={state}
           onClose={() => setModal(null)}
-          onSubmit={(kh, tk) => {
-            const res = runAction("themKeHoach", kh, tk);
+          onSubmit={async (kh, tk) => {
+            const res = await runAction("themKeHoach", kh, tk);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -203,8 +203,8 @@ export function KeHoachPage({ state, runAction, showAlert }) {
           state={state}
           editItem={modal.item}
           onClose={() => setModal(null)}
-          onSubmit={(kh) => {
-            const res = runAction("suaKeHoach", kh);
+          onSubmit={async (kh) => {
+            const res = await runAction("suaKeHoach", kh);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -215,8 +215,8 @@ export function KeHoachPage({ state, runAction, showAlert }) {
           state={state}
           maKeHoach={modal.maKeHoach}
           onClose={() => setModal(null)}
-          onSubmit={(maKH, maCV, dvNhan) => {
-            const res = runAction("trinhHoSo", maKH, maCV, dvNhan);
+          onSubmit={async (maKH, maCV, dvNhan) => {
+            const res = await runAction("trinhHoSo", maKH, maCV, dvNhan);
             if (res.ok) {
               setModal(null);
               showAlert("info", "Trình hồ sơ thành công", res.message);
@@ -293,8 +293,8 @@ export function CongViecPage({ state, runAction, showAlert }) {
             disabled={!activeCV || frozen}
             onClick={() => {
               if (!activeCV) return;
-              showAlert("confirm", "Xác nhận xóa", `Xóa công việc ${activeCV.soCongViec}?`, () => {
-                const res = runAction("xoaCongViec", activeCV.maCongViec);
+              showAlert("confirm", "Xác nhận xóa", `Xóa công việc ${activeCV.soCongViec}?`, async () => {
+                const res = await runAction("xoaCongViec", activeCV.maCongViec);
                 if (!res.ok) showAlert("warning", "Không thể xóa công việc", res.message);
               });
             }}
@@ -463,8 +463,8 @@ export function CongViecPage({ state, runAction, showAlert }) {
         <CongViecModal
           state={state}
           onClose={() => setModal(null)}
-          onSubmit={(cv) => {
-            const res = runAction("themCongViec", cv);
+          onSubmit={async (cv) => {
+            const res = await runAction("themCongViec", cv);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -475,8 +475,8 @@ export function CongViecPage({ state, runAction, showAlert }) {
           state={state}
           editItem={modal.item}
           onClose={() => setModal(null)}
-          onSubmit={(cv) => {
-            const res = runAction("suaCongViec", cv);
+          onSubmit={async (cv) => {
+            const res = await runAction("suaCongViec", cv);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -487,8 +487,8 @@ export function CongViecPage({ state, runAction, showAlert }) {
           state={state}
           initialCongViecId={modal.cvId}
           onClose={() => setModal(null)}
-          onSubmit={(maCV, maDV, vaiTro, nd, nguoi) => {
-            const res = runAction("phanCongDonVi", maCV, maDV, vaiTro, nd, nguoi, null);
+          onSubmit={async (maCV, maDV, vaiTro, nd, nguoi) => {
+            const res = await runAction("phanCongDonVi", maCV, maDV, vaiTro, nd, nguoi, null);
             if (res.ok) {
               setModal(null);
               showAlert("info", "Phân công thành công", res.message);
@@ -502,8 +502,8 @@ export function CongViecPage({ state, runAction, showAlert }) {
           state={state}
           maCongViec={modal.cvId}
           onClose={() => setModal(null)}
-          onSubmit={(maKH, maCV, dvNhan) => {
-            const res = runAction("trinhHoSo", maKH, maCV, dvNhan);
+          onSubmit={async (maKH, maCV, dvNhan) => {
+            const res = await runAction("trinhHoSo", maKH, maCV, dvNhan);
             if (res.ok) {
               setModal(null);
               showAlert("info", "Trình hồ sơ thành công", res.message);
@@ -551,8 +551,8 @@ export function MauCongViecPage({ state, runAction, showAlert }) {
             disabled={!activeMau}
             onClick={() => {
               if (!activeMau) return;
-              showAlert("confirm", "Xác nhận xóa", `Xóa mẫu công việc "${activeMau.tenMau}"?`, () => {
-                const res = runAction("xoaMauCongViec", activeMau.maMau);
+              showAlert("confirm", "Xác nhận xóa", `Xóa mẫu công việc "${activeMau.tenMau}"?`, async () => {
+                const res = await runAction("xoaMauCongViec", activeMau.maMau);
                 if (!res.ok) showAlert("warning", "Không thể xóa mẫu", res.message);
               });
             }}
@@ -607,8 +607,8 @@ export function MauCongViecPage({ state, runAction, showAlert }) {
         <MauCongViecModal
           editItem={modal.type === "edit" ? modal.item : null}
           onClose={() => setModal(null)}
-          onSubmit={(m) => {
-            const res = runAction(modal.type === "edit" ? "suaMauCongViec" : "themMauCongViec", m);
+          onSubmit={async (m) => {
+            const res = await runAction(modal.type === "edit" ? "suaMauCongViec" : "themMauCongViec", m);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -650,7 +650,15 @@ export function LichDinhKyPage({ state, runAction, showAlert }) {
         <div className="action-btn-group">
           <ActionButton icon="/icons/add.png" onClick={() => setModal({ type: "add" })}>Thêm lịch</ActionButton>
           <ActionButton icon="/icons/edit.png" disabled={!activeLich} onClick={() => activeLich && setModal({ type: "edit", item: activeLich })}>Sửa</ActionButton>
-          <ActionButton icon="/icons/delete.png" disabled={!activeLich} onClick={() => activeLich && runAction("daoTrangThaiLichDinhKy", activeLich.maLich)}>
+          <ActionButton
+            icon="/icons/delete.png"
+            disabled={!activeLich}
+            onClick={async () => {
+              if (!activeLich) return;
+              const res = await runAction("daoTrangThaiLichDinhKy", activeLich.maLich);
+              if (!res.ok) showAlert("warning", "Thao tác không hợp lệ", res.message);
+            }}
+          >
             Bật/Ngừng
           </ActionButton>
           <ActionButton icon="/icons/generate.png" onClick={() => setModal({ type: "sinh" })}>Sinh công việc</ActionButton>
@@ -710,8 +718,8 @@ export function LichDinhKyPage({ state, runAction, showAlert }) {
           state={state}
           editItem={modal.type === "edit" ? modal.item : null}
           onClose={() => setModal(null)}
-          onSubmit={(l) => {
-            const res = runAction(modal.type === "edit" ? "suaLichDinhKy" : "themLichDinhKy", l);
+          onSubmit={async (l) => {
+            const res = await runAction(modal.type === "edit" ? "suaLichDinhKy" : "themLichDinhKy", l);
             if (res.ok) setModal(null);
             return res;
           }}
@@ -721,8 +729,8 @@ export function LichDinhKyPage({ state, runAction, showAlert }) {
         <SinhLichModal
           state={state}
           onClose={() => setModal(null)}
-          onSubmit={(tu, den, dv, autoAssign) => {
-            const res = runAction("sinhCongViecDinhKy", tu, den, dv, autoAssign);
+          onSubmit={async (tu, den, dv, autoAssign) => {
+            const res = await runAction("sinhCongViecDinhKy", tu, den, dv, autoAssign);
             if (res.ok) {
               setModal(null);
               showAlert("info", "Sinh công việc thành công", `${res.message}\nXem trong mục Công việc -> Loại Thường xuyên.`);

@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { findQuanNhan, donViHienTaiCuaQuanNhan, tenDonViDayDu } from "../data/mockRepository.js";
 
-export default function LoginModal({ state, onLogin, onClose, allowCancel = true }) {
+export default function LoginModal({ state, onLogin, onClose, allowCancel = true, sqlStatus, onOpenSqlConfig }) {
   const activeAccounts = state.taiKhoans.filter((tk) => !tk.khoa);
   const [selectedUser, setSelectedUser] = useState(activeAccounts[0]?.tenDangNhap || "tieudoan1");
   const [username, setUsername] = useState(activeAccounts[0]?.tenDangNhap || "tieudoan1");
   const [password, setPassword] = useState("123456");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const handleQuickChange = (e) => {
     setSelectedUser(e.target.value);
@@ -14,11 +15,14 @@ export default function LoginModal({ state, onLogin, onClose, allowCancel = true
     setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const res = onLogin(username, password);
-    if (!res.ok) {
-      setError(res.message);
+    setBusy(true);
+    setError("");
+    const res = await onLogin(username, password);
+    setBusy(false);
+    if (!res?.ok) {
+      setError(res?.message || "Đăng nhập thất bại.");
     }
   };
 
@@ -66,22 +70,34 @@ export default function LoginModal({ state, onLogin, onClose, allowCancel = true
                   />
 
                   <span />
-                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 4 }}>
-                    <button type="submit" className="btn-action" style={{ flexDirection: "row-reverse" }}>
-                      <img src="/icons/go.png" alt="" className="btn-icon" />
-                      <span>Đăng nhập</span>
-                    </button>
-                    {allowCancel && (
-                      <button type="button" className="btn-action" onClick={onClose}>
-                        Hủy bỏ
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginTop: 4 }}>
+                    {onOpenSqlConfig ? (
+                      <button type="button" className="btn-action" onClick={onOpenSqlConfig}>
+                        <img src="/icons/info.png" alt="" className="btn-icon" />
+                        <span>Cấu hình SQL</span>
                       </button>
-                    )}
+                    ) : <span />}
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button type="submit" className="btn-action" disabled={busy} style={{ flexDirection: "row-reverse" }}>
+                        <img src="/icons/go.png" alt="" className="btn-icon" />
+                        <span>{busy ? "Đang xử lý..." : "Đăng nhập"}</span>
+                      </button>
+                      {allowCancel && (
+                        <button type="button" className="btn-action" onClick={onClose}>
+                          Hủy bỏ
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-          <div className="login-footer-line">Học viện Kỹ thuật Quân sự - Tiểu đoàn 1</div>
+          <div className="login-footer-line">
+            {sqlStatus?.connected
+              ? `Học viện KTQS  |  SQL Server: ${sqlStatus.config?.endpoint || "QLKeHoachCongTac"}`
+              : "Học viện Kỹ thuật Quân sự - Tiểu đoàn 1 (Chế độ cục bộ)"}
+          </div>
         </div>
       </form>
     </div>

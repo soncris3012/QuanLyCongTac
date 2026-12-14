@@ -27,13 +27,13 @@ export function KeHoachModal({ state, editItem = null, onSubmit, onClose }) {
   const [noiDung, setNoiDung] = useState(editItem?.noiDung || "");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
+  const handleSave = async () => {
     let tkPair = null;
     if (trienKhaiKey) {
       const [cvId, dvId] = trienKhaiKey.split(":").map(Number);
       tkPair = { maCongViecGoc: cvId, maDonViNhan: dvId };
     }
-    const res = onSubmit(
+    const res = await onSubmit(
       {
         ...(editItem || {}),
         soKeHoach,
@@ -45,7 +45,7 @@ export function KeHoachModal({ state, editItem = null, onSubmit, onClose }) {
       },
       tkPair
     );
-    if (!res.ok) setErr(res.message);
+    if (!res?.ok) setErr(res?.message || "Lưu kế hoạch thất bại.");
   };
 
   return (
@@ -109,8 +109,8 @@ export function CongViecModal({ state, editItem = null, onSubmit, onClose }) {
   const [noiDung, setNoiDung] = useState(editItem?.noiDung || "");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit({
+  const handleSave = async () => {
+    const res = await onSubmit({
       ...(editItem || {}),
       soCongViec,
       tenCongViec,
@@ -122,7 +122,7 @@ export function CongViecModal({ state, editItem = null, onSubmit, onClose }) {
       ketThuc,
       noiDung,
     });
-    if (!res.ok) setErr(res.message);
+    if (!res?.ok) setErr(res?.message || "Lưu công việc thất bại.");
   };
 
   return (
@@ -187,9 +187,9 @@ export function MauCongViecModal({ editItem = null, onSubmit, onClose }) {
   const [cheDoDanhGia, setCheDoDanhGia] = useState(editItem?.cheDoDanhGia || "XACNHAN");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit({ ...(editItem || {}), tenMau, noiDungMau, cheDoDanhGia });
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit({ ...(editItem || {}), tenMau, noiDungMau, cheDoDanhGia });
+    if (!res?.ok) setErr(res?.message || "Lưu mẫu công việc thất bại.");
   };
 
   return (
@@ -238,8 +238,8 @@ export function LichDinhKyModal({ state, editItem = null, onSubmit, onClose }) {
   const [hoatDong, setHoatDong] = useState(editItem ? editItem.hoatDong : true);
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit({
+  const handleSave = async () => {
+    const res = await onSubmit({
       ...(editItem || {}),
       maMau: Number(maMau),
       maDonVi: Number(maDonVi),
@@ -250,7 +250,7 @@ export function LichDinhKyModal({ state, editItem = null, onSubmit, onClose }) {
       denNgay: useDenNgay ? denNgay : null,
       hoatDong,
     });
-    if (!res.ok) setErr(res.message);
+    if (!res?.ok) setErr(res?.message || "Lưu lịch định kỳ thất bại.");
   };
 
   return (
@@ -315,9 +315,9 @@ export function SinhLichModal({ state, onSubmit, onClose }) {
   const [tuDongGiao, setTuDongGiao] = useState(true);
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit(tuNgay, denNgay, Number(maDonVi) || null, tuDongGiao);
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit(tuNgay, denNgay, Number(maDonVi) || null, tuDongGiao);
+    if (!res?.ok) setErr(res?.message || "Sinh công việc thất bại.");
   };
 
   return (
@@ -360,9 +360,9 @@ export function TrinhHoSoModal({ state, maKeHoach = null, maCongViec = null, onS
   const [maDonViNhanDau, setMaDonViNhanDau] = useState(ancestors[0] || 1);
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit(maKeHoach, maCongViec, Number(maDonViNhanDau));
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit(maKeHoach, maCongViec, Number(maDonViNhanDau));
+    if (!res?.ok) setErr(res?.message || "Trình hồ sơ thất bại.");
   };
 
   return (

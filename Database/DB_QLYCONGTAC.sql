@@ -1,0 +1,3215 @@
+﻿
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+GO
+
+USE master;
+GO
+
+IF DB_ID(N'QLKeHoachCongTac') IS NOT NULL
+BEGIN
+    ALTER DATABASE [QLKeHoachCongTac] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE [QLKeHoachCongTac];
+END;
+GO
+
+CREATE DATABASE [QLKeHoachCongTac];
+GO
+
+USE [QLKeHoachCongTac];
+GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+GO
+
+/* ============================================================================
+   PHAN 1. BANG DU LIEU COT LOI (28 BANG)
+   ============================================================================ */
+
+/* 1.1. To chuc va quan so */
+CREATE TABLE dbo.CapBac (
+    MaCapBac  int IDENTITY(1,1) CONSTRAINT PK_CapBac PRIMARY KEY,
+    TenCapBac nvarchar(100) NOT NULL CONSTRAINT UQ_CapBac_Ten UNIQUE,
+    CONSTRAINT CK_CapBac_Ten CHECK (LEN(LTRIM(RTRIM(TenCapBac))) > 0)
+);
+
+CREATE TABLE dbo.ChucVu (
+    MaChucVu  int IDENTITY(1,1) CONSTRAINT PK_ChucVu PRIMARY KEY,
+    TenChucVu nvarchar(100) NOT NULL CONSTRAINT UQ_ChucVu_Ten UNIQUE,
+    CONSTRAINT CK_ChucVu_Ten CHECK (LEN(LTRIM(RTRIM(TenChucVu))) > 0)
+);
+
+CREATE TABLE dbo.DonVi (
+    MaDonVi    int IDENTITY(1,1) CONSTRAINT PK_DonVi PRIMARY KEY,
+    KyHieu     nvarchar(30)  NOT NULL CONSTRAINT UQ_DonVi_KyHieu UNIQUE,
+    TenDonVi   nvarchar(200) NOT NULL,
+    CapDonVi   varchar(10)   NOT NULL,
+    MaDonViCha int           NULL,
+    HoatDong   bit           NOT NULL CONSTRAINT DF_DonVi_HD DEFAULT (1),
+    CONSTRAINT FK_DonVi_Cha FOREIGN KEY (MaDonViCha) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT CK_DonVi_KyHieu CHECK (LEN(LTRIM(RTRIM(KyHieu))) > 0),
+    CONSTRAINT CK_DonVi_Ten CHECK (LEN(LTRIM(RTRIM(TenDonVi))) > 0),
+    CONSTRAINT CK_DonVi_Cap CHECK (CapDonVi IN ('TIEUDOAN', 'DAIDOI', 'TRUNGDOI', 'LOPCN', 'TIEUDOI')),
+    CONSTRAINT CK_DonVi_KhongTuCha CHECK (MaDonViCha IS NULL OR MaDonViCha <> MaDonVi)
+);
+CREATE INDEX IX_DonVi_Cha ON dbo.DonVi (MaDonViCha) WHERE MaDonViCha IS NOT NULL;
+
+CREATE TABLE dbo.QuanNhan (
+    MaQuanNhan int IDENTITY(1,1) CONSTRAINT PK_QuanNhan PRIMARY KEY,
+    SoHieu     nvarchar(30)  NOT NULL CONSTRAINT UQ_QuanNhan_SoHieu UNIQUE,
+    HoTen      nvarchar(150) NOT NULL,
+    MaCapBac   int           NOT NULL,
+    MaChucVu   int           NOT NULL,
+    HoatDong   bit           NOT NULL CONSTRAINT DF_QuanNhan_HD DEFAULT (1),
+    CONSTRAINT FK_QN_CapBac FOREIGN KEY (MaCapBac) REFERENCES dbo.CapBac (MaCapBac),
+    CONSTRAINT FK_QN_ChucVu FOREIGN KEY (MaChucVu) REFERENCES dbo.ChucVu (MaChucVu),
+    CONSTRAINT CK_QN_SoHieu CHECK (LEN(LTRIM(RTRIM(SoHieu))) > 0),
+    CONSTRAINT CK_QN_HoTen CHECK (LEN(LTRIM(RTRIM(HoTen))) > 0)
+);
+CREATE INDEX IX_QN_CapBac_ChucVu ON dbo.QuanNhan (MaCapBac, MaChucVu);
+
+CREATE TABLE dbo.QuaTrinhDonVi (
+    MaQuanNhan int          NOT NULL,
+    TuLuc      datetime2(0) NOT NULL,
+    MaDonVi    int          NOT NULL,
+    DenLuc     datetime2(0) NULL,
+    CONSTRAINT PK_QTDV PRIMARY KEY (MaQuanNhan, TuLuc),
+    CONSTRAINT FK_QTDV_QN FOREIGN KEY (MaQuanNhan) REFERENCES dbo.QuanNhan (MaQuanNhan),
+    CONSTRAINT FK_QTDV_DV FOREIGN KEY (MaDonVi) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT CK_QTDV_Gio CHECK (DenLuc IS NULL OR TuLuc < DenLuc)
+);
+CREATE UNIQUE INDEX UX_QTDV_HienTai ON dbo.QuaTrinhDonVi (MaQuanNhan) WHERE DenLuc IS NULL;
+CREATE INDEX IX_QTDV_DonVi ON dbo.QuaTrinhDonVi (MaDonVi, TuLuc, DenLuc);
+
+/* 1.2. Tai khoan va phan quyen theo pham vi */
+CREATE TABLE dbo.TaiKhoan (
+    MaTaiKhoan  int IDENTITY(1,1) CONSTRAINT PK_TaiKhoan PRIMARY KEY,
+    MaQuanNhan  int           NOT NULL CONSTRAINT UQ_TK_QN UNIQUE,
+    TenDangNhap nvarchar(100) NOT NULL CONSTRAINT UQ_TK_Ten UNIQUE,
+    MatKhauBam  nvarchar(255) NOT NULL,
+    Khoa        bit           NOT NULL CONSTRAINT DF_TK_Khoa DEFAULT (0),
+    CONSTRAINT FK_TK_QN FOREIGN KEY (MaQuanNhan) REFERENCES dbo.QuanNhan (MaQuanNhan),
+    CONSTRAINT CK_TK_Ten CHECK (LEN(LTRIM(RTRIM(TenDangNhap))) > 0),
+    CONSTRAINT CK_TK_MatKhau CHECK (LEN(LTRIM(RTRIM(MatKhauBam))) > 0)
+);
+
+CREATE TABLE dbo.ChucNang (
+    MaChucNang  varchar(30)   CONSTRAINT PK_ChucNang PRIMARY KEY,
+    TenChucNang nvarchar(150) NOT NULL CONSTRAINT UQ_ChucNang_Ten UNIQUE,
+    CONSTRAINT CK_CN_Ma CHECK (LEN(LTRIM(RTRIM(MaChucNang))) > 0),
+    CONSTRAINT CK_CN_Ten CHECK (LEN(LTRIM(RTRIM(TenChucNang))) > 0)
+);
+
+CREATE TABLE dbo.CapQuyen (
+    MaTaiKhoan    int         NOT NULL,
+    MaChucNang    varchar(30) NOT NULL,
+    MaDonViPhamVi int         NOT NULL,
+    BaoGomCapDuoi bit         NOT NULL CONSTRAINT DF_CapQuyen_Con DEFAULT (0),
+    CONSTRAINT PK_CapQuyen PRIMARY KEY (MaTaiKhoan, MaChucNang, MaDonViPhamVi),
+    CONSTRAINT FK_CQ_TK FOREIGN KEY (MaTaiKhoan) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT FK_CQ_CN FOREIGN KEY (MaChucNang) REFERENCES dbo.ChucNang (MaChucNang),
+    CONSTRAINT FK_CQ_DV FOREIGN KEY (MaDonViPhamVi) REFERENCES dbo.DonVi (MaDonVi)
+);
+CREATE INDEX IX_CapQuyen_DonVi ON dbo.CapQuyen (MaDonViPhamVi, MaChucNang);
+
+/* 1.3. Ke hoach va lich dinh ky */
+CREATE TABLE dbo.KeHoach (
+    MaKeHoach  int IDENTITY(1,1) CONSTRAINT PK_KeHoach PRIMARY KEY,
+    SoKeHoach  nvarchar(30)  NOT NULL CONSTRAINT UQ_KH_So UNIQUE,
+    TenKeHoach nvarchar(250) NOT NULL,
+    NoiDung    nvarchar(max) NOT NULL,
+    MaDonViLap int           NOT NULL,
+    MaNguoiLap int           NOT NULL,
+    BatDau     datetime2(0)  NOT NULL,
+    KetThuc    datetime2(0)  NOT NULL,
+    NhapLuc    datetime2(0)  NOT NULL CONSTRAINT DF_KH_Nhap DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_KH_DV FOREIGN KEY (MaDonViLap) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_KH_TK FOREIGN KEY (MaNguoiLap) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT CK_KH_So CHECK (LEN(LTRIM(RTRIM(SoKeHoach))) > 0),
+    CONSTRAINT CK_KH_Ten CHECK (LEN(LTRIM(RTRIM(TenKeHoach))) > 0),
+    CONSTRAINT CK_KH_Gio CHECK (BatDau < KetThuc)
+);
+CREATE INDEX IX_KH_DV_Gio ON dbo.KeHoach (MaDonViLap, BatDau, KetThuc);
+
+CREATE TABLE dbo.MauCongViec (
+    MaMau        int IDENTITY(1,1) CONSTRAINT PK_MauCongViec PRIMARY KEY,
+    TenMau       nvarchar(200)  NOT NULL,
+    NoiDungMau   nvarchar(2000) NOT NULL,
+    CheDoDanhGia varchar(12)    NOT NULL,
+    CONSTRAINT CK_Mau_Ten CHECK (LEN(LTRIM(RTRIM(TenMau))) > 0),
+    CONSTRAINT CK_Mau_CheDo CHECK (CheDoDanhGia IN ('XACNHAN', 'CHATLUONG'))
+);
+
+CREATE TABLE dbo.LichDinhKy (
+    MaLich      int IDENTITY(1,1) CONSTRAINT PK_LichDinhKy PRIMARY KEY,
+    MaMau       int     NOT NULL,
+    MaDonVi     int     NOT NULL,
+    ThuTrongTuan tinyint NOT NULL, -- 1 = Thu Hai .. 7 = Chu Nhat (chuan ISO)
+    GioBatDau   time(0) NOT NULL,
+    GioKetThuc  time(0) NOT NULL,
+    TuNgay      date    NOT NULL,
+    DenNgay     date    NULL,
+    HoatDong    bit     NOT NULL CONSTRAINT DF_Lich_HD DEFAULT (1),
+    CONSTRAINT FK_Lich_Mau FOREIGN KEY (MaMau) REFERENCES dbo.MauCongViec (MaMau),
+    CONSTRAINT FK_Lich_DV FOREIGN KEY (MaDonVi) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT UQ_Lich_TuNgay UNIQUE (MaMau, MaDonVi, ThuTrongTuan, GioBatDau, TuNgay),
+    CONSTRAINT CK_Lich_Thu CHECK (ThuTrongTuan BETWEEN 1 AND 7),
+    CONSTRAINT CK_Lich_Gio CHECK (GioBatDau < GioKetThuc),
+    CONSTRAINT CK_Lich_Ngay CHECK (DenNgay IS NULL OR TuNgay <= DenNgay)
+);
+CREATE INDEX IX_Lich_DV_HD ON dbo.LichDinhKy (MaDonVi, HoatDong, TuNgay, DenNgay);
+
+/* 1.4. Cong viec, phan cong va trien khai */
+CREATE TABLE dbo.CongViec (
+    MaCongViec    int IDENTITY(1,1) CONSTRAINT PK_CongViec PRIMARY KEY,
+    SoCongViec    nvarchar(30)   NOT NULL CONSTRAINT UQ_CV_So UNIQUE,
+    MaKeHoach     int            NULL,
+    MaDonViQuanLy int            NOT NULL,
+    TenCongViec   nvarchar(250)  NOT NULL,
+    NoiDung       nvarchar(2000) NOT NULL,
+    Loai          varchar(15)    NOT NULL,
+    MaLich        int            NULL,
+    NgayLich      date           NULL,
+    CheDoDanhGia  varchar(12)    NOT NULL,
+    BatDau        datetime2(0)   NOT NULL,
+    KetThuc       datetime2(0)   NOT NULL,
+    PhatSinhLuc   datetime2(0)   NULL,
+    MaNguoiNhap   int            NOT NULL,
+    NhapLuc       datetime2(0)   NOT NULL CONSTRAINT DF_CV_Nhap DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_CV_KH FOREIGN KEY (MaKeHoach) REFERENCES dbo.KeHoach (MaKeHoach),
+    CONSTRAINT FK_CV_DV FOREIGN KEY (MaDonViQuanLy) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_CV_Lich FOREIGN KEY (MaLich) REFERENCES dbo.LichDinhKy (MaLich),
+    CONSTRAINT FK_CV_TK FOREIGN KEY (MaNguoiNhap) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT CK_CV_So CHECK (LEN(LTRIM(RTRIM(SoCongViec))) > 0),
+    CONSTRAINT CK_CV_Ten CHECK (LEN(LTRIM(RTRIM(TenCongViec))) > 0),
+    CONSTRAINT CK_CV_Gio CHECK (BatDau < KetThuc),
+    CONSTRAINT CK_CV_CheDo CHECK (CheDoDanhGia IN ('XACNHAN', 'CHATLUONG')),
+    CONSTRAINT CK_CV_Loai CHECK (
+        (Loai = 'KEHOACH'     AND MaKeHoach IS NOT NULL AND MaLich IS NULL     AND NgayLich IS NULL     AND PhatSinhLuc IS NULL)
+     OR (Loai = 'THUONGXUYEN' AND MaKeHoach IS NULL     AND MaLich IS NOT NULL AND NgayLich IS NOT NULL AND PhatSinhLuc IS NULL)
+     OR (Loai = 'DOTXUAT'     AND MaKeHoach IS NULL     AND MaLich IS NULL     AND NgayLich IS NULL     AND PhatSinhLuc IS NOT NULL)
+    )
+);
+CREATE UNIQUE INDEX UX_CV_LichNgay ON dbo.CongViec (MaLich, NgayLich) WHERE MaLich IS NOT NULL AND NgayLich IS NOT NULL;
+CREATE INDEX IX_CV_KH ON dbo.CongViec (MaKeHoach) WHERE MaKeHoach IS NOT NULL;
+CREATE INDEX IX_CV_Gio ON dbo.CongViec (BatDau, KetThuc);
+CREATE INDEX IX_CV_DV ON dbo.CongViec (MaDonViQuanLy, Loai);
+
+CREATE TABLE dbo.PhanCongDonVi (
+    MaCongViec      int            NOT NULL,
+    MaDonVi         int            NOT NULL,
+    VaiTro          varchar(10)    NOT NULL,
+    MaDonViGiao     int            NULL,
+    NoiDungPhanViec nvarchar(2000) NOT NULL,
+    MaNguoiPhuTrach int            NULL,
+    GiaoLuc         datetime2(0)   NOT NULL CONSTRAINT DF_PCDV_Giao DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_PCDV PRIMARY KEY (MaCongViec, MaDonVi),
+    CONSTRAINT FK_PCDV_CV FOREIGN KEY (MaCongViec) REFERENCES dbo.CongViec (MaCongViec),
+    CONSTRAINT FK_PCDV_DV FOREIGN KEY (MaDonVi) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_PCDV_DVGiao FOREIGN KEY (MaDonViGiao) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_PCDV_QN FOREIGN KEY (MaNguoiPhuTrach) REFERENCES dbo.QuanNhan (MaQuanNhan),
+    CONSTRAINT CK_PCDV_VaiTro CHECK (VaiTro IN ('CHUTRI', 'PHOIHOP')),
+    CONSTRAINT CK_PCDV_PhanViec CHECK (LEN(LTRIM(RTRIM(NoiDungPhanViec))) > 0)
+);
+CREATE UNIQUE INDEX UX_PCDV_ChuTri ON dbo.PhanCongDonVi (MaCongViec) WHERE VaiTro = 'CHUTRI';
+CREATE INDEX IX_PCDV_DonVi ON dbo.PhanCongDonVi (MaDonVi, MaCongViec);
+CREATE INDEX IX_PCDV_DonViGiao ON dbo.PhanCongDonVi (MaDonViGiao) WHERE MaDonViGiao IS NOT NULL;
+
+CREATE TABLE dbo.TrienKhai (
+    MaKeHoach     int NOT NULL CONSTRAINT PK_TrienKhai PRIMARY KEY,
+    MaCongViecGoc int NOT NULL,
+    MaDonViNhan   int NOT NULL,
+    CONSTRAINT FK_TrienKhai_KH FOREIGN KEY (MaKeHoach) REFERENCES dbo.KeHoach (MaKeHoach),
+    CONSTRAINT FK_TrienKhai_PCDV FOREIGN KEY (MaCongViecGoc, MaDonViNhan) REFERENCES dbo.PhanCongDonVi (MaCongViec, MaDonVi)
+);
+CREATE INDEX IX_TrienKhai_Nguon ON dbo.TrienKhai (MaCongViecGoc, MaDonViNhan);
+
+/* Don vi nhan viec (ca CHU TRI lan PHOI HOP) chia nho phan viec cua minh thanh ViecNho */
+CREATE TABLE dbo.ViecNho (
+    MaViecNho    int IDENTITY(1,1) CONSTRAINT PK_ViecNho PRIMARY KEY,
+    MaCongViec   int            NOT NULL,
+    MaDonVi      int            NOT NULL,
+    MaViecNhoCha int            NULL,
+    TenViecNho   nvarchar(250)  NOT NULL,
+    NoiDung      nvarchar(2000) NOT NULL,
+    BatDau       datetime2(0)   NOT NULL,
+    KetThuc      datetime2(0)   NOT NULL,
+    MaNguoiTao   int            NOT NULL,
+    TaoLuc       datetime2(0)   NOT NULL CONSTRAINT DF_VN_Tao DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_VN_PCDV FOREIGN KEY (MaCongViec, MaDonVi) REFERENCES dbo.PhanCongDonVi (MaCongViec, MaDonVi),
+    CONSTRAINT FK_VN_Cha FOREIGN KEY (MaViecNhoCha) REFERENCES dbo.ViecNho (MaViecNho),
+    CONSTRAINT FK_VN_TK FOREIGN KEY (MaNguoiTao) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT CK_VN_Ten CHECK (LEN(LTRIM(RTRIM(TenViecNho))) > 0),
+    CONSTRAINT CK_VN_NoiDung CHECK (LEN(LTRIM(RTRIM(NoiDung))) > 0),
+    CONSTRAINT CK_VN_Gio CHECK (BatDau < KetThuc),
+    CONSTRAINT CK_VN_KhongTuCha CHECK (MaViecNhoCha IS NULL OR MaViecNhoCha <> MaViecNho)
+);
+CREATE INDEX IX_VN_PCDV ON dbo.ViecNho (MaCongViec, MaDonVi);
+CREATE INDEX IX_VN_Cha ON dbo.ViecNho (MaViecNhoCha) WHERE MaViecNhoCha IS NOT NULL;
+CREATE INDEX IX_VN_Gio ON dbo.ViecNho (BatDau, KetThuc);
+
+/* Giao nguoi cu the thuc hien thong qua ViecNho (di qua PhanCongDonVi -> ViecNho) */
+CREATE TABLE dbo.PhanCongCaNhan (
+    MaViecNho  int          NOT NULL,
+    MaQuanNhan int          NOT NULL,
+    GiaoLuc    datetime2(0) NOT NULL CONSTRAINT DF_PCCN_Giao DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_PCCN PRIMARY KEY (MaViecNho, MaQuanNhan),
+    CONSTRAINT FK_PCCN_VN FOREIGN KEY (MaViecNho) REFERENCES dbo.ViecNho (MaViecNho),
+    CONSTRAINT FK_PCCN_QN FOREIGN KEY (MaQuanNhan) REFERENCES dbo.QuanNhan (MaQuanNhan)
+);
+CREATE INDEX IX_PCCN_QN ON dbo.PhanCongCaNhan (MaQuanNhan, MaViecNho);
+
+/* 1.5. Dieu phoi lich ban */
+CREATE TABLE dbo.LichBan (
+    MaLichBan   bigint IDENTITY(1,1) CONSTRAINT PK_LichBan PRIMARY KEY,
+    MaQuanNhan  int           NOT NULL,
+    BatDau      datetime2(0)  NOT NULL,
+    KetThuc     datetime2(0)  NOT NULL,
+    LoaiBan     varchar(4)    NOT NULL,
+    LyDo        nvarchar(500) NOT NULL,
+    MaNguoiNhap int           NOT NULL,
+    NhapLuc     datetime2(0)  NOT NULL CONSTRAINT DF_LB_Nhap DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_LB_QN FOREIGN KEY (MaQuanNhan) REFERENCES dbo.QuanNhan (MaQuanNhan),
+    CONSTRAINT FK_LB_TK FOREIGN KEY (MaNguoiNhap) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT CK_LB_Gio CHECK (BatDau < KetThuc),
+    CONSTRAINT CK_LB_Loai CHECK (LoaiBan IN ('CUNG', 'MEM')),
+    CONSTRAINT CK_LB_LyDo CHECK (LEN(LTRIM(RTRIM(LyDo))) > 0)
+);
+CREATE INDEX IX_LB_QN_Gio ON dbo.LichBan (MaQuanNhan, BatDau, KetThuc);
+
+/* 1.6. Trinh va phe duyet ho so */
+CREATE TABLE dbo.HoSoDeXuat (
+    MaHoSo         bigint IDENTITY(1,1) CONSTRAINT PK_HoSo PRIMARY KEY,
+    MaKeHoach      int          NULL,
+    MaCongViec     int          NULL,
+    MaNguoiTrinh   int          NOT NULL,
+    MaDonViNhanDau int          NOT NULL,
+    TrinhLuc       datetime2(0) NOT NULL CONSTRAINT DF_HS_Trinh DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_HS_KH FOREIGN KEY (MaKeHoach) REFERENCES dbo.KeHoach (MaKeHoach),
+    CONSTRAINT FK_HS_CV FOREIGN KEY (MaCongViec) REFERENCES dbo.CongViec (MaCongViec),
+    CONSTRAINT FK_HS_TK FOREIGN KEY (MaNguoiTrinh) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT FK_HS_DV FOREIGN KEY (MaDonViNhanDau) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT CK_HS_Dich CHECK (
+        (MaKeHoach IS NOT NULL AND MaCongViec IS NULL)
+     OR (MaKeHoach IS NULL AND MaCongViec IS NOT NULL)
+    )
+);
+CREATE UNIQUE INDEX UX_HS_KH ON dbo.HoSoDeXuat (MaKeHoach) WHERE MaKeHoach IS NOT NULL;
+CREATE UNIQUE INDEX UX_HS_CV ON dbo.HoSoDeXuat (MaCongViec) WHERE MaCongViec IS NOT NULL;
+
+CREATE TABLE dbo.LichSuDuyet (
+    MaHoSo      bigint         NOT NULL,
+    SoBuoc      int            NOT NULL,
+    MaNguoiXuLy int            NOT NULL,
+    MaDonViXuLy int            NOT NULL,
+    HanhDong    varchar(10)    NOT NULL,
+    MaDonViNhan int            NULL,
+    ThoiDiem    datetime2(0)   NOT NULL CONSTRAINT DF_LSD_ThoiDiem DEFAULT (SYSUTCDATETIME()),
+    YKien       nvarchar(2000) NULL,
+    CONSTRAINT PK_LSD PRIMARY KEY (MaHoSo, SoBuoc),
+    CONSTRAINT FK_LSD_HS FOREIGN KEY (MaHoSo) REFERENCES dbo.HoSoDeXuat (MaHoSo),
+    CONSTRAINT FK_LSD_TK FOREIGN KEY (MaNguoiXuLy) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT FK_LSD_DVXuLy FOREIGN KEY (MaDonViXuLy) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_LSD_DVNhan FOREIGN KEY (MaDonViNhan) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT CK_LSD_So CHECK (SoBuoc > 0),
+    CONSTRAINT CK_LSD_HanhDong CHECK (
+        (HanhDong = 'CHUYEN' AND MaDonViNhan IS NOT NULL)
+     OR (HanhDong IN ('TIEPNHAN', 'DUYET', 'TUCHOI') AND MaDonViNhan IS NULL)
+    )
+);
+CREATE INDEX IX_LSD_DonViNhan ON dbo.LichSuDuyet (MaDonViNhan, HanhDong) WHERE MaDonViNhan IS NOT NULL;
+
+/* 1.7. Bao cao tap the, tham gia thuc te va danh gia tap the */
+CREATE TABLE dbo.BaoCaoTapThe (
+    MaBaoCao    bigint IDENTITY(1,1) CONSTRAINT PK_BCTT PRIMARY KEY,
+    MaCongViec  int            NOT NULL,
+    MaDonVi     int            NOT NULL,
+    LanBaoCao   int            NOT NULL,
+    ThucTeLuc   datetime2(0)   NOT NULL,
+    KetQua      varchar(20)    NOT NULL,
+    LyDo        nvarchar(1000) NULL,
+    NoiDung     nvarchar(2000) NULL,
+    MaNguoiNhap int            NOT NULL,
+    NhapLuc     datetime2(0)   NOT NULL CONSTRAINT DF_BCTT_Nhap DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_BCTT_PC FOREIGN KEY (MaCongViec, MaDonVi) REFERENCES dbo.PhanCongDonVi (MaCongViec, MaDonVi),
+    CONSTRAINT FK_BCTT_TK FOREIGN KEY (MaNguoiNhap) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT UQ_BCTT_Lan UNIQUE (MaCongViec, MaDonVi, LanBaoCao),
+    CONSTRAINT UQ_BCTT_DinhDanh UNIQUE (MaBaoCao, MaCongViec, MaDonVi),
+    CONSTRAINT CK_BCTT_Lan CHECK (LanBaoCao > 0),
+    CONSTRAINT CK_BCTT_KetQua CHECK (KetQua IN ('DANG_LAM', 'HOAN_THANH', 'KHONG_HOAN_THANH')),
+    CONSTRAINT CK_BCTT_LyDo CHECK (
+        KetQua <> 'KHONG_HOAN_THANH'
+     OR (LyDo IS NOT NULL AND LEN(LTRIM(RTRIM(LyDo))) > 0)
+    )
+);
+
+CREATE TABLE dbo.ThamGiaThucTe (
+    MaBaoCao   bigint        NOT NULL,
+    MaQuanNhan int           NOT NULL,
+    TrangThai  varchar(6)    NOT NULL,
+    LyDo       nvarchar(500) NULL,
+    CONSTRAINT PK_TGTT PRIMARY KEY (MaBaoCao, MaQuanNhan),
+    CONSTRAINT FK_TGTT_BC FOREIGN KEY (MaBaoCao) REFERENCES dbo.BaoCaoTapThe (MaBaoCao),
+    CONSTRAINT FK_TGTT_QN FOREIGN KEY (MaQuanNhan) REFERENCES dbo.QuanNhan (MaQuanNhan),
+    CONSTRAINT CK_TGTT_TrangThai CHECK (TrangThai IN ('COMAT', 'VANG', 'MIEN')),
+    CONSTRAINT CK_TGTT_LyDo CHECK (
+        TrangThai = 'COMAT'
+     OR (LyDo IS NOT NULL AND LEN(LTRIM(RTRIM(LyDo))) > 0)
+    )
+);
+
+CREATE TABLE dbo.MucDanhGia (
+    MaMuc  int IDENTITY(1,1) CONSTRAINT PK_MucDG PRIMARY KEY,
+    TenMuc nvarchar(100) NOT NULL CONSTRAINT UQ_MucDG_Ten UNIQUE,
+    CONSTRAINT CK_MucDG_Ten CHECK (LEN(LTRIM(RTRIM(TenMuc))) > 0)
+);
+
+CREATE TABLE dbo.DanhGiaTapThe (
+    MaDanhGia      bigint IDENTITY(1,1) CONSTRAINT PK_DGTT PRIMARY KEY,
+    MaBaoCao       bigint         NOT NULL,
+    MaDonViDanhGia int            NOT NULL,
+    LanDanhGia     int            NOT NULL,
+    HoanThanh      bit            NOT NULL,
+    MaMuc          int            NULL,
+    LyDo           nvarchar(1000) NULL,
+    NhanXet        nvarchar(2000) NULL,
+    MaNguoiDanhGia int            NOT NULL,
+    DanhGiaLuc     datetime2(0)   NOT NULL CONSTRAINT DF_DGTT_Luc DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_DGTT_BC FOREIGN KEY (MaBaoCao) REFERENCES dbo.BaoCaoTapThe (MaBaoCao),
+    CONSTRAINT FK_DGTT_DV FOREIGN KEY (MaDonViDanhGia) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_DGTT_Muc FOREIGN KEY (MaMuc) REFERENCES dbo.MucDanhGia (MaMuc),
+    CONSTRAINT FK_DGTT_TK FOREIGN KEY (MaNguoiDanhGia) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT UQ_DGTT_Lan UNIQUE (MaBaoCao, MaDonViDanhGia, LanDanhGia),
+    CONSTRAINT CK_DGTT_Lan CHECK (LanDanhGia > 0),
+    CONSTRAINT CK_DGTT_KetQua CHECK (
+        (HoanThanh = 1 AND LyDo IS NULL)
+     OR (HoanThanh = 0 AND MaMuc IS NULL AND LyDo IS NOT NULL AND LEN(LTRIM(RTRIM(LyDo))) > 0)
+    )
+);
+
+CREATE TABLE dbo.NhanXetCaNhan (
+    MaNhanXet      bigint IDENTITY(1,1) CONSTRAINT PK_NXCN PRIMARY KEY,
+    MaBaoCao       bigint         NOT NULL,
+    MaQuanNhan     int            NOT NULL,
+    Loai           varchar(20)    NOT NULL,
+    NoiDung        nvarchar(2000) NOT NULL,
+    MaNguoiNhanXet int            NOT NULL,
+    NhanXetLuc     datetime2(0)   NOT NULL CONSTRAINT DF_NXCN_Luc DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_NXCN_TG FOREIGN KEY (MaBaoCao, MaQuanNhan) REFERENCES dbo.ThamGiaThucTe (MaBaoCao, MaQuanNhan),
+    CONSTRAINT FK_NXCN_TK FOREIGN KEY (MaNguoiNhanXet) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT CK_NXCN_Loai CHECK (Loai IN ('TICHCUC', 'CANRUTKINHNGHIEM')),
+    CONSTRAINT CK_NXCN_NoiDung CHECK (LEN(LTRIM(RTRIM(NoiDung))) > 0)
+);
+CREATE INDEX IX_NXCN_TG ON dbo.NhanXetCaNhan (MaBaoCao, MaQuanNhan);
+
+/* 1.8. Bao cao va danh gia cong viec ca nhan */
+CREATE TABLE dbo.BaoCaoCaNhan (
+    MaBaoCaoCaNhan bigint IDENTITY(1,1) CONSTRAINT PK_BCCN PRIMARY KEY,
+    MaViecNho      int            NOT NULL,
+    MaQuanNhan     int            NOT NULL,
+    LanBaoCao      int            NOT NULL,
+    KetQua         varchar(20)    NOT NULL,
+    LyDo           nvarchar(1000) NULL,
+    NoiDung        nvarchar(2000) NULL,
+    ThucTeLuc      datetime2(0)   NOT NULL,
+    MaNguoiNhap    int            NOT NULL,
+    NhapLuc        datetime2(0)   NOT NULL CONSTRAINT DF_BCCN_Nhap DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_BCCN_PC FOREIGN KEY (MaViecNho, MaQuanNhan) REFERENCES dbo.PhanCongCaNhan (MaViecNho, MaQuanNhan),
+    CONSTRAINT FK_BCCN_TK FOREIGN KEY (MaNguoiNhap) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT UQ_BCCN_Lan UNIQUE (MaViecNho, MaQuanNhan, LanBaoCao),
+    CONSTRAINT CK_BCCN_Lan CHECK (LanBaoCao > 0),
+    CONSTRAINT CK_BCCN_KetQua CHECK (KetQua IN ('DANG_LAM', 'HOAN_THANH', 'KHONG_HOAN_THANH')),
+    CONSTRAINT CK_BCCN_LyDo CHECK (
+        KetQua <> 'KHONG_HOAN_THANH'
+     OR (LyDo IS NOT NULL AND LEN(LTRIM(RTRIM(LyDo))) > 0)
+    )
+);
+
+CREATE TABLE dbo.DanhGiaCaNhan (
+    MaDanhGiaCaNhan bigint IDENTITY(1,1) CONSTRAINT PK_DGCN PRIMARY KEY,
+    MaBaoCaoCaNhan  bigint         NOT NULL,
+    MaDonViDanhGia  int            NOT NULL,
+    LanDanhGia      int            NOT NULL,
+    HoanThanh       bit            NOT NULL,
+    MaMuc           int            NULL,
+    LyDo            nvarchar(1000) NULL,
+    NhanXet         nvarchar(2000) NULL,
+    MaNguoiDanhGia  int            NOT NULL,
+    DanhGiaLuc      datetime2(0)   NOT NULL CONSTRAINT DF_DGCN_Luc DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT FK_DGCN_BC FOREIGN KEY (MaBaoCaoCaNhan) REFERENCES dbo.BaoCaoCaNhan (MaBaoCaoCaNhan),
+    CONSTRAINT FK_DGCN_DV FOREIGN KEY (MaDonViDanhGia) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_DGCN_Muc FOREIGN KEY (MaMuc) REFERENCES dbo.MucDanhGia (MaMuc),
+    CONSTRAINT FK_DGCN_TK FOREIGN KEY (MaNguoiDanhGia) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT UQ_DGCN_Lan UNIQUE (MaBaoCaoCaNhan, MaDonViDanhGia, LanDanhGia),
+    CONSTRAINT CK_DGCN_Lan CHECK (LanDanhGia > 0),
+    CONSTRAINT CK_DGCN_KetQua CHECK (
+        (HoanThanh = 1 AND LyDo IS NULL)
+     OR (HoanThanh = 0 AND MaMuc IS NULL AND LyDo IS NOT NULL AND LEN(LTRIM(RTRIM(LyDo))) > 0)
+    )
+);
+
+/* 1.9. Van hanh, nhat ky va sao luu */
+CREATE TABLE dbo.NhatKyThaoTac (
+    MaNhatKy    bigint IDENTITY(1,1) CONSTRAINT PK_NhatKy PRIMARY KEY,
+    MaTaiKhoan  int            NULL,
+    ThoiDiem    datetime2(0)   NOT NULL CONSTRAINT DF_NK_Luc DEFAULT (SYSUTCDATETIME()),
+    LoaiThaoTac varchar(30)    NOT NULL,
+    DoiTuong    varchar(50)    NOT NULL,
+    MaDoiTuong  nvarchar(100)  NOT NULL,
+    ChiTiet     nvarchar(2000) NULL,
+    CONSTRAINT FK_NK_TK FOREIGN KEY (MaTaiKhoan) REFERENCES dbo.TaiKhoan (MaTaiKhoan)
+);
+CREATE INDEX IX_NK_ThoiDiem ON dbo.NhatKyThaoTac (ThoiDiem DESC, MaNhatKy DESC);
+
+CREATE TABLE dbo.LichSuSaoLuu (
+    MaLan      bigint IDENTITY(1,1) CONSTRAINT PK_LSSL PRIMARY KEY,
+    MaTaiKhoan int            NULL,
+    Loai       varchar(7)     NOT NULL,
+    BatDau     datetime2(0)   NOT NULL,
+    KetThuc    datetime2(0)   NULL,
+    ThanhCong  bit            NULL,
+    ViTriTep   nvarchar(1000) NOT NULL,
+    MaKiemTra  varchar(128)   NULL,
+    CONSTRAINT FK_LSSL_TK FOREIGN KEY (MaTaiKhoan) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT CK_LSSL_Loai CHECK (Loai IN ('FULL', 'DIFF', 'LOG', 'RESTORE')),
+    CONSTRAINT CK_LSSL_Gio CHECK (KetThuc IS NULL OR BatDau <= KetThuc),
+    CONSTRAINT CK_LSSL_Tep CHECK (LEN(LTRIM(RTRIM(ViTriTep))) > 0)
+);
+GO
+
+/* ============================================================================
+   PHAN 2. TRIGGER RANG BUOC NGHIEP VU VA BAT BIEN DU LIEU (DA DONG)
+   ============================================================================ */
+
+/* 2.1. Danh gia theo che do CHATLUONG bat buoc co MaMuc */
+CREATE TRIGGER dbo.TR_DGTT_CheDo
+ON dbo.DanhGiaTapThe
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN dbo.BaoCaoTapThe b ON b.MaBaoCao = i.MaBaoCao
+        JOIN dbo.CongViec c ON c.MaCongViec = b.MaCongViec
+        WHERE i.HoanThanh = 1
+          AND c.CheDoDanhGia = 'CHATLUONG'
+          AND i.MaMuc IS NULL
+    )
+        THROW 51001, N'Danh gia tap the hoan thanh phai co muc chat luong.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_DGCN_CheDo
+ON dbo.DanhGiaCaNhan
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN dbo.BaoCaoCaNhan b ON b.MaBaoCaoCaNhan = i.MaBaoCaoCaNhan
+        JOIN dbo.ViecNho vn ON vn.MaViecNho = b.MaViecNho
+        JOIN dbo.CongViec c ON c.MaCongViec = vn.MaCongViec
+        WHERE i.HoanThanh = 1
+          AND c.CheDoDanhGia = 'CHATLUONG'
+          AND i.MaMuc IS NULL
+    )
+        THROW 51002, N'Danh gia ca nhan hoan thanh phai co muc chat luong.', 1;
+END;
+GO
+
+/* 2.2. Nhat ky su kien va bao cao/danh gia: chi them moi, cam sua/xoa */
+CREATE TRIGGER dbo.TR_LSD_ChiThem
+ON dbo.LichSuDuyet
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted)
+        THROW 51003, N'Lich su duyet khong duoc sua/xoa.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_BCTT_ChiThem
+ON dbo.BaoCaoTapThe
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted)
+        THROW 51004, N'Bao cao tap the phai bo sung lan moi.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_BCCN_ChiThem
+ON dbo.BaoCaoCaNhan
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted)
+        THROW 51005, N'Bao cao ca nhan phai bo sung lan moi.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_DGTT_ChiThem
+ON dbo.DanhGiaTapThe
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted)
+        THROW 51006, N'Danh gia tap the phai bo sung lan moi.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_DGCN_ChiThem
+ON dbo.DanhGiaCaNhan
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted)
+        THROW 51007, N'Danh gia ca nhan phai bo sung lan moi.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_HS_ChiThem
+ON dbo.HoSoDeXuat
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted)
+        THROW 51016, N'Ho so de xuat da trinh khong duoc sua/xoa.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_NK_ChiThem
+ON dbo.NhatKyThaoTac
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted)
+        THROW 51018, N'Nhat ky thao tac chi duoc ghi them, khong duoc sua/xoa.', 1;
+END;
+GO
+
+/* 2.3. Dong bang noi dung ke hoach va cong viec sau khi trinh ho so */
+CREATE TRIGGER dbo.TR_KH_DongBang
+ON dbo.KeHoach
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM deleted d
+        WHERE EXISTS (SELECT 1 FROM dbo.HoSoDeXuat h WHERE h.MaKeHoach = d.MaKeHoach)
+    )
+        THROW 51008, N'Ke hoach da trinh khong duoc sua/xoa.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_CV_DongBang
+ON dbo.CongViec
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM (
+            SELECT MaCongViec, MaKeHoach FROM deleted
+            UNION ALL
+            SELECT MaCongViec, MaKeHoach FROM inserted
+        ) x
+        WHERE EXISTS (
+            SELECT 1
+            FROM dbo.HoSoDeXuat h
+            WHERE h.MaCongViec = x.MaCongViec OR h.MaKeHoach = x.MaKeHoach
+        )
+    )
+        THROW 51009, N'Cong viec thuoc noi dung da trinh khong duoc sua/xoa.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_CV_KhongThemVaoKHDaTrinh
+ON dbo.CongViec
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN dbo.HoSoDeXuat h ON h.MaKeHoach = i.MaKeHoach
+    )
+        THROW 51010, N'Khong them viec vao ke hoach da trinh.', 1;
+END;
+GO
+
+/* 2.4. Toan ven cay don vi, qua trinh don vi, trien khai va ho so */
+CREATE TRIGGER dbo.TR_DonVi_ChongChuTrinh
+ON dbo.DonVi
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted WHERE MaDonViCha IS NOT NULL)
+        RETURN;
+
+    DECLARE @CoLoi bit = 0;
+    DECLARE @VuotDoSau bit = 0;
+
+    ;WITH Cay AS (
+        SELECT
+            i.MaDonVi    AS NutGoc,
+            d.MaDonViCha AS NutHienTai,
+            1            AS DoSau
+        FROM inserted i
+        JOIN dbo.DonVi d ON d.MaDonVi = i.MaDonVi
+        WHERE d.MaDonViCha IS NOT NULL
+        UNION ALL
+        SELECT
+            c.NutGoc,
+            p.MaDonViCha,
+            c.DoSau + 1
+        FROM Cay c
+        JOIN dbo.DonVi p ON p.MaDonVi = c.NutHienTai
+        WHERE p.MaDonViCha IS NOT NULL
+          AND c.NutHienTai <> c.NutGoc
+          AND c.DoSau < 64
+    )
+    SELECT
+        @CoLoi    = MAX(CASE WHEN NutHienTai = NutGoc THEN 1 ELSE 0 END),
+        @VuotDoSau = MAX(CASE WHEN DoSau >= 64 THEN 1 ELSE 0 END)
+    FROM Cay;
+
+    IF @CoLoi = 1
+        THROW 51011, N'Cay don vi khong duoc tao chu trinh.', 1;
+    IF @VuotDoSau = 1
+        THROW 51012, N'Cay don vi vuot qua do sau toi da cho phep.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_QTDV_KhongChongCheo
+ON dbo.QuaTrinhDonVi
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @MaxTime datetime2(0) = CONVERT(datetime2(0), '9999-12-31 23:59:59');
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN dbo.QuaTrinhDonVi q
+          ON q.MaQuanNhan = i.MaQuanNhan
+         AND q.TuLuc <> i.TuLuc
+        WHERE i.TuLuc < ISNULL(q.DenLuc, @MaxTime)
+          AND q.TuLuc < ISNULL(i.DenLuc, @MaxTime)
+    )
+        THROW 51013, N'Khoang thoi gian cong tac cua quan nhan khong duoc chong cheo.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_TrienKhai_HopLe
+ON dbo.TrienKhai
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN dbo.KeHoach k ON k.MaKeHoach = i.MaKeHoach
+        WHERE k.MaDonViLap <> i.MaDonViNhan
+    )
+        THROW 51019, N'Don vi lap ke hoach trien khai phai trung voi don vi nhan phan cong.', 1;
+
+    DECLARE @CoChuTrinh bit = 0;
+    ;WITH Chuoi AS (
+        SELECT
+            i.MaKeHoach AS KeHoachCon,
+            cv.MaKeHoach AS KeHoachNguon,
+            1 AS DoSau
+        FROM inserted i
+        JOIN dbo.CongViec cv ON cv.MaCongViec = i.MaCongViecGoc
+        WHERE cv.MaKeHoach IS NOT NULL
+        UNION ALL
+        SELECT
+            ch.KeHoachCon,
+            cv2.MaKeHoach,
+            ch.DoSau + 1
+        FROM Chuoi ch
+        JOIN dbo.TrienKhai tk ON tk.MaKeHoach = ch.KeHoachNguon
+        JOIN dbo.CongViec cv2 ON cv2.MaCongViec = tk.MaCongViecGoc
+        WHERE cv2.MaKeHoach IS NOT NULL
+          AND ch.KeHoachNguon <> ch.KeHoachCon
+          AND ch.DoSau < 32
+    )
+    SELECT TOP (1) @CoChuTrinh = 1
+    FROM Chuoi
+    WHERE KeHoachNguon = KeHoachCon OR DoSau >= 32;
+
+    IF @CoChuTrinh = 1
+        THROW 51014, N'Chuoi trien khai ke hoach khong duoc tao chu trinh.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_CV_ChongChuTrinhTrienKhai
+ON dbo.CongViec
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT UPDATE(MaKeHoach)
+        RETURN;
+    IF NOT EXISTS (SELECT 1 FROM inserted WHERE MaKeHoach IS NOT NULL)
+        RETURN;
+
+    DECLARE @CoChuTrinh bit = 0;
+    ;WITH Chuoi AS (
+        SELECT
+            i.MaKeHoach AS KeHoachGoc,
+            tk.MaKeHoach AS KeHoachCha,
+            1 AS DoSau
+        FROM inserted i
+        JOIN dbo.PhanCongDonVi p ON p.MaCongViec = i.MaCongViec
+        JOIN dbo.TrienKhai tk ON tk.MaCongViecGoc = p.MaCongViec AND tk.MaDonViNhan = p.MaDonVi
+        WHERE i.MaKeHoach IS NOT NULL
+        UNION ALL
+        SELECT
+            ch.KeHoachGoc,
+            tk2.MaKeHoach,
+            ch.DoSau + 1
+        FROM Chuoi ch
+        JOIN dbo.CongViec cv2 ON cv2.MaKeHoach = ch.KeHoachCha
+        JOIN dbo.PhanCongDonVi p2 ON p2.MaCongViec = cv2.MaCongViec
+        JOIN dbo.TrienKhai tk2 ON tk2.MaCongViecGoc = p2.MaCongViec AND tk2.MaDonViNhan = p2.MaDonVi
+        WHERE ch.KeHoachCha <> ch.KeHoachGoc
+          AND ch.DoSau < 32
+    )
+    SELECT TOP (1) @CoChuTrinh = 1
+    FROM Chuoi
+    WHERE KeHoachCha = KeHoachGoc OR DoSau >= 32;
+
+    IF @CoChuTrinh = 1
+        THROW 51015, N'Cap nhat ke hoach cho cong viec tao chu trinh trien khai.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_HS_HopLe
+ON dbo.HoSoDeXuat
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN dbo.CongViec c ON c.MaCongViec = i.MaCongViec
+        WHERE c.Loai <> 'DOTXUAT'
+    )
+        THROW 51017, N'Ho so de xuat theo cong viec chi ap dung cho viec DOTXUAT.', 1;
+END;
+GO
+
+/* Moi cong viec khi da giao phai co dung mot don vi CHU TRI */
+CREATE TRIGGER dbo.TR_PCDV_PhaiCoChuTri
+ON dbo.PhanCongDonVi
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM (
+            SELECT MaCongViec FROM inserted
+            UNION
+            SELECT MaCongViec FROM deleted
+        ) b
+        WHERE EXISTS (SELECT 1 FROM dbo.PhanCongDonVi p WHERE p.MaCongViec = b.MaCongViec)
+          AND NOT EXISTS (
+              SELECT 1
+              FROM dbo.PhanCongDonVi p
+              WHERE p.MaCongViec = b.MaCongViec
+                AND p.VaiTro = 'CHUTRI'
+          )
+    )
+        THROW 51020, N'Moi cong viec khi giao phai co dung mot don vi CHU TRI.', 1;
+END;
+GO
+
+/* Viec nho con phai thuoc cung phan cong don vi va khong tao chu trinh */
+CREATE TRIGGER dbo.TR_VN_HopLe
+ON dbo.ViecNho
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted WHERE MaViecNhoCha IS NOT NULL)
+        RETURN;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        JOIN dbo.ViecNho p ON p.MaViecNho = i.MaViecNhoCha
+        WHERE p.MaCongViec <> i.MaCongViec
+           OR p.MaDonVi <> i.MaDonVi
+    )
+        THROW 51022, N'Viec nho cha phai thuoc cung phan cong don vi.', 1;
+
+    DECLARE @CoLoi bit = 0;
+    ;WITH Cay AS (
+        SELECT
+            i.MaViecNho    AS NutGoc,
+            v.MaViecNhoCha AS NutHienTai,
+            1              AS DoSau
+        FROM inserted i
+        JOIN dbo.ViecNho v ON v.MaViecNho = i.MaViecNho
+        WHERE v.MaViecNhoCha IS NOT NULL
+        UNION ALL
+        SELECT
+            c.NutGoc,
+            p.MaViecNhoCha,
+            c.DoSau + 1
+        FROM Cay c
+        JOIN dbo.ViecNho p ON p.MaViecNho = c.NutHienTai
+        WHERE p.MaViecNhoCha IS NOT NULL
+          AND c.NutHienTai <> c.NutGoc
+          AND c.DoSau < 32
+    )
+    SELECT TOP (1) @CoLoi = 1
+    FROM Cay
+    WHERE NutHienTai = NutGoc OR DoSau >= 32;
+
+    IF @CoLoi = 1
+        THROW 51021, N'Chuoi chia nho cong viec khong duoc tao chu trinh.', 1;
+END;
+GO
+
+/* ============================================================================
+   PHAN 3. VIEW VA HAM TRA CUU
+   ============================================================================ */
+
+CREATE VIEW dbo.vBaoCaoTapTheMoiNhat
+AS
+WITH X AS (
+    SELECT
+        b.*,
+        ROW_NUMBER() OVER (
+            PARTITION BY b.MaCongViec, b.MaDonVi
+            ORDER BY b.LanBaoCao DESC, b.MaBaoCao DESC
+        ) AS rn
+    FROM dbo.BaoCaoTapThe b
+)
+SELECT
+    MaBaoCao, MaCongViec, MaDonVi, LanBaoCao,
+    ThucTeLuc, KetQua, LyDo, NoiDung, MaNguoiNhap, NhapLuc
+FROM X
+WHERE rn = 1;
+GO
+
+CREATE VIEW dbo.vBaoCaoCaNhanMoiNhat
+AS
+WITH X AS (
+    SELECT
+        b.*,
+        vn.MaCongViec,
+        vn.MaDonVi,
+        ROW_NUMBER() OVER (
+            PARTITION BY b.MaViecNho, b.MaQuanNhan
+            ORDER BY b.LanBaoCao DESC, b.MaBaoCaoCaNhan DESC
+        ) AS rn
+    FROM dbo.BaoCaoCaNhan b
+    JOIN dbo.ViecNho vn ON vn.MaViecNho = b.MaViecNho
+)
+SELECT
+    MaBaoCaoCaNhan, MaViecNho, MaCongViec, MaDonVi, MaQuanNhan, LanBaoCao,
+    KetQua, LyDo, NoiDung, ThucTeLuc, MaNguoiNhap, NhapLuc
+FROM X
+WHERE rn = 1;
+GO
+
+/* Truy vet moi viec nho ve phan cong don vi va cong viec goc */
+CREATE VIEW dbo.vTruyVetViecNho
+AS
+SELECT
+    vn.MaViecNho,
+    vn.MaViecNhoCha,
+    vn.TenViecNho,
+    vn.NoiDung          AS NoiDungViecNho,
+    vn.BatDau           AS BatDauViecNho,
+    vn.KetThuc          AS KetThucViecNho,
+    pc.MaDonVi          AS MaDonViChiaViec,
+    dv.KyHieu           AS KyHieuDonViChia,
+    dv.TenDonVi         AS TenDonViChia,
+    pc.VaiTro           AS VaiTroDonVi,
+    pc.NoiDungPhanViec,
+    cv.MaCongViec       AS MaCongViecGoc,
+    cv.SoCongViec       AS SoCongViecGoc,
+    cv.TenCongViec      AS TenCongViecGoc,
+    pccn.MaQuanNhan,
+    qn.SoHieu           AS SoHieuQuanNhan,
+    qn.HoTen            AS HoTenQuanNhan
+FROM dbo.ViecNho vn
+JOIN dbo.PhanCongDonVi pc ON pc.MaCongViec = vn.MaCongViec AND pc.MaDonVi = vn.MaDonVi
+JOIN dbo.DonVi dv         ON dv.MaDonVi = pc.MaDonVi
+JOIN dbo.CongViec cv      ON cv.MaCongViec = vn.MaCongViec
+LEFT JOIN dbo.PhanCongCaNhan pccn ON pccn.MaViecNho = vn.MaViecNho
+LEFT JOIN dbo.QuanNhan qn         ON qn.MaQuanNhan = pccn.MaQuanNhan;
+GO
+
+CREATE VIEW dbo.vTrangThaiHoSo
+AS
+WITH X AS (
+    SELECT
+        h.MaHoSo,
+        l.HanhDong,
+        l.MaDonViXuLy,
+        l.MaDonViNhan,
+        l.ThoiDiem,
+        ROW_NUMBER() OVER (PARTITION BY h.MaHoSo ORDER BY l.SoBuoc DESC) AS rn
+    FROM dbo.HoSoDeXuat h
+    LEFT JOIN dbo.LichSuDuyet l ON l.MaHoSo = h.MaHoSo
+)
+SELECT
+    MaHoSo,
+    COALESCE(HanhDong, 'MOI') AS HanhDongCuoi,
+    MaDonViXuLy,
+    MaDonViNhan,
+    ThoiDiem
+FROM X
+WHERE rn = 1;
+GO
+
+CREATE VIEW dbo.vPhanCongChuaBaoCao
+AS
+SELECT
+    p.MaCongViec,
+    p.MaDonVi,
+    c.TenCongViec,
+    c.BatDau,
+    c.KetThuc
+FROM dbo.PhanCongDonVi p
+JOIN dbo.CongViec c ON c.MaCongViec = p.MaCongViec
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM dbo.BaoCaoTapThe b
+    WHERE b.MaCongViec = p.MaCongViec
+      AND b.MaDonVi = p.MaDonVi
+);
+GO
+
+CREATE FUNCTION dbo.fnXungDotDaGhiNhan (
+    @Tu  datetime2(0),
+    @Den datetime2(0)
+)
+RETURNS TABLE
+AS
+RETURN
+(
+    SELECT
+        q.MaQuanNhan,
+        q.SoHieu,
+        q.HoTen,
+        CASE
+            WHEN EXISTS (
+                SELECT 1
+                FROM dbo.LichBan b
+                WHERE b.MaQuanNhan = q.MaQuanNhan
+                  AND b.LoaiBan = 'CUNG'
+                  AND b.BatDau < @Den
+                  AND @Tu < b.KetThuc
+            ) THEN 'CUNG'
+            WHEN EXISTS (
+                SELECT 1
+                FROM dbo.LichBan b
+                WHERE b.MaQuanNhan = q.MaQuanNhan
+                  AND b.LoaiBan = 'MEM'
+                  AND b.BatDau < @Den
+                  AND @Tu < b.KetThuc
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM dbo.PhanCongCaNhan p
+                JOIN dbo.ViecNho vn ON vn.MaViecNho = p.MaViecNho
+                WHERE p.MaQuanNhan = q.MaQuanNhan
+                  AND vn.BatDau < @Den
+                  AND @Tu < vn.KetThuc
+            ) THEN 'MEM'
+            ELSE 'KHONG_GHI_NHAN'
+        END AS XungDot
+    FROM dbo.QuanNhan q
+    WHERE q.HoatDong = 1
+      AND @Tu < @Den
+);
+GO
+
+/* ============================================================================
+   PHAN 4. THU TUC NGHIEP VU TRONG GIAO DICH AN TOAN
+   Luu y: MaTaiKhoan phai duoc anh xa tu phien dang nhap tin cay o tang ung dung.
+   ============================================================================ */
+
+/* 4.1. Sinh cong viec dinh ky tu LichDinhKy theo khoang ngay (tinh theo chuan ISO Thu 2=1..CN=7) */
+CREATE PROCEDURE dbo.spSinhCongViecDinhKy
+    @TuNgay            date,
+    @DenNgay           date,
+    @MaTaiKhoan        int,
+    @MaDonVi           int = NULL,
+    @TuDongGiaoDonVi   bit = 1,
+    @SoViecTaoRa       int = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF @TuNgay IS NULL OR @DenNgay IS NULL OR @TuNgay > @DenNgay
+            THROW 51140, N'Khoang ngay sinh lich dinh ky khong hop le.', 1;
+        IF DATEDIFF(DAY, @TuNgay, @DenNgay) > 366
+            THROW 51141, N'Chi cho phep sinh lich toi da 366 ngay moi lan.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51142, N'Tai khoan khong hop le hoac da bi khoa.', 1;
+
+        IF @MaDonVi IS NOT NULL
+        BEGIN
+            DECLARE @CoQuyenDV bit = 0;
+            ;WITH ToTien AS (
+                SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonVi
+                UNION ALL
+                SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+                FROM ToTien t
+                JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+                WHERE t.DoSau < 16
+            )
+            SELECT @CoQuyenDV = 1
+            FROM ToTien tt
+            JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+            WHERE cq.MaTaiKhoan = @MaTaiKhoan
+              AND cq.MaChucNang = 'SINH_LICH_DINH_KY'
+              AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+            IF @CoQuyenDV = 0
+                THROW 51143, N'Khong co quyen sinh lich dinh ky cho don vi nay.', 1;
+        END;
+
+        DECLARE @DonViChoPhep TABLE (MaDonVi int PRIMARY KEY);
+
+        ;WITH CayQuyen AS (
+            SELECT cq.MaDonViPhamVi AS MaDonVi, cq.BaoGomCapDuoi, 0 AS DoSau
+            FROM dbo.CapQuyen cq
+            WHERE cq.MaTaiKhoan = @MaTaiKhoan
+              AND cq.MaChucNang = 'SINH_LICH_DINH_KY'
+            UNION ALL
+            SELECT d.MaDonVi, cq.BaoGomCapDuoi, cq.DoSau + 1
+            FROM CayQuyen cq
+            JOIN dbo.DonVi d ON d.MaDonViCha = cq.MaDonVi
+            WHERE cq.BaoGomCapDuoi = 1
+              AND cq.DoSau < 16
+        )
+        INSERT INTO @DonViChoPhep (MaDonVi)
+        SELECT DISTINCT MaDonVi
+        FROM CayQuyen
+        WHERE @MaDonVi IS NULL OR MaDonVi = @MaDonVi;
+
+        IF NOT EXISTS (SELECT 1 FROM @DonViChoPhep)
+            THROW 51143, N'Tai khoan khong co quyen sinh lich dinh ky.', 1;
+
+        DECLARE @MoiTao TABLE (
+            MaCongViec int PRIMARY KEY,
+            MaDonVi    int NOT NULL,
+            NoiDung    nvarchar(2000) NOT NULL
+        );
+
+        ;WITH E1(N) AS (
+            SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1
+            UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1
+        ),
+        E2(N) AS (SELECT 1 FROM E1 a CROSS JOIN E1 b),
+        E4(N) AS (SELECT 1 FROM E2 a CROSS JOIN E2 b),
+        Nums AS (
+            SELECT TOP (DATEDIFF(DAY, @TuNgay, @DenNgay) + 1)
+                CONVERT(int, ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) - 1) AS Offset
+            FROM E4
+        ),
+        NgayList AS (
+            SELECT
+                DATEADD(DAY, Offset, @TuNgay) AS Ngay,
+                ((DATEPART(WEEKDAY, DATEADD(DAY, Offset, @TuNgay)) + @@DATEFIRST - 2) % 7) + 1 AS ThuISO
+            FROM Nums
+        )
+        INSERT INTO dbo.CongViec (
+            SoCongViec, MaKeHoach, MaDonViQuanLy, TenCongViec, NoiDung,
+            Loai, MaLich, NgayLich, CheDoDanhGia, BatDau, KetThuc, PhatSinhLuc, MaNguoiNhap
+        )
+        OUTPUT inserted.MaCongViec, inserted.MaDonViQuanLy, inserted.NoiDung
+        INTO @MoiTao (MaCongViec, MaDonVi, NoiDung)
+        SELECT
+            CONCAT(N'TX-', l.MaLich, N'-', CONVERT(char(8), n.Ngay, 112)),
+            NULL,
+            l.MaDonVi,
+            CONCAT(m.TenMau, N' (', CONVERT(char(10), n.Ngay, 23), N')'),
+            m.NoiDungMau,
+            'THUONGXUYEN',
+            l.MaLich,
+            n.Ngay,
+            m.CheDoDanhGia,
+            DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS time(0)), l.GioBatDau), CAST(n.Ngay AS datetime2(0))),
+            DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS time(0)), l.GioKetThuc), CAST(n.Ngay AS datetime2(0))),
+            NULL,
+            @MaTaiKhoan
+        FROM dbo.LichDinhKy l WITH (UPDLOCK, HOLDLOCK)
+        JOIN dbo.MauCongViec m ON m.MaMau = l.MaMau
+        JOIN dbo.DonVi dv ON dv.MaDonVi = l.MaDonVi AND dv.HoatDong = 1
+        JOIN @DonViChoPhep p ON p.MaDonVi = l.MaDonVi
+        JOIN NgayList n ON n.ThuISO = l.ThuTrongTuan
+        WHERE l.HoatDong = 1
+          AND n.Ngay >= l.TuNgay
+          AND (l.DenNgay IS NULL OR n.Ngay <= l.DenNgay)
+          AND NOT EXISTS (
+              SELECT 1
+              FROM dbo.CongViec c
+              WHERE c.MaLich = l.MaLich
+                AND c.NgayLich = n.Ngay
+          );
+
+        SELECT @SoViecTaoRa = COUNT(*) FROM @MoiTao;
+
+        IF @TuDongGiaoDonVi = 1 AND @SoViecTaoRa > 0
+        BEGIN
+            INSERT INTO dbo.PhanCongDonVi (MaCongViec, MaDonVi, VaiTro, MaDonViGiao, NoiDungPhanViec)
+            SELECT MaCongViec, MaDonVi, 'CHUTRI', MaDonVi, NoiDung
+            FROM @MoiTao;
+        END;
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'SINH_LICH',
+            'LICH_DINH_KY',
+            ISNULL(CONVERT(nvarchar(100), @MaDonVi), N'TAT_CA'),
+            CONCAT(CONVERT(char(10), @TuNgay, 23), N'..', CONVERT(char(10), @DenNgay, 23), N' | So viec: ', @SoViecTaoRa)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.2. Trinh ho so de xuat phe duyet (KeHoach hoac CongViec DOTXUAT) */
+CREATE PROCEDURE dbo.spTrinhHoSo
+    @MaKeHoach      int = NULL,
+    @MaCongViec     int = NULL,
+    @MaNguoiTrinh   int,
+    @MaDonViNhanDau int,
+    @MaHoSoOut      bigint = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF (@MaKeHoach IS NULL AND @MaCongViec IS NULL)
+           OR (@MaKeHoach IS NOT NULL AND @MaCongViec IS NOT NULL)
+            THROW 51120, N'Ho so phai gan dung mot ke hoach hoac mot cong viec.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaNguoiTrinh AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51121, N'Tai khoan trinh ho so khong hop le.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.DonVi WHERE MaDonVi = @MaDonViNhanDau AND HoatDong = 1)
+            THROW 51122, N'Don vi nhan dau khong ton tai hoac da ngung hoat dong.', 1;
+
+        DECLARE @DonViNguon int;
+
+        IF @MaKeHoach IS NOT NULL
+        BEGIN
+            SELECT @DonViNguon = MaDonViLap
+            FROM dbo.KeHoach WITH (UPDLOCK, HOLDLOCK)
+            WHERE MaKeHoach = @MaKeHoach;
+
+            IF @DonViNguon IS NULL
+                THROW 51123, N'Ke hoach khong ton tai.', 1;
+
+            IF NOT EXISTS (SELECT 1 FROM dbo.CongViec WHERE MaKeHoach = @MaKeHoach)
+                THROW 51124, N'Ke hoach chua co cong viec nao de trinh.', 1;
+
+            IF EXISTS (SELECT 1 FROM dbo.HoSoDeXuat WHERE MaKeHoach = @MaKeHoach)
+                THROW 51125, N'Ke hoach da duoc trinh ho so truoc do.', 1;
+        END
+        ELSE
+        BEGIN
+            DECLARE @LoaiCV varchar(15);
+            SELECT @DonViNguon = MaDonViQuanLy, @LoaiCV = Loai
+            FROM dbo.CongViec WITH (UPDLOCK, HOLDLOCK)
+            WHERE MaCongViec = @MaCongViec;
+
+            IF @DonViNguon IS NULL
+                THROW 51123, N'Cong viec khong ton tai.', 1;
+
+            IF @LoaiCV <> 'DOTXUAT'
+                THROW 51128, N'Chi cong viec DOTXUAT moi trinh ho so doc lap.', 1;
+
+            IF EXISTS (SELECT 1 FROM dbo.HoSoDeXuat WHERE MaCongViec = @MaCongViec)
+                THROW 51125, N'Cong viec da duoc trinh ho so truoc do.', 1;
+        END;
+
+        DECLARE @CoQuyen bit = 0;
+        DECLARE @HopLeDich bit = 0;
+
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @DonViNguon
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT
+            @CoQuyen = MAX(CASE
+                WHEN cq.MaTaiKhoan = @MaNguoiTrinh
+                 AND cq.MaChucNang = 'TRINH_HO_SO'
+                 AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1)
+                THEN 1 ELSE 0 END),
+            @HopLeDich = MAX(CASE WHEN tt.MaDonVi = @MaDonViNhanDau THEN 1 ELSE 0 END)
+        FROM ToTien tt
+        LEFT JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi;
+
+        IF ISNULL(@CoQuyen, 0) = 0
+            THROW 51126, N'Khong co quyen trinh ho so trong pham vi don vi.', 1;
+
+        IF ISNULL(@HopLeDich, 0) = 0
+            THROW 51127, N'Don vi nhan dau phai la don vi lap hoac cap tren truc tiep/gian tiep.', 1;
+
+        INSERT INTO dbo.HoSoDeXuat (MaKeHoach, MaCongViec, MaNguoiTrinh, MaDonViNhanDau)
+        VALUES (@MaKeHoach, @MaCongViec, @MaNguoiTrinh, @MaDonViNhanDau);
+
+        SET @MaHoSoOut = CONVERT(bigint, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaNguoiTrinh,
+            'TRINH_HO_SO',
+            'HO_SO',
+            CONVERT(nvarchar(100), @MaHoSoOut),
+            CONCAT(N'Don vi nhan dau: ', @MaDonViNhanDau)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.3. Xu ly ho so de xuat (TIEPNHAN, CHUYEN, DUYET, TUCHOI) */
+CREATE PROCEDURE dbo.spXuLyHoSo
+    @MaHoSo      bigint,
+    @MaTaiKhoan  int,
+    @MaDonViXuLy int,
+    @HanhDong    varchar(10),
+    @MaDonViNhan int = NULL,
+    @YKien       nvarchar(2000) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        DECLARE @DonViCho int, @Lan int, @Cuoi varchar(10);
+
+        SELECT @DonViCho = MaDonViNhanDau
+        FROM dbo.HoSoDeXuat WITH (UPDLOCK, HOLDLOCK)
+        WHERE MaHoSo = @MaHoSo;
+
+        IF @DonViCho IS NULL
+            THROW 51110, N'Ho so khong ton tai.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51111, N'Tai khoan khong hop le.', 1;
+
+        IF @HanhDong IS NULL OR @HanhDong NOT IN ('TIEPNHAN', 'CHUYEN', 'DUYET', 'TUCHOI')
+            THROW 51112, N'Hanh dong khong hop le.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.DonVi WHERE MaDonVi = @MaDonViXuLy AND HoatDong = 1)
+            THROW 51119, N'Don vi xu ly khong hoat dong.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.CapQuyen
+            WHERE MaTaiKhoan = @MaTaiKhoan
+              AND MaChucNang = 'XU_LY_HO_SO'
+              AND MaDonViPhamVi = @MaDonViXuLy
+        )
+            THROW 51113, N'Khong co quyen xu ly ho so tai don vi.', 1;
+
+        SELECT TOP (1) @Cuoi = HanhDong
+        FROM dbo.LichSuDuyet
+        WHERE MaHoSo = @MaHoSo
+        ORDER BY SoBuoc DESC;
+
+        IF @Cuoi IN ('DUYET', 'TUCHOI')
+            THROW 51114, N'Ho so da ket thuc.', 1;
+
+        IF @HanhDong = 'TIEPNHAN' AND @Cuoi = 'TIEPNHAN'
+            THROW 51119, N'Ho so da duoc tiep nhan o buoc hien tai.', 1;
+
+        SELECT TOP (1) @DonViCho = MaDonViNhan
+        FROM dbo.LichSuDuyet
+        WHERE MaHoSo = @MaHoSo
+          AND HanhDong = 'CHUYEN'
+        ORDER BY SoBuoc DESC;
+
+        IF @DonViCho <> @MaDonViXuLy
+            THROW 51115, N'Ho so dang cho don vi khac xu ly.', 1;
+
+        IF @HanhDong = 'CHUYEN' AND (@MaDonViNhan IS NULL OR @MaDonViNhan = @MaDonViXuLy)
+            THROW 51116, N'Chuyen ho so can don vi nhan khac.', 1;
+
+        IF @HanhDong <> 'CHUYEN' AND @MaDonViNhan IS NOT NULL
+            THROW 51117, N'Chi hanh dong CHUYEN duoc co don vi nhan.', 1;
+
+        IF @HanhDong = 'CHUYEN'
+           AND NOT EXISTS (
+               SELECT 1
+               FROM dbo.DonVi dvCon
+               JOIN dbo.DonVi dvCha ON dvCha.MaDonVi = dvCon.MaDonViCha
+               WHERE dvCon.MaDonVi = @MaDonViXuLy
+                 AND dvCon.MaDonViCha = @MaDonViNhan
+                 AND dvCha.HoatDong = 1
+           )
+            THROW 51118, N'Ho so chi duoc chuyen len don vi cha truc tiep dang hoat dong.', 1;
+
+        SELECT @Lan = ISNULL(MAX(SoBuoc), 0) + 1
+        FROM dbo.LichSuDuyet
+        WHERE MaHoSo = @MaHoSo;
+
+        INSERT INTO dbo.LichSuDuyet (MaHoSo, SoBuoc, MaNguoiXuLy, MaDonViXuLy, HanhDong, MaDonViNhan, YKien)
+        VALUES (@MaHoSo, @Lan, @MaTaiKhoan, @MaDonViXuLy, @HanhDong, @MaDonViNhan, @YKien);
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (@MaTaiKhoan, @HanhDong, 'HO_SO', CONVERT(nvarchar(100), @MaHoSo), @YKien);
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.4. Phan cong don vi cho cong viec da duyet hoac thuong xuyen:
+        - Moi cong viec khi giao phai co dung 1 don vi CHU TRI va >=0 don vi PHOI HOP.
+        - Ghi ro NoiDungPhanViec cua tung don vi nhan va MaDonViGiao (ben giao).
+        - Don vi CHU TRI co quyen giao phan viec cho cac don vi PHOI HOP. */
+CREATE PROCEDURE dbo.spPhanCongDonVi
+    @MaCongViec      int,
+    @MaDonVi         int,
+    @VaiTro          varchar(10),
+    @NoiDungPhanViec nvarchar(2000),
+    @MaNguoiPhuTrach int = NULL,
+    @MaTaiKhoan      int,
+    @MaDonViGiao     int = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51130, N'Tai khoan khong hop le.', 1;
+
+        IF @VaiTro IS NULL OR @VaiTro NOT IN ('CHUTRI', 'PHOIHOP')
+            THROW 51131, N'Vai tro phan cong don vi khong hop le.', 1;
+
+        IF @NoiDungPhanViec IS NULL OR LEN(LTRIM(RTRIM(@NoiDungPhanViec))) = 0
+            THROW 51170, N'Phai ghi ro noi dung phan viec cua don vi nhan.', 1;
+
+        DECLARE @MaDonViQuanLy int;
+        SELECT @MaDonViQuanLy = MaDonViQuanLy
+        FROM dbo.CongViec WITH (UPDLOCK, HOLDLOCK)
+        WHERE MaCongViec = @MaCongViec;
+
+        IF @MaDonViQuanLy IS NULL
+            THROW 51132, N'Cong viec khong ton tai.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.CongViec c
+            WHERE c.MaCongViec = @MaCongViec
+              AND (
+                  (c.Loai = 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1 FROM dbo.LichDinhKy l WHERE l.MaLich = c.MaLich AND l.HoatDong = 1
+                  ))
+                  OR (c.Loai <> 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1
+                      FROM dbo.HoSoDeXuat h
+                      JOIN dbo.vTrangThaiHoSo v ON v.MaHoSo = h.MaHoSo
+                      WHERE v.HanhDongCuoi = 'DUYET'
+                        AND (h.MaCongViec = c.MaCongViec OR h.MaKeHoach = c.MaKeHoach)
+                  ))
+              )
+        )
+            THROW 51133, N'Chi duoc phan cong cong viec da duyet hoac lich thuong xuyen con hieu luc.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.DonVi WHERE MaDonVi = @MaDonVi AND HoatDong = 1)
+            THROW 51134, N'Don vi nhan phan cong khong ton tai hoac da ngung hoat dong.', 1;
+
+        IF @MaNguoiPhuTrach IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM dbo.QuanNhan WHERE MaQuanNhan = @MaNguoiPhuTrach AND HoatDong = 1)
+            THROW 51135, N'Quan nhan phu trach khong ton tai hoac da ngung hoat dong.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.PhanCongDonVi WHERE MaCongViec = @MaCongViec AND MaDonVi = @MaDonVi)
+            THROW 51137, N'Don vi da duoc phan cong cong viec nay.', 1;
+
+        DECLARE @MaDonViChuTri int;
+        SELECT @MaDonViChuTri = MaDonVi
+        FROM dbo.PhanCongDonVi WITH (UPDLOCK, HOLDLOCK)
+        WHERE MaCongViec = @MaCongViec AND VaiTro = 'CHUTRI';
+
+        IF @VaiTro = 'CHUTRI' AND @MaDonViChuTri IS NOT NULL
+            THROW 51138, N'Moi cong viec chi co toi da mot don vi CHU TRI.', 1;
+
+        IF @VaiTro = 'PHOIHOP' AND @MaDonViChuTri IS NULL
+            THROW 51138, N'Phai giao don vi CHU TRI truoc khi giao don vi PHOI HOP.', 1;
+
+        DECLARE @CoQuyenQuanLy bit = 0, @CoQuyenChuTri bit = 0, @HopLeDVGiao bit = 0;
+
+        ;WITH ToTienQL AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonViQuanLy
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTienQL t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT
+            @CoQuyenQuanLy = MAX(CASE
+                WHEN cq.MaTaiKhoan = @MaTaiKhoan
+                 AND cq.MaChucNang = 'PHAN_CONG'
+                 AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1)
+                THEN 1 ELSE 0 END),
+            @HopLeDVGiao = MAX(CASE
+                WHEN @MaDonViGiao IS NOT NULL AND tt.MaDonVi = @MaDonViGiao
+                THEN 1 ELSE 0 END)
+        FROM ToTienQL tt
+        LEFT JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi;
+
+        IF @MaDonViChuTri IS NOT NULL
+        BEGIN
+            ;WITH ToTienCT AS (
+                SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonViChuTri
+                UNION ALL
+                SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+                FROM ToTienCT t
+                JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+                WHERE t.DoSau < 16
+            )
+            SELECT @CoQuyenChuTri = 1
+            FROM ToTienCT tt
+            JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+            WHERE cq.MaTaiKhoan = @MaTaiKhoan
+              AND cq.MaChucNang = 'PHAN_CONG'
+              AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+        END;
+
+        IF @VaiTro = 'CHUTRI'
+        BEGIN
+            IF ISNULL(@CoQuyenQuanLy, 0) = 0
+                THROW 51136, N'Khong co quyen giao don vi CHU TRI cho cong viec nay.', 1;
+
+            IF @MaDonViGiao IS NULL
+                SET @MaDonViGiao = @MaDonViQuanLy;
+            ELSE IF ISNULL(@HopLeDVGiao, 0) = 0
+                THROW 51171, N'Don vi giao viec CHU TRI khong hop le.', 1;
+        END
+        ELSE
+        BEGIN
+            IF ISNULL(@CoQuyenChuTri, 0) = 0 AND ISNULL(@CoQuyenQuanLy, 0) = 0
+                THROW 51136, N'Chi don vi CHU TRI hoac cap quan ly moi duoc giao phan viec PHOI HOP.', 1;
+
+            IF @MaDonViGiao IS NULL
+                SET @MaDonViGiao = CASE WHEN @CoQuyenChuTri = 1 THEN @MaDonViChuTri ELSE @MaDonViQuanLy END;
+            ELSE
+            BEGIN
+                IF NOT (@MaDonViGiao = @MaDonViChuTri OR ISNULL(@HopLeDVGiao, 0) = 1)
+                    THROW 51171, N'Don vi giao phan viec PHOI HOP phai la don vi CHU TRI hoac don vi quan ly.', 1;
+
+                DECLARE @CoQuyenDVGiao bit = 0;
+                ;WITH ToTienG AS (
+                    SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonViGiao
+                    UNION ALL
+                    SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+                    FROM ToTienG t
+                    JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+                    WHERE t.DoSau < 16
+                )
+                SELECT @CoQuyenDVGiao = 1
+                FROM ToTienG tt
+                JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+                WHERE cq.MaTaiKhoan = @MaTaiKhoan
+                  AND cq.MaChucNang = 'PHAN_CONG'
+                  AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+                IF @CoQuyenDVGiao = 0
+                    THROW 51136, N'Khong co quyen phan cong duoi danh nghia don vi giao da chon.', 1;
+            END;
+        END;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.DonVi WHERE MaDonVi = @MaDonViGiao AND HoatDong = 1)
+            THROW 51171, N'Don vi giao viec khong ton tai hoac da ngung hoat dong.', 1;
+
+        INSERT INTO dbo.PhanCongDonVi (MaCongViec, MaDonVi, VaiTro, MaDonViGiao, NoiDungPhanViec, MaNguoiPhuTrach)
+        VALUES (@MaCongViec, @MaDonVi, @VaiTro, @MaDonViGiao, @NoiDungPhanViec, @MaNguoiPhuTrach);
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'PHAN_CONG_DV',
+            'PHAN_CONG_DON_VI',
+            CONCAT(@MaCongViec, N':', @MaDonVi),
+            CONCAT(@VaiTro, N' | Giao boi DV=', @MaDonViGiao)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.4b. Chia nho nhiem vu cua don vi nhan viec (ca CHU TRI lan PHOI HOP) */
+CREATE PROCEDURE dbo.spChiaViecNho
+    @MaCongViec   int,
+    @MaDonVi      int,
+    @MaViecNhoCha int = NULL,
+    @TenViecNho   nvarchar(250),
+    @NoiDung      nvarchar(2000),
+    @BatDau       datetime2(0),
+    @KetThuc      datetime2(0),
+    @MaTaiKhoan   int,
+    @MaViecNhoOut int = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51130, N'Tai khoan khong hop le.', 1;
+
+        IF @TenViecNho IS NULL OR LEN(LTRIM(RTRIM(@TenViecNho))) = 0
+           OR @NoiDung IS NULL OR LEN(LTRIM(RTRIM(@NoiDung))) = 0
+           OR @BatDau IS NULL OR @KetThuc IS NULL OR @BatDau >= @KetThuc
+            THROW 51174, N'Ten, noi dung hoac khoang thoi gian viec nho khong hop le.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.PhanCongDonVi WITH (UPDLOCK, HOLDLOCK)
+            WHERE MaCongViec = @MaCongViec AND MaDonVi = @MaDonVi
+        )
+            THROW 51101, N'Don vi chua duoc phan cong cong viec nay de chia viec nho.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.CongViec c
+            WHERE c.MaCongViec = @MaCongViec
+              AND (
+                  (c.Loai = 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1 FROM dbo.LichDinhKy l WHERE l.MaLich = c.MaLich AND l.HoatDong = 1
+                  ))
+                  OR (c.Loai <> 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1
+                      FROM dbo.HoSoDeXuat h
+                      JOIN dbo.vTrangThaiHoSo v ON v.MaHoSo = h.MaHoSo
+                      WHERE v.HanhDongCuoi = 'DUYET'
+                        AND (h.MaCongViec = c.MaCongViec OR h.MaKeHoach = c.MaKeHoach)
+                  ))
+              )
+        )
+            THROW 51133, N'Cong viec goc chua duoc phe duyet hoac lich khong hieu luc.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonVi
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTien tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoan
+          AND cq.MaChucNang = 'PHAN_CONG'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51136, N'Khong co quyen chia nho nhiem vu trong pham vi don vi nay.', 1;
+
+        IF @MaViecNhoCha IS NOT NULL
+           AND NOT EXISTS (
+               SELECT 1
+               FROM dbo.ViecNho
+               WHERE MaViecNho = @MaViecNhoCha
+                 AND MaCongViec = @MaCongViec
+                 AND MaDonVi = @MaDonVi
+           )
+            THROW 51173, N'Viec nho cha khong ton tai hoac khong thuoc cung phan cong don vi.', 1;
+
+        INSERT INTO dbo.ViecNho (MaCongViec, MaDonVi, MaViecNhoCha, TenViecNho, NoiDung, BatDau, KetThuc, MaNguoiTao)
+        VALUES (@MaCongViec, @MaDonVi, @MaViecNhoCha, @TenViecNho, @NoiDung, @BatDau, @KetThuc, @MaTaiKhoan);
+
+        SET @MaViecNhoOut = CONVERT(int, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'CHIA_VIEC_NHO',
+            'VIEC_NHO',
+            CONVERT(nvarchar(100), @MaViecNhoOut),
+            CONCAT(N'CV=', @MaCongViec, N' | DV=', @MaDonVi)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.5. Phan cong ca nhan tren ViecNho co khoa quan nhan va kiem tra xung dot LichBan */
+CREATE PROCEDURE dbo.spPhanCongCaNhan
+    @MaViecNho          int,
+    @MaQuanNhan         int,
+    @MaTaiKhoan         int,
+    @ChoPhepXungDotMem  bit = 0
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51130, N'Tai khoan khong hop le.', 1;
+
+        DECLARE @MaCongViec int, @MaDonVi int, @BatDau datetime2(0), @KetThuc datetime2(0);
+        SELECT
+            @MaCongViec = MaCongViec,
+            @MaDonVi = MaDonVi,
+            @BatDau = BatDau,
+            @KetThuc = KetThuc
+        FROM dbo.ViecNho WITH (UPDLOCK, HOLDLOCK)
+        WHERE MaViecNho = @MaViecNho;
+
+        IF @MaCongViec IS NULL
+            THROW 51172, N'Viec nho khong ton tai.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.CongViec c
+            WHERE c.MaCongViec = @MaCongViec
+              AND (
+                  (c.Loai = 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1 FROM dbo.LichDinhKy l WHERE l.MaLich = c.MaLich AND l.HoatDong = 1
+                  ))
+                  OR (c.Loai <> 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1
+                      FROM dbo.HoSoDeXuat h
+                      JOIN dbo.vTrangThaiHoSo v ON v.MaHoSo = h.MaHoSo
+                      WHERE v.HanhDongCuoi = 'DUYET'
+                        AND (h.MaCongViec = c.MaCongViec OR h.MaKeHoach = c.MaKeHoach)
+                  ))
+              )
+        )
+            THROW 51133, N'Chi duoc phan cong viec nho thuoc cong viec da duyet hoac lich con hieu luc.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.QuanNhan WITH (UPDLOCK, HOLDLOCK)
+            WHERE MaQuanNhan = @MaQuanNhan AND HoatDong = 1
+        )
+            THROW 51139, N'Quan nhan khong ton tai hoac da ngung hoat dong.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonVi
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTien tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoan
+          AND cq.MaChucNang = 'PHAN_CONG'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51136, N'Khong co quyen giao viec nho cho ca nhan trong don vi nay.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.PhanCongCaNhan WHERE MaViecNho = @MaViecNho AND MaQuanNhan = @MaQuanNhan)
+            THROW 51137, N'Quan nhan da duoc phan cong viec nho nay.', 1;
+
+        DECLARE @XungDot varchar(16);
+        SELECT @XungDot = XungDot
+        FROM dbo.fnXungDotDaGhiNhan(@BatDau, @KetThuc)
+        WHERE MaQuanNhan = @MaQuanNhan;
+
+        IF @XungDot = 'CUNG'
+            THROW 51144, N'Quan nhan dang co lich ban CUNG trong khoang thoi gian viec nho.', 1;
+
+        IF @XungDot = 'MEM' AND @ChoPhepXungDotMem = 0
+            THROW 51145, N'Quan nhan dang co lich ban MEM hoac viec nho khac trung gio.', 1;
+
+        INSERT INTO dbo.PhanCongCaNhan (MaViecNho, MaQuanNhan)
+        VALUES (@MaViecNho, @MaQuanNhan);
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'PHAN_CONG_CN',
+            'PHAN_CONG_CA_NHAN',
+            CONCAT(@MaViecNho, N':', @MaQuanNhan),
+            ISNULL(@XungDot, N'KHONG_GHI_NHAN')
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.6. Ghi nhan lich ban cua quan nhan */
+CREATE PROCEDURE dbo.spThemLichBan
+    @MaQuanNhan   int,
+    @BatDau       datetime2(0),
+    @KetThuc      datetime2(0),
+    @LoaiBan      varchar(4),
+    @LyDo         nvarchar(500),
+    @MaTaiKhoan   int,
+    @MaLichBanOut bigint = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51130, N'Tai khoan khong hop le.', 1;
+
+        IF @BatDau IS NULL OR @KetThuc IS NULL OR @BatDau >= @KetThuc
+            THROW 51146, N'Khoang thoi gian lich ban khong hop le.', 1;
+
+        IF @LoaiBan IS NULL OR @LoaiBan NOT IN ('CUNG', 'MEM')
+            THROW 51147, N'Loai ban chi duoc la CUNG hoac MEM.', 1;
+
+        IF @LyDo IS NULL OR LEN(LTRIM(RTRIM(@LyDo))) = 0
+            THROW 51148, N'Phai nhap ly do lich ban.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.QuanNhan WITH (UPDLOCK, HOLDLOCK)
+            WHERE MaQuanNhan = @MaQuanNhan AND HoatDong = 1
+        )
+            THROW 51139, N'Quan nhan khong ton tai hoac da ngung hoat dong.', 1;
+
+        DECLARE @DonViHienTai int;
+        SELECT @DonViHienTai = MaDonVi
+        FROM dbo.QuaTrinhDonVi
+        WHERE MaQuanNhan = @MaQuanNhan
+          AND DenLuc IS NULL;
+
+        IF @DonViHienTai IS NULL
+            THROW 51149, N'Quan nhan chua co qua trinh cong tac don vi hien tai.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @DonViHienTai
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTien tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoan
+          AND cq.MaChucNang = 'PHAN_CONG'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51136, N'Khong co quyen cap nhat lich ban trong pham vi don vi.', 1;
+
+        INSERT INTO dbo.LichBan (MaQuanNhan, BatDau, KetThuc, LoaiBan, LyDo, MaNguoiNhap)
+        VALUES (@MaQuanNhan, @BatDau, @KetThuc, @LoaiBan, @LyDo, @MaTaiKhoan);
+
+        SET @MaLichBanOut = CONVERT(bigint, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (@MaTaiKhoan, 'THEM_LICH_BAN', 'LICH_BAN', CONVERT(nvarchar(100), @MaLichBanOut), @LoaiBan);
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.7. Nop bao cao tap the */
+CREATE PROCEDURE dbo.spNopBaoCaoTapThe
+    @MaCongViec  int,
+    @MaDonVi     int,
+    @ThucTeLuc   datetime2(0),
+    @KetQua      varchar(20),
+    @LyDo        nvarchar(1000) = NULL,
+    @NoiDung     nvarchar(2000) = NULL,
+    @MaTaiKhoan  int,
+    @MaBaoCaoOut bigint = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51100, N'Tai khoan khong hop le.', 1;
+
+        IF @ThucTeLuc IS NULL
+            THROW 51104, N'Phai nhap thoi diem thuc te.', 1;
+
+        IF @KetQua IS NULL OR @KetQua NOT IN ('DANG_LAM', 'HOAN_THANH', 'KHONG_HOAN_THANH')
+            THROW 51105, N'Ket qua bao cao khong hop le.', 1;
+
+        IF @KetQua = 'KHONG_HOAN_THANH' AND (@LyDo IS NULL OR LEN(LTRIM(RTRIM(@LyDo))) = 0)
+            THROW 51106, N'Bao cao KHONG_HOAN_THANH phai co ly do.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.PhanCongDonVi WITH (UPDLOCK, HOLDLOCK)
+            WHERE MaCongViec = @MaCongViec AND MaDonVi = @MaDonVi
+        )
+            THROW 51101, N'Don vi chua duoc giao viec.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.CongViec c
+            WHERE c.MaCongViec = @MaCongViec
+              AND (
+                  (c.Loai = 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1
+                      FROM dbo.LichDinhKy l
+                      WHERE l.MaLich = c.MaLich
+                        AND l.HoatDong = 1
+                        AND c.NgayLich >= l.TuNgay
+                        AND (l.DenNgay IS NULL OR c.NgayLich <= l.DenNgay)
+                  ))
+                  OR (c.Loai <> 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1
+                      FROM dbo.HoSoDeXuat h
+                      JOIN dbo.vTrangThaiHoSo v ON v.MaHoSo = h.MaHoSo
+                      WHERE v.HanhDongCuoi = 'DUYET'
+                        AND (h.MaCongViec = c.MaCongViec OR h.MaKeHoach = c.MaKeHoach)
+                  ))
+              )
+        )
+            THROW 51103, N'Cong viec chua duoc phe duyet hoac lich khong hieu luc.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonVi
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTien t
+        JOIN dbo.CapQuyen q ON q.MaDonViPhamVi = t.MaDonVi
+        WHERE q.MaTaiKhoan = @MaTaiKhoan
+          AND q.MaChucNang = 'NOP_BAO_CAO'
+          AND (t.DoSau = 0 OR q.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51102, N'Khong co quyen bao cao trong pham vi don vi.', 1;
+
+        DECLARE @Lan int;
+        SELECT @Lan = ISNULL(MAX(LanBaoCao), 0) + 1
+        FROM dbo.BaoCaoTapThe
+        WHERE MaCongViec = @MaCongViec AND MaDonVi = @MaDonVi;
+
+        INSERT INTO dbo.BaoCaoTapThe (MaCongViec, MaDonVi, LanBaoCao, ThucTeLuc, KetQua, LyDo, NoiDung, MaNguoiNhap)
+        VALUES (@MaCongViec, @MaDonVi, @Lan, @ThucTeLuc, @KetQua, @LyDo, @NoiDung, @MaTaiKhoan);
+
+        SET @MaBaoCaoOut = CONVERT(bigint, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'NOP_BAO_CAO',
+            'PHAN_CONG_DON_VI',
+            CONCAT(@MaCongViec, N':', @MaDonVi),
+            CONCAT(N'Lan ', @Lan, N' - ', @KetQua)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.8. Ghi nhan / cap nhat quan so tham gia thuc te cua bao cao tap the */
+CREATE PROCEDURE dbo.spGhiNhanThamGiaThucTe
+    @MaBaoCao   bigint,
+    @MaQuanNhan int,
+    @TrangThai  varchar(6),
+    @LyDo       nvarchar(500) = NULL,
+    @MaTaiKhoan int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51100, N'Tai khoan khong hop le.', 1;
+
+        IF @TrangThai IS NULL OR @TrangThai NOT IN ('COMAT', 'VANG', 'MIEN')
+            THROW 51107, N'Trang thai tham gia khong hop le.', 1;
+
+        IF @TrangThai <> 'COMAT' AND (@LyDo IS NULL OR LEN(LTRIM(RTRIM(@LyDo))) = 0)
+            THROW 51108, N'Trang thai VANG/MIEN phai ghi ro ly do.', 1;
+
+        DECLARE @MaDonVi int;
+        SELECT @MaDonVi = MaDonVi
+        FROM dbo.BaoCaoTapThe WITH (UPDLOCK, HOLDLOCK)
+        WHERE MaBaoCao = @MaBaoCao;
+
+        IF @MaDonVi IS NULL
+            THROW 51109, N'Bao cao tap the khong ton tai.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.QuanNhan WHERE MaQuanNhan = @MaQuanNhan AND HoatDong = 1)
+            THROW 51139, N'Quan nhan khong ton tai hoac da ngung hoat dong.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonVi
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTien tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoan
+          AND cq.MaChucNang = 'NOP_BAO_CAO'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51102, N'Khong co quyen ghi nhan tham gia trong pham vi don vi.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.ThamGiaThucTe WHERE MaBaoCao = @MaBaoCao AND MaQuanNhan = @MaQuanNhan)
+            UPDATE dbo.ThamGiaThucTe
+            SET TrangThai = @TrangThai, LyDo = @LyDo
+            WHERE MaBaoCao = @MaBaoCao AND MaQuanNhan = @MaQuanNhan;
+        ELSE
+            INSERT INTO dbo.ThamGiaThucTe (MaBaoCao, MaQuanNhan, TrangThai, LyDo)
+            VALUES (@MaBaoCao, @MaQuanNhan, @TrangThai, @LyDo);
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'GHI_THAM_GIA',
+            'THAM_GIA_THUC_TE',
+            CONCAT(@MaBaoCao, N':', @MaQuanNhan),
+            @TrangThai
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.9. Danh gia ket qua bao cao tap the */
+CREATE PROCEDURE dbo.spDanhGiaTapThe
+    @MaBaoCao       bigint,
+    @MaDonViDanhGia int,
+    @HoanThanh      bit,
+    @MaMuc          int = NULL,
+    @LyDo           nvarchar(1000) = NULL,
+    @NhanXet        nvarchar(2000) = NULL,
+    @MaTaiKhoan     int,
+    @MaDanhGiaOut   bigint = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51150, N'Tai khoan danh gia khong hop le.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.DonVi WHERE MaDonVi = @MaDonViDanhGia AND HoatDong = 1)
+            THROW 51151, N'Don vi danh gia khong hop le.', 1;
+
+        DECLARE @MaDonViBaoCao int, @MaDonViQuanLy int, @CheDo varchar(12);
+        SELECT
+            @MaDonViBaoCao = b.MaDonVi,
+            @MaDonViQuanLy = c.MaDonViQuanLy,
+            @CheDo = c.CheDoDanhGia
+        FROM dbo.BaoCaoTapThe b WITH (UPDLOCK, HOLDLOCK)
+        JOIN dbo.CongViec c ON c.MaCongViec = b.MaCongViec
+        WHERE b.MaBaoCao = @MaBaoCao;
+
+        IF @MaDonViBaoCao IS NULL
+            THROW 51152, N'Bao cao tap the khong ton tai.', 1;
+
+        IF @HoanThanh IS NULL
+            THROW 51153, N'Phai chi ro ket qua hoan thanh (0 hoac 1).', 1;
+
+        IF @HoanThanh = 1
+        BEGIN
+            IF @LyDo IS NOT NULL
+                THROW 51154, N'Danh gia hoan thanh khong duoc kem ly do khong hoan thanh.', 1;
+            IF @CheDo = 'CHATLUONG' AND @MaMuc IS NULL
+                THROW 51155, N'Cong viec che do CHATLUONG phai chon muc danh gia.', 1;
+        END
+        ELSE
+        BEGIN
+            IF @MaMuc IS NOT NULL OR @LyDo IS NULL OR LEN(LTRIM(RTRIM(@LyDo))) = 0
+                THROW 51156, N'Danh gia khong hoan thanh khong chon muc va phai co ly do.', 1;
+        END;
+
+        IF @MaMuc IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.MucDanhGia WHERE MaMuc = @MaMuc)
+            THROW 51157, N'Muc danh gia khong ton tai.', 1;
+
+        DECLARE @HopLeDonVi bit = 0;
+        ;WITH ToTienDV AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi IN (@MaDonViBaoCao, @MaDonViQuanLy)
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTienDV t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @HopLeDonVi = 1
+        FROM ToTienDV
+        WHERE MaDonVi = @MaDonViDanhGia;
+
+        IF @HopLeDonVi = 0
+            THROW 51158, N'Don vi danh gia khong co tham quyen tren bao cao nay.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTienDG AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonViDanhGia
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTienDG t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTienDG tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoan
+          AND cq.MaChucNang = 'DANH_GIA'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51159, N'Khong co quyen danh gia trong pham vi don vi.', 1;
+
+        DECLARE @Lan int;
+        SELECT @Lan = ISNULL(MAX(LanDanhGia), 0) + 1
+        FROM dbo.DanhGiaTapThe
+        WHERE MaBaoCao = @MaBaoCao AND MaDonViDanhGia = @MaDonViDanhGia;
+
+        INSERT INTO dbo.DanhGiaTapThe (
+            MaBaoCao, MaDonViDanhGia, LanDanhGia, HoanThanh, MaMuc, LyDo, NhanXet, MaNguoiDanhGia
+        )
+        VALUES (
+            @MaBaoCao, @MaDonViDanhGia, @Lan, @HoanThanh, @MaMuc, @LyDo, @NhanXet, @MaTaiKhoan
+        );
+
+        SET @MaDanhGiaOut = CONVERT(bigint, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'DANH_GIA_TT',
+            'BAO_CAO_TAP_THE',
+            CONVERT(nvarchar(100), @MaBaoCao),
+            CONCAT(N'Lan ', @Lan, N' | HT=', @HoanThanh)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.10. Nop bao cao ca nhan tren ViecNho */
+CREATE PROCEDURE dbo.spNopBaoCaoCaNhan
+    @MaViecNho         int,
+    @MaQuanNhan        int,
+    @ThucTeLuc         datetime2(0),
+    @KetQua            varchar(20),
+    @LyDo              nvarchar(1000) = NULL,
+    @NoiDung           nvarchar(2000) = NULL,
+    @MaTaiKhoan        int,
+    @MaBaoCaoCaNhanOut bigint = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51100, N'Tai khoan khong hop le.', 1;
+
+        IF @ThucTeLuc IS NULL
+            THROW 51104, N'Phai nhap thoi diem thuc te.', 1;
+
+        IF @KetQua IS NULL OR @KetQua NOT IN ('DANG_LAM', 'HOAN_THANH', 'KHONG_HOAN_THANH')
+            THROW 51105, N'Ket qua bao cao khong hop le.', 1;
+
+        IF @KetQua = 'KHONG_HOAN_THANH' AND (@LyDo IS NULL OR LEN(LTRIM(RTRIM(@LyDo))) = 0)
+            THROW 51106, N'Bao cao KHONG_HOAN_THANH phai co ly do.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.PhanCongCaNhan WITH (UPDLOCK, HOLDLOCK)
+            WHERE MaViecNho = @MaViecNho AND MaQuanNhan = @MaQuanNhan
+        )
+            THROW 51101, N'Quan nhan chua duoc phan cong viec nho nay.', 1;
+
+        DECLARE @MaCongViec int, @MaDonViViecNho int;
+        SELECT @MaCongViec = MaCongViec, @MaDonViViecNho = MaDonVi
+        FROM dbo.ViecNho
+        WHERE MaViecNho = @MaViecNho;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.CongViec c
+            WHERE c.MaCongViec = @MaCongViec
+              AND (
+                  (c.Loai = 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1
+                      FROM dbo.LichDinhKy l
+                      WHERE l.MaLich = c.MaLich
+                        AND l.HoatDong = 1
+                        AND c.NgayLich >= l.TuNgay
+                        AND (l.DenNgay IS NULL OR c.NgayLich <= l.DenNgay)
+                  ))
+                  OR (c.Loai <> 'THUONGXUYEN' AND EXISTS (
+                      SELECT 1
+                      FROM dbo.HoSoDeXuat h
+                      JOIN dbo.vTrangThaiHoSo v ON v.MaHoSo = h.MaHoSo
+                      WHERE v.HanhDongCuoi = 'DUYET'
+                        AND (h.MaCongViec = c.MaCongViec OR h.MaKeHoach = c.MaKeHoach)
+                  ))
+              )
+        )
+            THROW 51103, N'Cong viec chua duoc phe duyet hoac lich khong hieu luc.', 1;
+
+        DECLARE @DonViQuanNhan int;
+        SELECT @DonViQuanNhan = MaDonVi
+        FROM dbo.QuaTrinhDonVi
+        WHERE MaQuanNhan = @MaQuanNhan AND DenLuc IS NULL;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau
+            FROM dbo.DonVi
+            WHERE MaDonVi IN (@MaDonViViecNho, ISNULL(@DonViQuanNhan, @MaDonViViecNho))
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTien tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoan
+          AND cq.MaChucNang = 'NOP_BAO_CAO'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51102, N'Khong co quyen nop bao cao ca nhan trong pham vi don vi.', 1;
+
+        DECLARE @Lan int;
+        SELECT @Lan = ISNULL(MAX(LanBaoCao), 0) + 1
+        FROM dbo.BaoCaoCaNhan
+        WHERE MaViecNho = @MaViecNho AND MaQuanNhan = @MaQuanNhan;
+
+        INSERT INTO dbo.BaoCaoCaNhan (MaViecNho, MaQuanNhan, LanBaoCao, KetQua, LyDo, NoiDung, ThucTeLuc, MaNguoiNhap)
+        VALUES (@MaViecNho, @MaQuanNhan, @Lan, @KetQua, @LyDo, @NoiDung, @ThucTeLuc, @MaTaiKhoan);
+
+        SET @MaBaoCaoCaNhanOut = CONVERT(bigint, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'NOP_BAO_CAO_CN',
+            'PHAN_CONG_CA_NHAN',
+            CONCAT(@MaViecNho, N':', @MaQuanNhan),
+            CONCAT(N'Lan ', @Lan, N' - ', @KetQua)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.11. Danh gia ket qua bao cao ca nhan */
+CREATE PROCEDURE dbo.spDanhGiaCaNhan
+    @MaBaoCaoCaNhan     bigint,
+    @MaDonViDanhGia     int,
+    @HoanThanh          bit,
+    @MaMuc              int = NULL,
+    @LyDo               nvarchar(1000) = NULL,
+    @NhanXet            nvarchar(2000) = NULL,
+    @MaTaiKhoan         int,
+    @MaDanhGiaCaNhanOut bigint = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51150, N'Tai khoan danh gia khong hop le.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.DonVi WHERE MaDonVi = @MaDonViDanhGia AND HoatDong = 1)
+            THROW 51151, N'Don vi danh gia khong hop le.', 1;
+
+        DECLARE @MaQuanNhan int, @MaDonViViecNho int, @MaDonViQuanLy int, @CheDo varchar(12);
+        SELECT
+            @MaQuanNhan = b.MaQuanNhan,
+            @MaDonViViecNho = vn.MaDonVi,
+            @MaDonViQuanLy = c.MaDonViQuanLy,
+            @CheDo = c.CheDoDanhGia
+        FROM dbo.BaoCaoCaNhan b WITH (UPDLOCK, HOLDLOCK)
+        JOIN dbo.ViecNho vn ON vn.MaViecNho = b.MaViecNho
+        JOIN dbo.CongViec c ON c.MaCongViec = vn.MaCongViec
+        WHERE b.MaBaoCaoCaNhan = @MaBaoCaoCaNhan;
+
+        IF @MaQuanNhan IS NULL
+            THROW 51152, N'Bao cao ca nhan khong ton tai.', 1;
+
+        IF @HoanThanh IS NULL
+            THROW 51153, N'Phai chi ro ket qua hoan thanh (0 hoac 1).', 1;
+
+        IF @HoanThanh = 1
+        BEGIN
+            IF @LyDo IS NOT NULL
+                THROW 51154, N'Danh gia hoan thanh khong duoc kem ly do khong hoan thanh.', 1;
+            IF @CheDo = 'CHATLUONG' AND @MaMuc IS NULL
+                THROW 51155, N'Cong viec che do CHATLUONG phai chon muc danh gia.', 1;
+        END
+        ELSE
+        BEGIN
+            IF @MaMuc IS NOT NULL OR @LyDo IS NULL OR LEN(LTRIM(RTRIM(@LyDo))) = 0
+                THROW 51156, N'Danh gia khong hoan thanh khong chon muc va phai co ly do.', 1;
+        END;
+
+        IF @MaMuc IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.MucDanhGia WHERE MaMuc = @MaMuc)
+            THROW 51157, N'Muc danh gia khong ton tai.', 1;
+
+        DECLARE @DonViQuanNhan int;
+        SELECT @DonViQuanNhan = MaDonVi
+        FROM dbo.QuaTrinhDonVi
+        WHERE MaQuanNhan = @MaQuanNhan AND DenLuc IS NULL;
+
+        DECLARE @HopLeDonVi bit = 0;
+        ;WITH ToTienDV AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau
+            FROM dbo.DonVi
+            WHERE MaDonVi IN (@MaDonViViecNho, @MaDonViQuanLy, ISNULL(@DonViQuanNhan, @MaDonViViecNho))
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTienDV t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @HopLeDonVi = 1
+        FROM ToTienDV
+        WHERE MaDonVi = @MaDonViDanhGia;
+
+        IF @HopLeDonVi = 0
+            THROW 51158, N'Don vi danh gia khong co tham quyen tren bao cao ca nhan nay.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTienDG AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonViDanhGia
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTienDG t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTienDG tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoan
+          AND cq.MaChucNang = 'DANH_GIA'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51159, N'Khong co quyen danh gia trong pham vi don vi.', 1;
+
+        DECLARE @Lan int;
+        SELECT @Lan = ISNULL(MAX(LanDanhGia), 0) + 1
+        FROM dbo.DanhGiaCaNhan
+        WHERE MaBaoCaoCaNhan = @MaBaoCaoCaNhan AND MaDonViDanhGia = @MaDonViDanhGia;
+
+        INSERT INTO dbo.DanhGiaCaNhan (
+            MaBaoCaoCaNhan, MaDonViDanhGia, LanDanhGia, HoanThanh, MaMuc, LyDo, NhanXet, MaNguoiDanhGia
+        )
+        VALUES (
+            @MaBaoCaoCaNhan, @MaDonViDanhGia, @Lan, @HoanThanh, @MaMuc, @LyDo, @NhanXet, @MaTaiKhoan
+        );
+
+        SET @MaDanhGiaCaNhanOut = CONVERT(bigint, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'DANH_GIA_CN',
+            'BAO_CAO_CA_NHAN',
+            CONVERT(nvarchar(100), @MaBaoCaoCaNhan),
+            CONCAT(N'Lan ', @Lan, N' | HT=', @HoanThanh)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* 4.12. Ghi nhan lich su sao luu / phuc hoi */
+CREATE PROCEDURE dbo.spGhiNhanSaoLuu
+    @MaTaiKhoan int,
+    @Loai       varchar(7),
+    @BatDau     datetime2(0),
+    @KetThuc    datetime2(0) = NULL,
+    @ThanhCong  bit = NULL,
+    @ViTriTep   nvarchar(1000),
+    @MaKiemTra  varchar(128) = NULL,
+    @MaLanOut   bigint = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoan AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51160, N'Tai khoan thuc hien khong hop le.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.CapQuyen
+            WHERE MaTaiKhoan = @MaTaiKhoan AND MaChucNang = 'QUAN_TRI_SAO_LUU'
+        )
+            THROW 51161, N'Tai khoan khong co quyen quan tri sao luu.', 1;
+
+        IF @Loai IS NULL OR @Loai NOT IN ('FULL', 'DIFF', 'LOG', 'RESTORE')
+            THROW 51162, N'Loai sao luu khong hop le.', 1;
+
+        IF @BatDau IS NULL OR (@KetThuc IS NOT NULL AND @BatDau > @KetThuc)
+            THROW 51163, N'Thoi gian sao luu khong hop le.', 1;
+
+        IF @ViTriTep IS NULL OR LEN(LTRIM(RTRIM(@ViTriTep))) = 0
+            THROW 51164, N'Phai chi ro vi tri tep sao luu.', 1;
+
+        INSERT INTO dbo.LichSuSaoLuu (MaTaiKhoan, Loai, BatDau, KetThuc, ThanhCong, ViTriTep, MaKiemTra)
+        VALUES (@MaTaiKhoan, @Loai, @BatDau, @KetThuc, @ThanhCong, @ViTriTep, @MaKiemTra);
+
+        SET @MaLanOut = CONVERT(bigint, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (@MaTaiKhoan, @Loai, 'SAO_LUU', CONVERT(nvarchar(100), @MaLanOut), @ViTriTep);
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+/* ============================================================================
+   PHAN 5. DANH MUC CHUC NANG CO BAN
+   ============================================================================ */
+INSERT INTO dbo.ChucNang (MaChucNang, TenChucNang)
+VALUES
+    ('TRINH_HO_SO',       N'Trinh ho so de xuat phe duyet'),
+    ('XU_LY_HO_SO',       N'Tiep nhan, chuyen tiep, duyet va tu choi ho so'),
+    ('SINH_LICH_DINH_KY', N'Sinh cong viec tu lich dinh ky'),
+    ('PHAN_CONG',         N'Phan cong don vi, ca nhan va cap nhat lich ban'),
+    ('NOP_BAO_CAO',       N'Nop bao cao tap the, tham gia thuc te va ca nhan'),
+    ('DANH_GIA',          N'Danh gia ket qua cong viec tap the va ca nhan'),
+    ('QUAN_TRI_SAO_LUU',  N'Ghi nhan va theo doi lich su sao luu phuc hoi');
+GO
+
+/* ============================================================================
+   PHAN 6. DANH MUC CHUAN, CAY DON VI THUC TE VA 401 HOC VIEN TIEU DOAN 1
+   ============================================================================ */
+SET XACT_ABORT ON;
+GO
+
+BEGIN TRY
+    BEGIN TRAN;
+
+    /* 1. Danh muc CapBac, ChucVu, MucDanhGia chuan */
+    INSERT INTO dbo.CapBac (TenCapBac)
+    SELECT v.TenCapBac
+    FROM (VALUES
+        (N'Chưa cập nhật'),
+        (N'Binh nhì'),
+        (N'Binh nhất'),
+        (N'Hạ sĩ'),
+        (N'Trung sĩ'),
+        (N'Thượng sĩ'),
+        (N'Thiếu úy'),
+        (N'Trung úy'),
+        (N'Đại úy'),
+        (N'Thiếu tá'),
+        (N'Trung tá'),
+        (N'Thượng tá')
+    ) AS v(TenCapBac)
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.CapBac cb WHERE cb.TenCapBac = v.TenCapBac
+    );
+
+    INSERT INTO dbo.ChucVu (TenChucVu)
+    SELECT v.TenChucVu
+    FROM (VALUES
+        (N'Học viên'),
+        (N'Tiểu đội trưởng'),
+        (N'Lớp phó'),
+        (N'Lớp trưởng'),
+        (N'Trung đội trưởng'),
+        (N'Đại đội trưởng'),
+        (N'Phó Đại đội trưởng'),
+        (N'Tiểu đoàn trưởng'),
+        (N'Phó Tiểu đoàn trưởng')
+    ) AS v(TenChucVu)
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.ChucVu cv WHERE cv.TenChucVu = v.TenChucVu
+    );
+
+    INSERT INTO dbo.MucDanhGia (TenMuc)
+    SELECT v.TenMuc
+    FROM (VALUES
+        (N'Xuất sắc'),
+        (N'Giỏi'),
+        (N'Khá'),
+        (N'Đạt yêu cầu')
+    ) AS v(TenMuc)
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.MucDanhGia m WHERE m.TenMuc = v.TenMuc
+    );
+
+    /* 2. Cay don vi 3 tang thuc te: Tieu doan (d1) -> Dai doi (5) -> Lop CN (31) */
+    IF NOT EXISTS (SELECT 1 FROM dbo.DonVi WHERE KyHieu = N'd1')
+        INSERT INTO dbo.DonVi (KyHieu, TenDonVi, CapDonVi, MaDonViCha, HoatDong)
+        VALUES (N'd1', N'Tiểu đoàn 1', 'TIEUDOAN', NULL, 1);
+
+    DECLARE @DV_d1 int = (SELECT MaDonVi FROM dbo.DonVi WHERE KyHieu = N'd1');
+
+    INSERT INTO dbo.DonVi (KyHieu, TenDonVi, CapDonVi, MaDonViCha, HoatDong)
+    SELECT v.KyHieu, v.TenDonVi, 'DAIDOI', @DV_d1, 1
+    FROM (VALUES
+        (N'c157', N'Đại đội 157'),
+        (N'c158', N'Đại đội 158'),
+        (N'c159', N'Đại đội 159'),
+        (N'c160', N'Đại đội 160'),
+        (N'cCLC', N'Đại đội Chất lượng cao')
+    ) AS v(KyHieu, TenDonVi)
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.DonVi d WHERE d.KyHieu = v.KyHieu
+    );
+
+    /* 31 Lop chuyen nganh (LOPCN - tuong duong cap Trung doi tu nam 2 tro len) */
+    INSERT INTO dbo.DonVi (KyHieu, TenDonVi, CapDonVi, MaDonViCha, HoatDong)
+    SELECT v.KyHieu, v.TenDonVi, 'LOPCN', p.MaDonVi, 1
+    FROM (VALUES
+        (N'c157-PTDL', N'Lớp PTDL (c157)', N'c157'),
+        (N'c157-KTPM', N'Lớp KTPM (c157)', N'c157'),
+        (N'c157-HTTT', N'Lớp HTTT (c157)', N'c157'),
+        (N'c157-MMT-TTDL', N'Lớp MMT & TTDL (c157)', N'c157'),
+        (N'c157-DKTH', N'Lớp ĐKTH (c157)', N'c157'),
+        (N'c157-TLPK1', N'Lớp TLPK1 (c157)', N'c157'),
+        (N'c157-TLPK2', N'Lớp TLPK2 (c157)', N'c157'),
+        (N'c157-TLHQ', N'Lớp TLHQ (c157)', N'c157'),
+        (N'c158-BDATTT', N'Lớp BĐATTT (c158)', N'c158'),
+        (N'c158-DTH', N'Lớp ĐTH (c158)', N'c158'),
+        (N'c158-CNTT', N'Lớp CNTT (c158)', N'c158'),
+        (N'c158-TLPK', N'Lớp TLPK (c158)', N'c158'),
+        (N'c158-PTDL', N'Lớp PTDL (c158)', N'c158'),
+        (N'c158-NL', N'Lớp NL (c158)', N'c158'),
+        (N'c158-ANHTTT', N'Lớp ANHTTT (c158)', N'c158'),
+        (N'c159-CNTT1', N'Lớp CNTT1 (c159)', N'c159'),
+        (N'c159-CNTT2', N'Lớp CNTT2 (c159)', N'c159'),
+        (N'c159-CNTT3', N'Lớp CNTT3 (c159)', N'c159'),
+        (N'c159-TLHQ', N'Lớp TLHQ (c159)', N'c159'),
+        (N'cCLC-ANHTTT-K23', N'Lớp ANHTTT - K23 (cCLC)', N'cCLC'),
+        (N'cCLC-TT-K23', N'Lớp TT - K23 (cCLC)', N'cCLC'),
+        (N'c160-CNTT1', N'Lớp CNTT1 (c160)', N'c160'),
+        (N'c160-CNTT2', N'Lớp CNTT2 (c160)', N'c160'),
+        (N'c160-TTNT', N'Lớp TTNT (c160)', N'c160'),
+        (N'c160-BDATTT', N'Lớp BĐATTT (c160)', N'c160'),
+        (N'c160-TBBKNL', N'Lớp TBBKNL (c160)', N'c160'),
+        (N'c160-TKCTTL', N'Lớp TKCTTL (c160)', N'c160'),
+        (N'cCLC-ANHTTT-K24', N'Lớp ANHTTT - K24 (cCLC)', N'cCLC'),
+        (N'cCLC-TT-K24', N'Lớp TT - K24 (cCLC)', N'cCLC'),
+        (N'cCLC-ANHTTT-K25', N'Lớp ANHTTT - K25 (cCLC)', N'cCLC'),
+        (N'cCLC-TT-K25', N'Lớp TT - K25 (cCLC)', N'cCLC')
+    ) AS v(KyHieu, TenDonVi, KyHieuCha)
+    JOIN dbo.DonVi p ON p.KyHieu = v.KyHieuCha
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.DonVi d WHERE d.KyHieu = v.KyHieu
+    );
+
+    /* 3. Bang tam chua 401 hoc vien da loc va chuan hoa tu Excel */
+    CREATE TABLE #HocVienNguon (
+        SoHieu    nvarchar(30)  NOT NULL PRIMARY KEY,
+        HoTen     nvarchar(150) NOT NULL,
+        KyHieuLop nvarchar(30)  NOT NULL,
+        TuLuc     datetime2(0)  NOT NULL
+    );
+
+    /* --- Dai doi c157: 79 hoc vien --- */
+    INSERT INTO #HocVienNguon (SoHieu, HoTen, KyHieuLop, TuLuc) VALUES
+        (N'HV-001', N'NGUYỄN HẢI ĐĂNG', N'c157-PTDL', '2021-10-01 00:00:00'),
+        (N'HV-002', N'TRẦN VŨ ĐỨC', N'c157-PTDL', '2021-10-01 00:00:00'),
+        (N'HV-003', N'QUÀNG THỊ ÁNH NAM', N'c157-PTDL', '2021-10-01 00:00:00'),
+        (N'HV-004', N'TÔ KHÁNH DUNG', N'c157-PTDL', '2021-10-01 00:00:00'),
+        (N'HV-005', N'PHẠM QUỐC VIỆT', N'c157-PTDL', '2021-10-01 00:00:00'),
+        (N'HV-006', N'TRẦN VĂN THANH HÙNG', N'c157-PTDL', '2021-10-01 00:00:00'),
+        (N'HV-007', N'NGUYỄN ĐẶNG KHÔI NGUYÊN', N'c157-PTDL', '2021-10-01 00:00:00'),
+        (N'HV-008', N'HOÀNG NGỌC BÁCH', N'c157-PTDL', '2018-08-01 00:00:00'),
+        (N'HV-009', N'VŨ XUÂN AN', N'c157-KTPM', '2021-10-01 00:00:00'),
+        (N'HV-010', N'TRƯƠNG THỊ LAN ANH', N'c157-KTPM', '2021-10-01 00:00:00'),
+        (N'HV-011', N'NGUYỄN HỒNG THẮM', N'c157-KTPM', '2021-10-01 00:00:00'),
+        (N'HV-012', N'NGUYỄN HOÀI NAM', N'c157-KTPM', '2021-10-01 00:00:00'),
+        (N'HV-013', N'NGUYỄN CÔNG HẢI NAM', N'c157-KTPM', '2021-10-01 00:00:00'),
+        (N'HV-014', N'TRẦN TRUNG HIẾU', N'c157-KTPM', '2021-10-01 00:00:00'),
+        (N'HV-015', N'NGUYỄN NGỌC HẢI', N'c157-KTPM', '2021-10-01 00:00:00'),
+        (N'HV-016', N'VŨ CÔNG THIỆU', N'c157-KTPM', '2021-10-01 00:00:00'),
+        (N'HV-017', N'NGUYỄN TRỌNG ĐẠT', N'c157-HTTT', '2021-10-01 00:00:00'),
+        (N'HV-018', N'LÊ THỊ THUÝ NGA', N'c157-HTTT', '2021-10-01 00:00:00'),
+        (N'HV-019', N'PHẠM ĐỨC ANH', N'c157-HTTT', '2021-10-01 00:00:00'),
+        (N'HV-020', N'KHỔNG QUANG HUY', N'c157-HTTT', '2021-10-01 00:00:00'),
+        (N'HV-021', N'LÊ THỊ HIỀN', N'c157-HTTT', '2021-10-01 00:00:00'),
+        (N'HV-022', N'TRẦN VĂN SANG', N'c157-HTTT', '2021-10-01 00:00:00'),
+        (N'HV-023', N'NGUYỄN ĐỨC TRUNG', N'c157-HTTT', '2021-10-01 00:00:00'),
+        (N'HV-024', N'HOÀNG THU TRÀ', N'c157-HTTT', '2021-10-01 00:00:00'),
+        (N'HV-025', N'THÁI THỊ MINH TÚ', N'c157-MMT-TTDL', '2021-10-01 00:00:00'),
+        (N'HV-026', N'VƯƠNG LINH THAO', N'c157-MMT-TTDL', '2021-10-01 00:00:00'),
+        (N'HV-027', N'PHẠM ANH DŨNG', N'c157-MMT-TTDL', '2021-10-01 00:00:00'),
+        (N'HV-028', N'ĐÀM VŨ ĐỨC ANH', N'c157-MMT-TTDL', '2021-10-01 00:00:00'),
+        (N'HV-029', N'LÊ NGUYỄN NHỰT NAM', N'c157-MMT-TTDL', '2021-10-01 00:00:00'),
+        (N'HV-030', N'LÊ ĐẠI DƯƠNG', N'c157-MMT-TTDL', '2017-09-01 00:00:00'),
+        (N'HV-031', N'LỘC THỊ SA SA', N'c157-MMT-TTDL', '2021-10-01 00:00:00'),
+        (N'HV-032', N'PHẠM ĐỨC THỊNH', N'c157-MMT-TTDL', '2021-10-01 00:00:00'),
+        (N'HV-033', N'NGUYỄN DUY KHÔI', N'c157-MMT-TTDL', '2017-09-01 00:00:00'),
+        (N'HV-034', N'PHAN VĂN HIẾU', N'c157-DKTH', '2021-10-01 00:00:00'),
+        (N'HV-035', N'NGUYỄN QUỐC TUẤN', N'c157-DKTH', '2021-10-01 00:00:00'),
+        (N'HV-036', N'CHU THỊ THU HOÀI', N'c157-DKTH', '2021-10-01 00:00:00'),
+        (N'HV-037', N'NGUYỄN CÔNG BÌNH NGUYÊN', N'c157-DKTH', '2021-10-01 00:00:00'),
+        (N'HV-038', N'ĐÀO VIẾT ĐOÀN', N'c157-DKTH', '2021-10-01 00:00:00'),
+        (N'HV-039', N'NGUYỄN THỊ NHƯ HUỲNH', N'c157-DKTH', '2021-10-01 00:00:00'),
+        (N'HV-040', N'NGUYỄN QUÝ DƯƠNG', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-041', N'PHẠM VĂN TÚ', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-042', N'NGUYỄN ĐĂNG TIẾN', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-043', N'DƯ MINH ĐỨC', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-044', N'TẠ ANH DŨNG', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-045', N'HÀ VĂN NGHIỆP', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-046', N'NGUYỄN THẾ HIẾU', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-047', N'NGUYỄN ĐÌNH ĐỨC', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-048', N'MAI VĂN SƠN', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-049', N'NGUYỄN ĐỨC CHIẾN', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-050', N'HOÀNG ANH TUẤN', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-051', N'NINH VIẾT TÀI', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-052', N'TRẦN QUANG THẮNG', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-053', N'TRẦN VĂN BÌNH', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-054', N'PHAN HUY TÚ', N'c157-TLPK1', '2018-08-01 00:00:00'),
+        (N'HV-055', N'ĐÀO DUY KHANG', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-056', N'NGUYỄN TRẦN THIỆN NHÂN', N'c157-TLPK1', '2021-10-01 00:00:00'),
+        (N'HV-057', N'TRẦN TIẾN DŨNG', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-058', N'CAO XUÂN ĐÔNG', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-059', N'ĐẶNG ĐÌNH ĐỨC', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-060', N'DƯƠNG LÊ CÔNG HẢI', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-061', N'NGUYỄN TRUNG HIẾU', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-062', N'ĐỖ VĂN HÙNG', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-063', N'CAO DUY KHÁNH', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-064', N'QUÁCH HOÀNG MINH', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-065', N'HUỲNH THANH NAM', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-066', N'NGUYỄN VÕ ĐỨC QUANG', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-067', N'PHẠM KIẾN THÀNH', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-068', N'ĐẶNG HỒNG THÁI', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-069', N'NGUYỄN QUỐC THÁI', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-070', N'HOÀNG ĐỨC TOÀN', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-071', N'LÊ ANH TUẤN', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-072', N'TỐNG QUANG TÚ', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-073', N'LIÊU ANH VŨ', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-074', N'PHẠM VĂN VŨ', N'c157-TLPK2', '2021-10-01 00:00:00'),
+        (N'HV-075', N'NGUYỄN ANH TUẤN', N'c157-TLHQ', '2021-10-01 00:00:00'),
+        (N'HV-076', N'NGUYỄN THANH SƠN', N'c157-TLHQ', '2021-10-01 00:00:00'),
+        (N'HV-077', N'NGUYỄN MINH TUẤN', N'c157-TLHQ', '2021-10-01 00:00:00'),
+        (N'HV-078', N'ĐẶNG TRỌNG LÂM', N'c157-TLHQ', '2021-10-01 00:00:00'),
+        (N'HV-079', N'ĐINH TRỌNG ĐẠO', N'c157-TLHQ', '2021-10-01 00:00:00');
+
+    /* --- Dai doi c158: 70 hoc vien --- */
+    INSERT INTO #HocVienNguon (SoHieu, HoTen, KyHieuLop, TuLuc) VALUES
+        (N'HV-080', N'NGUYỄN VĂN MẠNH', N'c158-BDATTT', '2022-10-01 00:00:00'),
+        (N'HV-081', N'PHẠM THỊ TUYẾN', N'c158-BDATTT', '2022-10-01 00:00:00'),
+        (N'HV-082', N'TRẦN TIẾN', N'c158-BDATTT', '2022-10-01 00:00:00'),
+        (N'HV-083', N'NGUYỄN ANH TÍN', N'c158-BDATTT', '2022-10-01 00:00:00'),
+        (N'HV-084', N'BÙI MINH TUYỀN', N'c158-BDATTT', '2022-10-01 00:00:00'),
+        (N'HV-085', N'BÙI PHI HÙNG', N'c158-BDATTT', '2022-10-01 00:00:00'),
+        (N'HV-086', N'NGUYỄN TIẾN LONG', N'c158-BDATTT', '2022-10-01 00:00:00'),
+        (N'HV-087', N'PHAN THANH TÙNG', N'c158-BDATTT', '2022-10-01 00:00:00'),
+        (N'HV-088', N'PHÙNG QUỐC BÌNH', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-089', N'TRẦN DANH ĐỨC', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-090', N'ĐOÀN QUỐC KHÁNH', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-091', N'TRƯƠNG KHÁNH LINH', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-092', N'LÊ NHƯ THẾ', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-093', N'NGUYỄN VĂN CHÍ THIỆN', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-094', N'TRẦN MINH THUẬN', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-095', N'VƯƠNG QUỐC QUÂN', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-096', N'HÀ MINH QUANG', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-097', N'LÊ TRẦN ĐĂNG PHONG', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-098', N'NGUYỄN VIẾT HẢI PHONG', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-099', N'TRẦN NGỌC PHÚC', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-100', N'PHAN VĂN TRUNG', N'c158-DTH', '2022-10-01 00:00:00'),
+        (N'HV-101', N'LÂM PHÚC TRƯỜNG AN', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-102', N'TRẦN THỊ NGỌC BÍCH', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-103', N'TRẦN NAM HẢI', N'c158-CNTT', '2022-08-01 00:00:00'),
+        (N'HV-104', N'TRẦN MINH HIẾU', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-105', N'NGUYỄN TRỊNH BẢO LONG', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-106', N'CHÂU THỊ HOÀNG MỸ', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-107', N'NGUYỄN QUANG PHÚC', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-108', N'PHẠM TRẦN NHẬT QUANG', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-109', N'ĐỖ SAN SAN', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-110', N'VÕ TÁ THỌ', N'c158-CNTT', '2018-09-01 00:00:00'),
+        (N'HV-111', N'NGUYỄN THÀNH AN TÔN', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-112', N'NGUYỀN THỊ VINH', N'c158-CNTT', '2022-10-01 00:00:00'),
+        (N'HV-113', N'PHẠM XUÂN HOÀN', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-114', N'NGUYỄN ĐÌNH LỘC', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-115', N'NGUYỄN ĐỨC TRUNG', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-116', N'NGUYỄN QUANG HUY', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-117', N'HOÀNG ANH VŨ', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-118', N'NGUYỄN TRUNG HIẾU', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-119', N'NGUYỄN ĐỨC NHẬT', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-120', N'NGUYỄN PHƯỚC QUÝ AN', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-121', N'BÙI ĐỖ MINH ĐÌNH', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-122', N'TRẦN CHÍ BẢO', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-123', N'PHẠM HOÀNG QUÂN', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-124', N'NGUYỄN VĂN TÚ', N'c158-TLPK', '2022-10-01 00:00:00'),
+        (N'HV-125', N'PHAN VĂN HIẾU', N'c158-TLPK', '2019-10-01 00:00:00'),
+        (N'HV-126', N'BÙI HẢI AN', N'c158-PTDL', '2022-10-01 00:00:00'),
+        (N'HV-127', N'NGUYỄN VĂN ANH', N'c158-PTDL', '2022-10-01 00:00:00'),
+        (N'HV-128', N'HOÀNG TRỌNG KHÁNH', N'c158-PTDL', '2022-10-01 00:00:00'),
+        (N'HV-129', N'HOÀNG VĂN NGUYÊN', N'c158-PTDL', '2022-10-01 00:00:00'),
+        (N'HV-130', N'LÊ THỊ MAI', N'c158-PTDL', '2022-10-01 00:00:00'),
+        (N'HV-131', N'MAI VŨ NGUYỆT ANH', N'c158-PTDL', '2022-10-01 00:00:00'),
+        (N'HV-132', N'NGUYỄN HỮU THẮNG', N'c158-PTDL', '2022-10-01 00:00:00'),
+        (N'HV-133', N'ĐẦU VŨ THỊNH', N'c158-PTDL', '2022-10-01 00:00:00'),
+        (N'HV-134', N'PHẠM QUANG PHÁT', N'c158-NL', '2022-10-01 00:00:00'),
+        (N'HV-135', N'TRƯƠNG THẾ ANH', N'c158-NL', '2022-10-01 00:00:00'),
+        (N'HV-136', N'HOÀNG NGỌC LONG', N'c158-NL', '2022-10-01 00:00:00'),
+        (N'HV-137', N'HUỲNH BỮU KHANG', N'c158-NL', '2022-10-01 00:00:00'),
+        (N'HV-138', N'LÊ TRỌNG THƯỞNG', N'c158-NL', '2022-10-01 00:00:00'),
+        (N'HV-139', N'LƯU KIM TOÀN', N'c158-NL', '2022-10-01 00:00:00'),
+        (N'HV-140', N'NGUYỄN TẤN SANG', N'c158-NL', '2022-10-01 00:00:00'),
+        (N'HV-141', N'NGUYỄN BÁ TƯỚC', N'c158-NL', '2022-10-01 00:00:00'),
+        (N'HV-142', N'LÊ ĐỨC Ý', N'c158-ANHTTT', '2022-10-01 00:00:00'),
+        (N'HV-143', N'NGUYỄN ĐỨC HÒA', N'c158-ANHTTT', '2022-10-01 00:00:00'),
+        (N'HV-144', N'LÊ HUỲNH ĐỨC', N'c158-ANHTTT', '2022-10-01 00:00:00'),
+        (N'HV-145', N'HOÀNG THỊ KHÁNH LINH', N'c158-ANHTTT', '2022-10-01 00:00:00'),
+        (N'HV-146', N'LƯỜNG THỊ NGÀN', N'c158-ANHTTT', '2022-10-01 00:00:00'),
+        (N'HV-147', N'LÊ QUANG TRƯỜNG ANH', N'c158-ANHTTT', '2022-10-01 00:00:00'),
+        (N'HV-148', N'PHAN XUÂN TRÁNG', N'c158-ANHTTT', '2022-10-01 00:00:00'),
+        (N'HV-149', N'NGUYỄN LÊ HỒNG NHUNG', N'c158-ANHTTT', '2022-10-01 00:00:00');
+
+    /* --- Dai doi c159: 73 hoc vien --- */
+    INSERT INTO #HocVienNguon (SoHieu, HoTen, KyHieuLop, TuLuc) VALUES
+        (N'HV-150', N'HỒ SỸ VINH', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-151', N'HỨA THU TRÀ', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-152', N'NGUYỄN NGỌC KHUÊ', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-153', N'PHẠM THỊ BÌNH', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-154', N'HUỲNH THẢO QUYÊN', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-155', N'PHẠM THỊ THÙY', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-156', N'TRÁNG THỊ NHUNG', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-157', N'PHẠM MINH HIẾU', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-158', N'HOÀNG THỊ BÍCH TRÂM', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-159', N'LƯƠNG HỒNG QUYÊN', N'c159-CNTT1', '2022-10-01 00:00:00'),
+        (N'HV-160', N'ĐẶNG THỊ HỒNG XUÂN', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-161', N'LÊ THỊ HỒNG NGỌC', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-162', N'VŨ LÊ NGỌC MAI', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-163', N'NGUYỄN TRỌNG LINH', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-164', N'NGUYỄN HUY HOÀNG', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-165', N'LÙ NGUYỄN BIÊN HÒA', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-166', N'BÙI QUÝ TRƯỜNG', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-167', N'TRỊNH MINH TRÍ', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-168', N'LÊ TRÍ DŨNG', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-169', N'ĐÀO TRỌNG THUYÊN', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-170', N'ĐÀO VIỆT TOÀN', N'c159-CNTT1', '2021-10-01 00:00:00'),
+        (N'HV-171', N'DƯƠNG CÔNG LƯƠNG', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-172', N'NGUYỄN TÔ KHANG VINH', N'c159-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-173', N'Phạm Tiến Dũng', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-174', N'NGUYỄN ĐÌNH TƯ', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-175', N'PHẠM PU TINL', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-176', N'NGUYỄN CẢNH HIỆP', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-177', N'CAO VIỆT NHẬT', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-178', N'TRẦN THANH TÙNG', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-179', N'LÊ THẾ BÌNH', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-180', N'PHAN KHÔI NGUYÊN', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-181', N'BÙI ĐỨC BẰNG', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-182', N'QUẢN ANH MINH', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-183', N'NGUYỄN CÔNG NAM', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-184', N'VŨ NAM KHÁNH', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-185', N'VŨ NGUYỄN TUẤN KIỆT', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-186', N'NGUYỄN PHƯƠNG TÂY', N'c159-CNTT2', '2022-02-01 00:00:00'),
+        (N'HV-187', N'HOÀNG PHẠM MINH NHẬT', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-188', N'NGUYỄN HOÀNG THÁI EM', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-189', N'LÝ AN NINH', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-190', N'Trần Văn Tính', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-191', N'Đào Hữu Giang', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-192', N'Huỳnh Tiến Hùng', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-193', N'Bùi Gia Hiếu', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-194', N'Nguyễn Phi Hùng', N'c159-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-195', N'TỐNG VĂN ĐÔNG', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-196', N'ĐỖ MẠNH THÀNH CÔNG', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-197', N'LÊ QUANG NAM', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-198', N'TRẦN TUẤN DŨNG', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-199', N'ĐINH THÀNH NGUYÊN', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-200', N'TRƯƠNG VĂN AN', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-201', N'NGUYỄN NGỌC QUỐC ANH', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-202', N'TÔ THÀNH TÂN', N'c159-CNTT3', '2019-08-01 00:00:00'),
+        (N'HV-203', N'ĐẶNG NGỌC KHÁNH', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-204', N'BÙI QUANG MINH', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-205', N'LẠI ĐỨC TÙNG', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-206', N'NGÔ QUANG HIẾU', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-207', N'TRẦN VĂN TUẤN VŨ', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-208', N'NGUYỄN ĐỨC MẠNH', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-209', N'PHẠM THÀNH ĐẠT', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-210', N'ĐỖ PHÚ LUẬN', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-211', N'BÙI DUY HIẾU', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-212', N'NGUYỄN HUY HOÀNG', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-213', N'NGUYỄN HOÀNG PHÚC', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-214', N'NGUYỄN QUỐC TIẾN', N'c159-CNTT3', '2019-08-01 00:00:00'),
+        (N'HV-215', N'TRẦN HOÀNG NGỌC ĐẠT', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-216', N'NGUYỄN LÊ KHANG', N'c159-CNTT3', '2023-09-01 00:00:00'),
+        (N'HV-217', N'HUỲNH ĐỨC', N'c159-TLHQ', '2023-10-01 00:00:00'),
+        (N'HV-218', N'VŨ TRUNG HIẾU', N'c159-TLHQ', '2023-09-01 00:00:00'),
+        (N'HV-219', N'LÊ TRỌNG HÒA', N'c159-TLHQ', '2022-10-01 00:00:00'),
+        (N'HV-220', N'PHAN NGỌC THÀNH NHÂN', N'c159-TLHQ', '2023-09-01 00:00:00'),
+        (N'HV-221', N'ĐỖ DUY KHANG', N'c159-TLHQ', '2023-09-01 00:00:00'),
+        (N'HV-222', N'NGUYỄN TIẾN TÀI', N'c159-TLHQ', '2023-09-01 00:00:00');
+
+    /* --- Dai doi c160: 89 hoc vien --- */
+    INSERT INTO #HocVienNguon (SoHieu, HoTen, KyHieuLop, TuLuc) VALUES
+        (N'HV-253', N'TRẦN TRỌNG HẢI ĐĂNG', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-254', N'BÙI TRUNG KIÊN', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-255', N'LÊ XUÂN BÁCH', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-256', N'TRẦN DUY PHÚC', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-257', N'LƯƠNG MINH TUẤN', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-258', N'SƠN HUỲNH NHƯ', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-259', N'VŨ NGỌC TRƯỜNG SƠN', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-260', N'TẠ TUẤN LINH', N'c160-CNTT1', '2023-09-01 00:00:00'),
+        (N'HV-261', N'ĐẶNG NGỌC CHINH', N'c160-CNTT1', '2020-10-01 00:00:00'),
+        (N'HV-262', N'NGUYỄN ĐÌNH TÙNG LÂM', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-263', N'NGÔ THANH XUÂN GIAO', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-264', N'TRẦN THỊ NHƯ QUỲNH', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-265', N'NGUYỄN MINH HIẾU', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-266', N'PHẠM THỊ YẾN NHI', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-267', N'NGUYỄN VÕ TRUNG HIẾU', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-268', N'HỒ PHAN VÂN LONG', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-269', N'VŨ QUANG TIẾN', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-270', N'ĐOÀN MINH TUẤN', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-271', N'NGUYỄN ANH KHOA', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-272', N'ĐINH THỊ YẾN', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-273', N'LÊ QUANG HUY', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-274', N'ĐÀM CÔNG TÂM', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-275', N'HOÀNG NAM KHÁNH', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-276', N'LÊ QUANG HUY', N'c160-CNTT1', '2024-09-01 00:00:00'),
+        (N'HV-277', N'TRƯƠNG VI THIỆN', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-278', N'PHẠM TIẾN ĐẠT', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-279', N'NGUYỄN TRỌNG BẢO', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-280', N'NGUYỄN HỮU TRƯỜNG SƠN', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-281', N'LÊ KHẢ DUY', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-282', N'HUỲNH GIA HÂN', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-283', N'PHAN ĐĂNG XUÂN', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-284', N'HOÀNG HẢI ĐĂNG', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-285', N'BHNƯỚCH THỊ Y THAO', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-286', N'PHẠM ĐỨC ANH', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-287', N'PHẠM HUYỀN TRANG', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-288', N'BÙI TRI ĐÍCH', N'c160-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-289', N'PHẠM VĂN TRÀ', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-290', N'NGUYỄN BẢO LONG', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-291', N'TRƯƠNG HOÀNG MINH', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-292', N'LÊ MINH HÙNG', N'c160-CNTT2', '2023-09-01 00:00:00'),
+        (N'HV-293', N'VŨ NGỌC QUYẾT', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-294', N'NGUYỄN VIỆT HOÀNG', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-295', N'ĐOÀN TUẤN MINH', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-296', N'PHÙNG VINH HIỂN', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-297', N'VÀNG THỊ VI', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-298', N'NGUYỄN NGỌC NAM KHÁNH', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-299', N'ĐỖ QUÝ BẮC', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-300', N'VŨ THỊ THANH XUÂN', N'c160-CNTT2', '2024-09-01 00:00:00'),
+        (N'HV-301', N'NGUYỄN NGỌC LINH', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-302', N'NGUYỄN THỊ TÙNG CHI', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-303', N'BÙI NAM ĐÔNG', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-304', N'NGUYỄN VĂN QUANG HUY', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-305', N'NGUYỄN LÊ MINH VŨ', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-306', N'NGUYỄN BẢO DUY', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-307', N'TRẦN NAM KHÁNH', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-308', N'VŨ NGỌC BẢO', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-309', N'HẢNG THỊ MÁI', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-310', N'LÊ ANH MINH', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-311', N'NGUYỄN ĐỨC THỊNH', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-312', N'LÊ HOÀNG TIẾN ĐẠT', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-313', N'VŨ VĂN DƯƠNG', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-314', N'LÊ VĂN HIẾU', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-315', N'NGUYỄN QUANG HƯNG', N'c160-TTNT', '2024-09-01 00:00:00'),
+        (N'HV-316', N'TÔN LONG KHÁNH', N'c160-BDATTT', '2024-09-01 00:00:00'),
+        (N'HV-317', N'LÝ QUANG TRÍ', N'c160-BDATTT', '2024-09-01 00:00:00'),
+        (N'HV-318', N'BÙI THỊ KIM NGÂN', N'c160-BDATTT', '2024-09-01 00:00:00'),
+        (N'HV-319', N'NGUYỄN VŨ THÁI DƯƠNG', N'c160-BDATTT', '2024-09-01 00:00:00'),
+        (N'HV-320', N'NGUYỄN THỊ HƯƠNG', N'c160-BDATTT', '2024-09-01 00:00:00'),
+        (N'HV-321', N'HỒ QUANG VINH', N'c160-BDATTT', '2024-09-01 00:00:00'),
+        (N'HV-322', N'TRẦN PHÚ QUÝ', N'c160-BDATTT', '2023-09-01 00:00:00'),
+        (N'HV-323', N'DƯƠNG THỊ THU THỦY', N'c160-BDATTT', '2024-09-01 00:00:00'),
+        (N'HV-324', N'VŨ VĂN LONG', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-325', N'NGUYỄN QUANG MẠNH', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-326', N'NGUYỄN HẢI HÙNG', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-327', N'PHAN QUANG THẮNG', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-328', N'HỒ KHẮC PHAN', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-329', N'NGUYỄN SƠN THÀNH', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-330', N'NGUYỄN LÂM DANH', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-331', N'VÕ THẾ VĂN', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-332', N'TÒNG THANH ĐỊNH', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-333', N'LÊ TRỌNG ĐỨC', N'c160-TBBKNL', '2024-09-01 00:00:00'),
+        (N'HV-334', N'VŨ MẠNH HOÀNG', N'c160-TKCTTL', '2024-09-01 00:00:00'),
+        (N'HV-335', N'NGUYỄN THẾ KIỆT', N'c160-TKCTTL', '2024-09-01 00:00:00'),
+        (N'HV-336', N'BÙI XUÂN ĐẠT', N'c160-TKCTTL', '2024-09-01 00:00:00'),
+        (N'HV-337', N'TRỊNH QUANG MINH', N'c160-TKCTTL', '2024-09-01 00:00:00'),
+        (N'HV-338', N'THÁI HOÀNG ANH', N'c160-TKCTTL', '2024-09-01 00:00:00'),
+        (N'HV-339', N'NGUYỄN QUANG VINH', N'c160-TKCTTL', '2024-09-01 00:00:00'),
+        (N'HV-340', N'HOÀNG ĐẠI LONG', N'c160-TKCTTL', '2024-09-01 00:00:00'),
+        (N'HV-341', N'BÙI NHẬT MINH', N'c160-TKCTTL', '2024-09-01 00:00:00');
+
+    /* --- Dai doi cCLC: 90 hoc vien --- */
+    INSERT INTO #HocVienNguon (SoHieu, HoTen, KyHieuLop, TuLuc) VALUES
+        (N'HV-223', N'HOÀNG MINH BẢO', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-224', N'NGUYỄN NGỌC BÍCH', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-225', N'TRẦN KIM CHÂU', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-226', N'NGUYỄN TRUNG ĐỊNH', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-227', N'NGUYỄN TUẤN GIANG', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-228', N'PHAN ĐÌNH HẢI', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-229', N'PHAN VĂN LƯU', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-230', N'LÊ DUY MẠNH', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-231', N'NGUYỄN HOÀNG MINH', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-232', N'CHU CÔNG NGHĨA', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-233', N'NGUYỄN HỒNG NHUNG', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-234', N'LÊ MINH TÀI', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-235', N'DƯƠNG THẦN THI', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-236', N'TẠ ĐỨC THỌ', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-237', N'BÙI QUANG VŨ', N'cCLC-ANHTTT-K23', '2023-09-01 00:00:00'),
+        (N'HV-238', N'ĐẶNG THỊ HỒNG CHINH', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-239', N'HÀ HỒNG ĐĂNG', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-240', N'DIỆP VĂN DU', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-241', N'ĐÀO MINH ĐỨC', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-242', N'ĐINH VĂN HÙNG', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-243', N'VI VĂN HUYỆN', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-244', N'ĐẶNG QUANG MINH', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-245', N'NGUYỄN THỊ THANH NGÂN', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-246', N'TRẦN KHÁNH NGUYÊN', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-247', N'HOÀNG GIA NHẬT', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-248', N'LÒ VĂN THÁI', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-249', N'LÊ QUANG THẮNG', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-250', N'BÙI XUÂN THANH', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-251', N'NGÔ THỊ THU THẢO', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-252', N'NGUYỄN VĂN THỌ', N'cCLC-TT-K23', '2023-09-01 00:00:00'),
+        (N'HV-342', N'HOÀNG QUỐC BẢO', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-343', N'VŨ ĐỨC CƯỜNG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-344', N'VŨ DUY CƯỜNG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-345', N'ĐỒNG MINH CHUNG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-346', N'TẠ ĐỨC ANH HÙNG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-347', N'NGUYỄN HUY HÙNG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-348', N'TRẦN TUẤN KHANG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-349', N'HÀ HUY NGHĨA', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-350', N'NGHIÊM THỊ NHÀN', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-351', N'TRỊNH MINH TIẾN', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-352', N'LÊ ĐÌNH TÙNG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-353', N'NGUYỄN THANH TÙNG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-354', N'NGUYỄN HUY TƯỜNG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-355', N'NGUYỄN DƯƠNG KHÁNH TRUNG', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-356', N'ĐỖ VĂN QUỐC VIỆT', N'cCLC-ANHTTT-K24', '2024-09-01 00:00:00'),
+        (N'HV-357', N'PHẠM HOÀNG ANH', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-358', N'NGUYỄN THANH BÌNH', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-359', N'PHÚC VĂN ĐỨC', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-360', N'MAI MINH HOÀNG', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-361', N'BÙI QUÝ HƯNG', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-362', N'HOÀNG LÊ NAM KHÁNH', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-363', N'NGUYỄN GIA KHÁNH', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-364', N'NGUYỄN THÀNH LONG', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-365', N'TẠ ĐỨC MINH', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-366', N'TRẦN TRỌNG HẢI NINH', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-367', N'NGUYỄN PHÚC NGUYÊN', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-368', N'ĐỖ VĂN THUẬN', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-369', N'NGUYỄN HỮU TRƯỜNG', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-370', N'LÊ HOÀNG VIỆT', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-371', N'LÊ QUỐC VỸ', N'cCLC-TT-K24', '2024-09-01 00:00:00'),
+        (N'HV-372', N'HOÀNG BẢO MINH', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-373', N'BẠCH NGUYỄN THÁI HOÀNG', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-374', N'NGUYỄN THÁI THỌ', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-375', N'NGUYỄN MINH TÂM', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-376', N'ĐỖ HẢI PHÚ', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-377', N'DƯƠNG HOÀNG PHONG', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-378', N'PHAN MINH ĐỨC', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-379', N'NGUYỄN THỊ KIM NGÂN', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-380', N'TRẦN QUANG ANH', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-381', N'PHẠM ÁNH NGỌC', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-382', N'PHẠM TUẤN ANH', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-383', N'LÊ GIA HUY', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-384', N'LÊ THÀNH MUA', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-385', N'DƯƠNG XUÂN ÂN ĐỨC', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-386', N'LUYỆN NGỌC MINH', N'cCLC-ANHTTT-K25', '2025-09-01 00:00:00'),
+        (N'HV-387', N'LÊ ĐỨC TOÀN', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-388', N'LÊ HỒNG MINH', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-389', N'DƯƠNG KIẾN QUỐC', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-390', N'TRẦN DUY HƯNG', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-391', N'NGUYỄN HƯƠNG THẢO', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-392', N'PHẠM XUÂN BẮC', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-393', N'VŨ TIẾN DUY', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-394', N'LÊ ĐỨC TUẤN', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-395', N'NGUYỄN XUÂN QUYỀN', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-396', N'ĐINH DUY THÁI', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-397', N'TỐNG XUÂN HIỆP', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-398', N'NGUYỄN XUÂN TỚI', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-399', N'NGUYỄN TIẾN VIỆT', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-400', N'LÊ THỊ THÙY TRANG', N'cCLC-TT-K25', '2025-09-01 00:00:00'),
+        (N'HV-401', N'ĐINH HUY HẢI', N'cCLC-TT-K25', '2025-09-01 00:00:00');
+
+    /* 4. Nap QuanNhan va QuaTrinhDonVi (gan truc tiep vao Lop CN) */
+    DECLARE @CB_MacDinh int = (SELECT MaCapBac FROM dbo.CapBac WHERE TenCapBac = N'Chưa cập nhật');
+    DECLARE @CV_HocVien int = (SELECT MaChucVu FROM dbo.ChucVu WHERE TenChucVu = N'Học viên');
+
+    INSERT INTO dbo.QuanNhan (SoHieu, HoTen, MaCapBac, MaChucVu, HoatDong)
+    SELECT h.SoHieu, h.HoTen, @CB_MacDinh, @CV_HocVien, 1
+    FROM #HocVienNguon h
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.QuanNhan q WHERE q.SoHieu = h.SoHieu
+    );
+
+    INSERT INTO dbo.QuaTrinhDonVi (MaQuanNhan, TuLuc, MaDonVi, DenLuc)
+    SELECT q.MaQuanNhan, h.TuLuc, d.MaDonVi, NULL
+    FROM #HocVienNguon h
+    JOIN dbo.QuanNhan q ON q.SoHieu = h.SoHieu
+    JOIN dbo.DonVi d    ON d.KyHieu = h.KyHieuLop
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM dbo.QuaTrinhDonVi qt
+        WHERE qt.MaQuanNhan = q.MaQuanNhan
+          AND (qt.TuLuc = h.TuLuc OR qt.DenLuc IS NULL)
+    );
+
+    DROP TABLE #HocVienNguon;
+
+    COMMIT;
+END TRY
+BEGIN CATCH
+    IF OBJECT_ID('tempdb..#HocVienNguon') IS NOT NULL
+        DROP TABLE #HocVienNguon;
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+GO
+
+/* Kiem tra quan so theo tung Lop chuyen nganh va tong hop theo Dai doi */
+SELECT
+    c.KyHieu AS DaiDoi,
+    l.KyHieu AS LopCN,
+    l.TenDonVi,
+    l.CapDonVi,
+    COUNT(qt.MaQuanNhan) AS QuanSoLop
+FROM dbo.DonVi l
+JOIN dbo.DonVi c ON c.MaDonVi = l.MaDonViCha
+LEFT JOIN dbo.QuaTrinhDonVi qt
+       ON qt.MaDonVi = l.MaDonVi
+      AND qt.DenLuc IS NULL
+WHERE l.CapDonVi = 'LOPCN'
+GROUP BY c.MaDonVi, c.KyHieu, l.MaDonVi, l.KyHieu, l.TenDonVi, l.CapDonVi
+ORDER BY c.MaDonVi, l.MaDonVi;
+
+SELECT
+    c.KyHieu AS DaiDoi,
+    c.TenDonVi,
+    COUNT(qt.MaQuanNhan) AS TongQuanSoDaiDoi
+FROM dbo.DonVi c
+LEFT JOIN dbo.DonVi l ON l.MaDonViCha = c.MaDonVi
+LEFT JOIN dbo.QuaTrinhDonVi qt
+       ON qt.MaDonVi = l.MaDonVi
+      AND qt.DenLuc IS NULL
+WHERE c.CapDonVi = 'DAIDOI'
+GROUP BY c.MaDonVi, c.KyHieu, c.TenDonVi
+ORDER BY c.MaDonVi;
+GO
+
+/* Tong hop so luong doi tuong va quan so sau khi khoi tao */
+SELECT
+    (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo')) AS SoBang,
+    (SELECT COUNT(*) FROM sys.triggers WHERE parent_class = 1) AS SoTrigger,
+    (SELECT COUNT(*) FROM sys.views WHERE schema_id = SCHEMA_ID('dbo')) AS SoView,
+    (SELECT COUNT(*) FROM sys.procedures WHERE schema_id = SCHEMA_ID('dbo')) AS SoThuTuc,
+    (SELECT COUNT(*) FROM dbo.DonVi) AS TongDonVi,
+    (SELECT COUNT(*) FROM dbo.QuanNhan) AS TongQuanNhan;
+GO

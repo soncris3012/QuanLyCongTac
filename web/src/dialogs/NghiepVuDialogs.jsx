@@ -30,15 +30,15 @@ export function PhanCongDonViModal({ state, initialCongViecId = 0, editPC = null
   const [noiDung, setNoiDung] = useState(editPC?.noiDungPhanViec || "");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit(
+  const handleSave = async () => {
+    const res = await onSubmit(
       Number(maCongViec),
       Number(maDonVi),
       vaiTro,
       noiDung,
       Number(maNguoiPhuTrach) || null
     );
-    if (!res.ok) setErr(res.message);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -101,8 +101,8 @@ export function ViecNhoModal({ state, initialCongViecId = 0, initialDonViId = 0,
   const [maCV, maDV] = pcKey ? pcKey.split(":").map(Number) : [0, 0];
   const parentCandidates = state.viecNhos.filter((v) => v.maCongViec === maCV && v.maDonVi === maDV);
 
-  const handleSave = () => {
-    const res = onSubmit({
+  const handleSave = async () => {
+    const res = await onSubmit({
       maCongViec: maCV,
       maDonVi: maDV,
       maViecNhoCha: Number(maViecNhoCha) || null,
@@ -111,7 +111,7 @@ export function ViecNhoModal({ state, initialCongViecId = 0, initialDonViId = 0,
       ketThuc,
       noiDung,
     });
-    if (!res.ok) setErr(res.message);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -174,15 +174,16 @@ export function PhanCongCaNhanModal({ state, maViecNho, onSubmit, onAskConfirm, 
   const activeQnId = Number(maQuanNhan) || filteredQns[0]?.maQuanNhan || 0;
   const xd = vn && activeQnId ? kiemTraXungDot(state, activeQnId, vn.batDau, vn.ketThuc, vn.maViecNho) : { mucDo: "KHONG_GHI_NHAN", chiTiet: "" };
 
-  const handleSave = () => {
-    const res = onSubmit(maViecNho, activeQnId, false);
-    if (res.ok) return;
-    if (res.requiresSoftConflictConfirm) {
-      onAskConfirm("Xác nhận xung đột mềm", res.message, () => {
-        onSubmit(maViecNho, activeQnId, true);
+  const handleSave = async () => {
+    const res = await onSubmit(maViecNho, activeQnId, false);
+    if (res?.ok) return;
+    if (res?.requiresSoftConflictConfirm) {
+      onAskConfirm("Xác nhận xung đột mềm", res.message, async () => {
+        const retryRes = await onSubmit(maViecNho, activeQnId, true);
+        if (!retryRes?.ok) setErr(retryRes?.message || "Thao tác thất bại.");
       });
     } else {
-      setErr(res.message);
+      setErr(res?.message || "Thao tác thất bại.");
     }
   };
 
@@ -244,9 +245,9 @@ export function LichBanModal({ state, onSubmit, onClose }) {
   const [err, setErr] = useState("");
 
   const activeQnId = Number(maQuanNhan) || filteredQns[0]?.maQuanNhan || 1;
-  const handleSave = () => {
-    const res = onSubmit({ maQuanNhan: activeQnId, loaiBan, batDau, ketThuc, lyDo });
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit({ maQuanNhan: activeQnId, loaiBan, batDau, ketThuc, lyDo });
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -296,10 +297,10 @@ export function XuLyHoSoModal({ state, maHoSo, initialAction = "TIEPNHAN", onSub
   const [yKien, setYKien] = useState("");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const maDonViNhan = hanhDong === "CHUYEN" ? (parentDv?.maDonVi || null) : null;
-    const res = onSubmit(maHoSo, waitDvId, hanhDong, maDonViNhan, yKien);
-    if (!res.ok) setErr(res.message);
+    const res = await onSubmit(maHoSo, waitDvId, hanhDong, maDonViNhan, yKien);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -347,9 +348,9 @@ export function BaoCaoTapTheModal({ state, maCongViec, maDonVi, onSubmit, onClos
   const [noiDung, setNoiDung] = useState("");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit(maCongViec, maDonVi, thucTeLuc, ketQua, lyDo, noiDung);
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit(maCongViec, maDonVi, thucTeLuc, ketQua, lyDo, noiDung);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -397,9 +398,9 @@ export function ThamGiaThucTeModal({ state, maBaoCao, onSubmit, onClose }) {
   const [err, setErr] = useState("");
 
   const activeQnId = Number(maQuanNhan) || filteredQns[0]?.maQuanNhan || 1;
-  const handleSave = () => {
-    const res = onSubmit(maBaoCao, activeQnId, trangThai, lyDo);
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit(maBaoCao, activeQnId, trangThai, lyDo);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -441,9 +442,9 @@ export function NhanXetCaNhanModal({ state, maBaoCao, onSubmit, onClose }) {
   const [noiDung, setNoiDung] = useState("");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit(maBaoCao, Number(maQuanNhan), loai, noiDung);
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit(maBaoCao, Number(maQuanNhan), loai, noiDung);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -487,9 +488,9 @@ export function BaoCaoCaNhanModal({ state, maViecNho, maQuanNhan, onSubmit, onCl
   const [noiDung, setNoiDung] = useState("");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit(maViecNho, maQuanNhan, thucTeLuc, ketQua, lyDo, noiDung);
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit(maViecNho, maQuanNhan, thucTeLuc, ketQua, lyDo, noiDung);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -548,8 +549,8 @@ export function DanhGiaModal({ state, isCollective, maBaoCaoId, onSubmit, onClos
   const [nhanXet, setNhanXet] = useState("");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit(
+  const handleSave = async () => {
+    const res = await onSubmit(
       maBaoCaoId,
       Number(maDonViDanhGia),
       hoanThanh,
@@ -557,7 +558,7 @@ export function DanhGiaModal({ state, isCollective, maBaoCaoId, onSubmit, onClos
       hoanThanh ? "" : lyDo,
       nhanXet
     );
-    if (!res.ok) setErr(res.message);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (

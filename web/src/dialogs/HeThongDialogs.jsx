@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ModalDialog } from "../components/ModalDialog.jsx";
 import ActionButton from "../components/ActionButton.jsx";
 import { buildDonViOptions, donViHienTaiCuaQuanNhan, tenDonViDayDu } from "../data/mockRepository.js";
+import { disconnectSql, initSqlDatabase, saveAndConnectSql, testSqlConnection } from "../api/sqlClient.js";
 
 export function DoiMatKhauModal({ onSubmit, onClose }) {
   const [oldPass, setOldPass] = useState("");
@@ -9,13 +10,13 @@ export function DoiMatKhauModal({ onSubmit, onClose }) {
   const [confirmPass, setConfirmPass] = useState("");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (newPass !== confirmPass) {
       setErr("Mật khẩu mới và xác nhận mật khẩu không trùng nhau.");
       return;
     }
-    const res = onSubmit(oldPass, newPass);
-    if (!res.ok) setErr(res.message);
+    const res = await onSubmit(oldPass, newPass);
+    if (!res?.ok) setErr(res?.message || "Cập nhật mật khẩu thất bại.");
   };
 
   return (
@@ -95,8 +96,8 @@ export function DonViModal({ state, editItem = null, onSubmit, onClose }) {
 
   const opts = buildDonViOptions(state, { includeAll: false, onlyBattalionAndCompany: false, activeOnly: false });
 
-  const handleSave = () => {
-    const res = onSubmit({
+  const handleSave = async () => {
+    const res = await onSubmit({
       ...(editItem || {}),
       kyHieu,
       tenDonVi,
@@ -104,7 +105,7 @@ export function DonViModal({ state, editItem = null, onSubmit, onClose }) {
       maDonViCha: Number(maDonViCha) || null,
       hoatDong,
     });
-    if (!res.ok) setErr(res.message);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -157,9 +158,9 @@ export function QuanNhanModal({ state, onSubmit, onClose }) {
   const [tuLuc, setTuLuc] = useState(`${state.systemDate}T08:00`);
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit({ soHieu, hoTen, maCapBac: Number(maCapBac), maChucVu: Number(maChucVu) }, Number(maDonViBanDau), tuLuc);
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit({ soHieu, hoTen, maCapBac: Number(maCapBac), maChucVu: Number(maChucVu) }, Number(maDonViBanDau), tuLuc);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -205,9 +206,9 @@ export function DieuChuyenModal({ state, qn, onSubmit, onClose }) {
   const [thoiDiem, setThoiDiem] = useState(`${state.systemDate}T08:00`);
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit(qn.maQuanNhan, Number(maDonViMoi), thoiDiem);
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit(qn.maQuanNhan, Number(maDonViMoi), thoiDiem);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -243,9 +244,9 @@ export function DanhMucModal({ kind, onSubmit, onClose }) {
   const [err, setErr] = useState("");
   const label = kind === "CAPBAC" ? "Cấp bậc" : kind === "CHUCVU" ? "Chức vụ" : "Mức đánh giá";
 
-  const handleSave = () => {
-    const res = onSubmit(kind, ten);
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit(kind, ten);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -285,10 +286,10 @@ export function TaiKhoanModal({ state, onSubmit, onClose }) {
   const [password, setPassword] = useState("123456");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const targetQn = Number(maQuanNhan) || available[0]?.maQuanNhan || 0;
-    const res = onSubmit(targetQn, username, password);
-    if (!res.ok) setErr(res.message);
+    const res = await onSubmit(targetQn, username, password);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -330,9 +331,9 @@ export function CapQuyenModal({ state, tk, onSubmit, onClose }) {
   const [baoGomCapDuoi, setBaoGomCapDuoi] = useState(true);
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit({ maTaiKhoan: tk.maTaiKhoan, maChucNang, maDonViPhamVi: Number(maDonViPhamVi), baoGomCapDuoi });
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit({ maTaiKhoan: tk.maTaiKhoan, maChucNang, maDonViPhamVi: Number(maDonViPhamVi), baoGomCapDuoi });
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -377,9 +378,9 @@ export function SaoLuuModal({ state, onSubmit, onClose }) {
   const [maKiemTra, setMaKiemTra] = useState("SHA256:9F2C48A17D0B");
   const [err, setErr] = useState("");
 
-  const handleSave = () => {
-    const res = onSubmit(loai, batDau, ketThuc, thanhCong, viTriTep, maKiemTra);
-    if (!res.ok) setErr(res.message);
+  const handleSave = async () => {
+    const res = await onSubmit(loai, batDau, ketThuc, thanhCong, viTriTep, maKiemTra);
+    if (!res?.ok) setErr(res?.message || "Thao tác thất bại.");
   };
 
   return (
@@ -415,6 +416,140 @@ export function SaoLuuModal({ state, onSubmit, onClose }) {
         <input className="qt-input" value={viTriTep} onChange={(e) => setViTriTep(e.target.value)} />
         <label className="form-label">Mã kiểm tra:</label>
         <input className="qt-input" value={maKiemTra} onChange={(e) => setMaKiemTra(e.target.value)} />
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function SqlConfigModal({ sqlStatus, currentTaiKhoanId, onConnectedState, onUseLocal, onClose }) {
+  const initial = sqlStatus?.config || {};
+  const [server, setServer] = useState(initial.server || "127.0.0.1");
+  const [port, setPort] = useState(String(initial.port || 1433));
+  const [database, setDatabase] = useState(initial.database || "QLKeHoachCongTac");
+  const [user, setUser] = useState(initial.user || "sa");
+  const [password, setPassword] = useState("");
+  const [autoConnect, setAutoConnect] = useState(initial.autoConnect !== false);
+  const [statusMsg, setStatusMsg] = useState(sqlStatus?.message || "Sẵn sàng kiểm tra kết nối SQL Server.");
+  const [statusKind, setStatusKind] = useState(sqlStatus?.connected ? "info" : "warn");
+  const [busy, setBusy] = useState(false);
+
+  const buildCfg = () => ({
+    server: server.trim(),
+    port: Number(port) || 1433,
+    database: database.trim(),
+    user: user.trim(),
+    password,
+    trustServerCertificate: true,
+    autoConnect,
+    currentTaiKhoanId,
+  });
+
+  const handleTest = async () => {
+    setBusy(true);
+    setStatusKind("info");
+    setStatusMsg("Đang kiểm tra kết nối SQL Server...");
+    const check = await testSqlConnection(buildCfg());
+    setBusy(false);
+    if (!check.apiAvailable) {
+      setStatusKind("warn");
+      setStatusMsg(check.message);
+      return;
+    }
+    setStatusKind(check.serverReachable && check.hasSchema && check.accountCount > 0 ? "info" : "warn");
+    setStatusMsg(check.message);
+  };
+
+  const handleInitDb = async () => {
+    setBusy(true);
+    setStatusKind("info");
+    setStatusMsg("Đang khởi tạo CSDL DB_QLYCONGTAC.sql & SeedWorkflow.sql...");
+    const res = await initSqlDatabase(buildCfg());
+    setBusy(false);
+    if (!res.ok) {
+      setStatusKind("warn");
+      setStatusMsg(res.message || "Không thể khởi tạo CSDL.");
+      return;
+    }
+    onConnectedState(res.state, res);
+    onClose();
+  };
+
+  const handleSaveConnect = async () => {
+    setBusy(true);
+    setStatusKind("info");
+    setStatusMsg("Đang kiểm tra và kết nối tới SQL Server...");
+    const cfg = buildCfg();
+    const check = await testSqlConnection(cfg);
+    if (!check.apiAvailable || !check.serverReachable) {
+      setBusy(false);
+      setStatusKind("warn");
+      setStatusMsg(check.message || "Không thể kết nối tới SQL Server.");
+      return;
+    }
+    const res = await saveAndConnectSql({
+      ...cfg,
+      autoInitIfMissing: !check.hasDatabase || !check.hasSchema || check.accountCount === 0,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setStatusKind("warn");
+      setStatusMsg(res.message || "Kết nối SQL Server thất bại.");
+      return;
+    }
+    onConnectedState(res.state, res);
+    onClose();
+  };
+
+  const handleUseLocal = async () => {
+    setBusy(true);
+    const res = await disconnectSql();
+    setBusy(false);
+    onUseLocal(res);
+    onClose();
+  };
+
+  return (
+    <ModalDialog
+      title="Cấu hình kết nối Microsoft SQL Server"
+      wide
+      onClose={onClose}
+      footer={
+        <>
+          <ActionButton icon="/icons/info.png" disabled={busy} onClick={handleTest}>Kiểm tra</ActionButton>
+          <ActionButton icon="/icons/generate.png" disabled={busy} onClick={handleInitDb}>Nạp CSDL &amp; Seed</ActionButton>
+          <ActionButton disabled={busy} onClick={handleUseLocal}>Dùng cục bộ</ActionButton>
+          <ActionButton icon="/icons/check_green.png" variant="primary" disabled={busy} onClick={handleSaveConnect}>
+            {busy ? "Đang xử lý..." : "Lưu & Kết nối"}
+          </ActionButton>
+          <ActionButton disabled={busy} onClick={onClose}>Đóng</ActionButton>
+        </>
+      }
+    >
+      <div className={statusKind === "warn" ? "warn-banner" : "info-banner"}>{statusMsg}</div>
+      <div className="form-grid">
+        <label className="form-label">Máy chủ / IP (*):</label>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input className="qt-input" style={{ flex: 1 }} value={server} onChange={(e) => setServer(e.target.value)} />
+          <label className="form-label" style={{ width: 44 }}>Cổng:</label>
+          <input className="qt-input" style={{ width: 82 }} value={port} onChange={(e) => setPort(e.target.value)} />
+        </div>
+        <label className="form-label">Tên cơ sở dữ liệu (*):</label>
+        <input className="qt-input" value={database} onChange={(e) => setDatabase(e.target.value)} />
+        <label className="form-label">Tài khoản SQL (*):</label>
+        <input className="qt-input" value={user} onChange={(e) => setUser(e.target.value)} />
+        <label className="form-label">Mật khẩu SQL:</label>
+        <input
+          type="password"
+          className="qt-input"
+          value={password}
+          placeholder={initial.hasPassword ? "(Để trống nếu giữ mật khẩu đã lưu)" : "Nhập mật khẩu tài khoản SQL..."}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <span />
+        <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <input type="checkbox" checked={autoConnect} onChange={(e) => setAutoConnect(e.target.checked)} />
+          <span>Tự động kết nối SQL Server khi mở hệ thống</span>
+        </label>
       </div>
     </ModalDialog>
   );

@@ -1,0 +1,11 @@
+{
+  "name": "qlycongtac-root",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "server": "npm --prefix server start",
+    "web": "npm --prefix web run dev",
+    "build": "npm --prefix web run build"
+  }
+}
