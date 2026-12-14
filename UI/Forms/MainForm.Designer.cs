@@ -22,6 +22,8 @@ partial class MainForm
     private ToolStripMenuItem mnuSwitchAccount = null!;
     private ToolStripMenuItem mnuChangePassword = null!;
     private ToolStripMenuItem mnuLogout = null!;
+    private ToolStripMenuItem mnuSqlConfig = null!;
+    private ToolStripMenuItem mnuSyncSql = null!;
     private ToolStripMenuItem mnuResetData = null!;
     private ToolStripMenuItem mnuExit = null!;
     private ToolStripMenuItem mnuTroGiup = null!;
@@ -36,6 +38,7 @@ partial class MainForm
     private BufferedPanel pnlPageHost = null!;
     private StatusStrip statusStrip = null!;
     private ToolStripStatusLabel lblStatusLeft = null!;
+    private ToolStripStatusLabel lblStatusSql = null!;
     private ToolStripStatusLabel lblStatusRight = null!;
 
     protected override void Dispose(bool disposing)
@@ -60,6 +63,8 @@ partial class MainForm
         mnuSwitchAccount = new ToolStripMenuItem();
         mnuChangePassword = new ToolStripMenuItem();
         mnuLogout = new ToolStripMenuItem();
+        mnuSqlConfig = new ToolStripMenuItem();
+        mnuSyncSql = new ToolStripMenuItem();
         mnuResetData = new ToolStripMenuItem();
         mnuExit = new ToolStripMenuItem();
         mnuTroGiup = new ToolStripMenuItem();
@@ -74,6 +79,7 @@ partial class MainForm
         pnlPageHost = new BufferedPanel();
         statusStrip = new StatusStrip();
         lblStatusLeft = new ToolStripStatusLabel();
+        lblStatusSql = new ToolStripStatusLabel();
         lblStatusRight = new ToolStripStatusLabel();
 
         pnlBanner.SuspendLayout();
@@ -156,11 +162,16 @@ partial class MainForm
         mnuSwitchAccount.Text = "Chuyển tài khoản..."; mnuSwitchAccount.Click += (_, _) => ShowLoginModal(exitIfCancelled: false);
         mnuChangePassword.Text = "Đổi mật khẩu"; mnuChangePassword.Click += (_, _) => OpenChangePassword();
         mnuLogout.Text = "Đăng xuất"; mnuLogout.Click += (_, _) => ShowLoginModal(exitIfCancelled: true);
+        mnuSqlConfig.Text = "Cấu hình SQL Server..."; mnuSqlConfig.Click += (_, _) => OpenSqlConfig();
+        mnuSyncSql.Text = "Đồng bộ dữ liệu SQL"; mnuSyncSql.ShortcutKeys = Keys.F5; mnuSyncSql.Click += OnSyncSqlClick;
         mnuResetData.Text = "Khôi phục dữ liệu ban đầu"; mnuResetData.Click += OnResetDataClick;
         mnuExit.Text = "Thoát"; mnuExit.Click += (_, _) => Close();
         mnuHeThong.DropDownItems.AddRange([
             mnuSwitchAccount,
             mnuChangePassword,
+            new ToolStripSeparator(),
+            mnuSqlConfig,
+            mnuSyncSql,
             new ToolStripSeparator(),
             mnuLogout,
             new ToolStripSeparator(),
@@ -240,13 +251,19 @@ partial class MainForm
         lblStatusLeft.Font = AppTheme.FontBold;
         lblStatusLeft.Text = "© Học viện Kỹ thuật quân sự  |  Tiểu đoàn 1";
 
+        lblStatusSql.ForeColor = Color.FromArgb(224, 242, 254);
+        lblStatusSql.Font = AppTheme.FontBold;
+        lblStatusSql.Margin = new Padding(14, 0, 0, 0);
+        lblStatusSql.Text = "|  Chế độ cục bộ";
+        lblStatusSql.Click += (_, _) => OpenSqlConfig();
+
         lblStatusRight.Spring = true;
         lblStatusRight.ForeColor = Color.White;
         lblStatusRight.Font = AppTheme.FontBold;
         lblStatusRight.TextAlign = ContentAlignment.MiddleRight;
         lblStatusRight.Text = "Tài khoản: --";
 
-        statusStrip.Items.AddRange([lblStatusLeft, lblStatusRight]);
+        statusStrip.Items.AddRange([lblStatusLeft, lblStatusSql, lblStatusRight]);
 
         ClientSize = new Size(1380, 840);
         MinimumSize = new Size(1180, 680);

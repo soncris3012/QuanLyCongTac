@@ -22,6 +22,7 @@ partial class LoginDialog
     private FlowLayoutPanel pnlBtnRow = null!;
     private Button btnLogin = null!;
     private Button btnExit = null!;
+    private Button btnSqlConfig = null!;
     private Panel pnlFooter = null!;
     private Label lblFooter = null!;
 
@@ -50,6 +51,7 @@ partial class LoginDialog
         pnlBtnRow = new FlowLayoutPanel();
         btnLogin = new Button();
         btnExit = new Button();
+        btnSqlConfig = new Button();
         pnlFooter = new Panel();
         lblFooter = new Label();
 
@@ -92,10 +94,15 @@ partial class LoginDialog
         pnlBody.BackColor = Color.White;
         pnlBody.Padding = new Padding(18, 14, 18, 12);
 
-        picPadlock.Location = new Point(22, 34);
+        picPadlock.Location = new Point(22, 26);
         picPadlock.Size = new Size(76, 76);
         picPadlock.SizeMode = PictureBoxSizeMode.Zoom;
         picPadlock.TabStop = false;
+
+        btnSqlConfig.Location = new Point(14, 114);
+        btnSqlConfig.Size = new Size(92, 28);
+        btnSqlConfig.Text = "Cấu hình SQL";
+        btnSqlConfig.Click += OnSqlConfigClick;
 
         grpForm.Location = new Point(112, 16);
         grpForm.Size = new Size(346, 174);
@@ -173,6 +180,7 @@ partial class LoginDialog
         grpForm.Controls.Add(pnlBtnRow);
 
         pnlBody.Controls.Add(picPadlock);
+        pnlBody.Controls.Add(btnSqlConfig);
         pnlBody.Controls.Add(grpForm);
 
         AcceptButton = btnLogin;

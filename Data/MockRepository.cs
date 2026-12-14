@@ -67,7 +67,17 @@ public sealed partial class MockRepository
         InitSeedData();
     }
 
-    public void ResetData()
+    public OpResult ResetDataWithResult()
+    {
+        if (IsSqlConnected)
+            return SqlResetData();
+        ResetDataLocal();
+        return OpResult.Success("Đã khôi phục toàn bộ dữ liệu mẫu.");
+    }
+
+    public void ResetData() => ResetDataWithResult();
+
+    private void ResetDataLocal()
     {
         CapBacs.Clear();
         ChucVus.Clear();
@@ -734,6 +744,7 @@ public sealed partial class MockRepository
     // =========================================================================
     public OpResult DangNhap(string tenDangNhap, string matKhau)
     {
+        if (IsSqlConnected) return SqlDangNhap(tenDangNhap, matKhau);
         string user = tenDangNhap.Trim();
         var tk = TaiKhoans.FirstOrDefault(t => t.TenDangNhap.Equals(user, StringComparison.OrdinalIgnoreCase));
         if (tk == null) return OpResult.Fail("Không tìm thấy tài khoản.");
@@ -751,6 +762,7 @@ public sealed partial class MockRepository
 
     public OpResult DoiMatKhau(string matKhauCu, string matKhauMoi)
     {
+        if (IsSqlConnected) return SqlDoiMatKhau(matKhauCu, matKhauMoi);
         if (matKhauMoi.Trim().Length < 4) return OpResult.Fail("Mật khẩu mới phải có ít nhất 4 ký tự.");
         var tk = CurrentTaiKhoan;
         if (tk == null) return OpResult.Fail("Tài khoản không hợp lệ.");
@@ -769,6 +781,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemKeHoach(KeHoach kh, (int MaCongViecGoc, int MaDonViNhan)? trienKhaiTu = null)
     {
+        if (IsSqlConnected) return SqlThemKeHoach(kh, trienKhaiTu);
         if (string.IsNullOrWhiteSpace(kh.SoKeHoach) || string.IsNullOrWhiteSpace(kh.TenKeHoach))
             return OpResult.Fail("Số kế hoạch và tên kế hoạch không được để trống.");
         if (kh.BatDau >= kh.KetThuc)
@@ -802,6 +815,7 @@ public sealed partial class MockRepository
 
     public OpResult SuaKeHoach(KeHoach kh)
     {
+        if (IsSqlConnected) return SqlSuaKeHoach(kh);
         if (IsKeHoachFrozen(kh.MaKeHoach))
             return OpResult.Fail("Kế hoạch đã trình hồ sơ, không được phép sửa hoặc xóa.");
         if (string.IsNullOrWhiteSpace(kh.SoKeHoach) || string.IsNullOrWhiteSpace(kh.TenKeHoach))
@@ -826,6 +840,7 @@ public sealed partial class MockRepository
 
     public OpResult XoaKeHoach(int maKeHoach)
     {
+        if (IsSqlConnected) return SqlXoaKeHoach(maKeHoach);
         if (IsKeHoachFrozen(maKeHoach))
             return OpResult.Fail("Kế hoạch đã trình hồ sơ, không được phép sửa hoặc xóa.");
         if (CongViecsCuaKeHoach(maKeHoach).Count > 0)
@@ -842,6 +857,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemCongViec(CongViec cv)
     {
+        if (IsSqlConnected) return SqlThemCongViec(cv);
         if (string.IsNullOrWhiteSpace(cv.SoCongViec) || string.IsNullOrWhiteSpace(cv.TenCongViec))
             return OpResult.Fail("Số công việc và tên công việc không được để trống.");
         if (cv.BatDau >= cv.KetThuc)
@@ -898,6 +914,7 @@ public sealed partial class MockRepository
 
     public OpResult SuaCongViec(CongViec cv)
     {
+        if (IsSqlConnected) return SqlSuaCongViec(cv);
         if (IsCongViecFrozen(cv.MaCongViec))
             return OpResult.Fail("Công việc thuộc nội dung đã trình hồ sơ, không được sửa/xóa.");
         if (string.IsNullOrWhiteSpace(cv.SoCongViec) || string.IsNullOrWhiteSpace(cv.TenCongViec))
@@ -926,6 +943,7 @@ public sealed partial class MockRepository
 
     public OpResult XoaCongViec(int maCongViec)
     {
+        if (IsSqlConnected) return SqlXoaCongViec(maCongViec);
         if (IsCongViecFrozen(maCongViec))
             return OpResult.Fail("Công việc thuộc nội dung đã trình hồ sơ, không được sửa/xóa.");
         if (PhanCongCuaCongViec(maCongViec).Count > 0)
@@ -940,6 +958,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemMauCongViec(MauCongViec mau)
     {
+        if (IsSqlConnected) return SqlThemMauCongViec(mau);
         if (string.IsNullOrWhiteSpace(mau.TenMau) || string.IsNullOrWhiteSpace(mau.NoiDungMau))
             return OpResult.Fail("Tên mẫu và nội dung mẫu không được để trống.");
         if (mau.CheDoDanhGia is not ("XACNHAN" or "CHATLUONG"))
@@ -959,6 +978,7 @@ public sealed partial class MockRepository
 
     public OpResult SuaMauCongViec(MauCongViec mau)
     {
+        if (IsSqlConnected) return SqlSuaMauCongViec(mau);
         if (string.IsNullOrWhiteSpace(mau.TenMau) || string.IsNullOrWhiteSpace(mau.NoiDungMau))
             return OpResult.Fail("Tên mẫu và nội dung mẫu không được để trống.");
         if (mau.CheDoDanhGia is not ("XACNHAN" or "CHATLUONG"))
@@ -975,6 +995,7 @@ public sealed partial class MockRepository
 
     public OpResult XoaMauCongViec(int maMau)
     {
+        if (IsSqlConnected) return SqlXoaMauCongViec(maMau);
         if (LichDinhKys.Any(l => l.MaMau == maMau))
             return OpResult.Fail("Mẫu công việc đang được sử dụng trong Lịch định kỳ, không thể xóa.");
         var cur = FindMauCongViec(maMau);
@@ -987,6 +1008,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemLichDinhKy(LichDinhKy lich)
     {
+        if (IsSqlConnected) return SqlThemLichDinhKy(lich);
         if (FindMauCongViec(lich.MaMau) == null || FindDonVi(lich.MaDonVi) == null)
             return OpResult.Fail("Mẫu công việc hoặc đơn vị không hợp lệ.");
         if (lich.ThuTrongTuan < 1 || lich.ThuTrongTuan > 7)
@@ -1018,6 +1040,7 @@ public sealed partial class MockRepository
 
     public OpResult SuaLichDinhKy(LichDinhKy lich)
     {
+        if (IsSqlConnected) return SqlSuaLichDinhKy(lich);
         if (lich.GioBatDau >= lich.GioKetThuc)
             return OpResult.Fail("Giờ bắt đầu phải nhỏ hơn giờ kết thúc.");
         if (lich.DenNgay.HasValue && lich.TuNgay.Date > lich.DenNgay.Value.Date)
@@ -1042,6 +1065,7 @@ public sealed partial class MockRepository
 
     public OpResult DaoTrangThaiLichDinhKy(int maLich)
     {
+        if (IsSqlConnected) return SqlDaoTrangThaiLichDinhKy(maLich);
         var cur = FindLichDinhKy(maLich);
         if (cur == null) return OpResult.Fail("Không tìm thấy lịch định kỳ.");
         cur.HoatDong = !cur.HoatDong;
@@ -1052,6 +1076,7 @@ public sealed partial class MockRepository
 
     public OpResult SinhCongViecDinhKy(DateTime tuNgay, DateTime denNgay, int? maDonVi, bool tuDongGiaoDonVi, out int soViecTaoRaOut)
     {
+        if (IsSqlConnected) return SqlSinhCongViecDinhKy(tuNgay, denNgay, maDonVi, tuDongGiaoDonVi, out soViecTaoRaOut);
         soViecTaoRaOut = 0;
         var tu = tuNgay.Date;
         var den = denNgay.Date;
@@ -1130,6 +1155,7 @@ public sealed partial class MockRepository
     // =========================================================================
     public OpResult PhanCongDonVi(int maCongViec, int maDonVi, string vaiTro, string noiDungPhanViec, int? maNguoiPhuTrach, int? maDonViGiao = null)
     {
+        if (IsSqlConnected) return SqlPhanCongDonVi(maCongViec, maDonVi, vaiTro, noiDungPhanViec, maNguoiPhuTrach, maDonViGiao);
         var cv = FindCongViec(maCongViec);
         if (cv == null) return OpResult.Fail("Công việc không tồn tại.");
         if (vaiTro is not ("CHUTRI" or "PHOIHOP")) return OpResult.Fail("Vai trò phân công đơn vị không hợp lệ.");
@@ -1175,6 +1201,7 @@ public sealed partial class MockRepository
 
     public OpResult SuaPhanCongDonVi(int maCongViec, int maDonVi, string noiDungPhanViec, int? maNguoiPhuTrach)
     {
+        if (IsSqlConnected) return SqlSuaPhanCongDonVi(maCongViec, maDonVi, noiDungPhanViec, maNguoiPhuTrach);
         if (string.IsNullOrWhiteSpace(noiDungPhanViec)) return OpResult.Fail("Nội dung phân việc không được để trống.");
         var p = PhanCongDonVis.FirstOrDefault(x => x.MaCongViec == maCongViec && x.MaDonVi == maDonVi);
         if (p == null) return OpResult.Fail("Không tìm thấy bản ghi phân công đơn vị.");
@@ -1187,6 +1214,7 @@ public sealed partial class MockRepository
 
     public OpResult XoaPhanCongDonVi(int maCongViec, int maDonVi)
     {
+        if (IsSqlConnected) return SqlXoaPhanCongDonVi(maCongViec, maDonVi);
         if (ViecNhos.Any(v => v.MaCongViec == maCongViec && v.MaDonVi == maDonVi))
             return OpResult.Fail("Đơn vị đã chia việc nhỏ trong phân công này, không thể xóa.");
         if (BaoCaoTapThes.Any(b => b.MaCongViec == maCongViec && b.MaDonVi == maDonVi))
@@ -1204,6 +1232,7 @@ public sealed partial class MockRepository
 
     public OpResult ChiaViecNho(ViecNho vn)
     {
+        if (IsSqlConnected) return SqlChiaViecNho(vn);
         if (string.IsNullOrWhiteSpace(vn.TenViecNho) || string.IsNullOrWhiteSpace(vn.NoiDung))
             return OpResult.Fail("Tên việc nhỏ và nội dung không được để trống.");
         if (vn.BatDau >= vn.KetThuc)
@@ -1240,6 +1269,7 @@ public sealed partial class MockRepository
 
     public OpResult PhanCongCaNhan(int maViecNho, int maQuanNhan, bool choPhepXungDotMem = false)
     {
+        if (IsSqlConnected) return SqlPhanCongCaNhan(maViecNho, maQuanNhan, choPhepXungDotMem);
         var vn = FindViecNho(maViecNho);
         if (vn == null) return OpResult.Fail("Việc nhỏ không tồn tại.");
         if (!IsCongViecDuocPhanCong(vn.MaCongViec))
@@ -1269,6 +1299,7 @@ public sealed partial class MockRepository
 
     public OpResult XoaPhanCongCaNhan(int maViecNho, int maQuanNhan)
     {
+        if (IsSqlConnected) return SqlXoaPhanCongCaNhan(maViecNho, maQuanNhan);
         if (BaoCaoCaNhans.Any(b => b.MaViecNho == maViecNho && b.MaQuanNhan == maQuanNhan))
             return OpResult.Fail("Quân nhân đã nộp báo cáo cá nhân cho việc nhỏ này, không thể gỡ.");
         var p = PhanCongCaNhans.FirstOrDefault(x => x.MaViecNho == maViecNho && x.MaQuanNhan == maQuanNhan);
@@ -1281,6 +1312,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemLichBan(LichBan lb)
     {
+        if (IsSqlConnected) return SqlThemLichBan(lb);
         if (FindQuanNhan(lb.MaQuanNhan) == null) return OpResult.Fail("Quân nhân không tồn tại.");
         if (lb.BatDau >= lb.KetThuc) return OpResult.Fail("Thời gian bắt đầu phải nhỏ hơn thời gian kết thúc.");
         if (lb.LoaiBan is not ("CUNG" or "MEM")) return OpResult.Fail("Loại bận chỉ được là CỨNG hoặc MỀM.");
@@ -1305,6 +1337,7 @@ public sealed partial class MockRepository
 
     public OpResult XoaLichBan(long maLichBan)
     {
+        if (IsSqlConnected) return SqlXoaLichBan(maLichBan);
         var lb = LichBans.FirstOrDefault(x => x.MaLichBan == maLichBan);
         if (lb == null) return OpResult.Fail("Không tìm thấy lịch bận.");
         LichBans.Remove(lb);
@@ -1315,6 +1348,7 @@ public sealed partial class MockRepository
 
     public OpResult TrinhHoSo(int? maKeHoach, int? maCongViec, int maDonViNhanDau)
     {
+        if (IsSqlConnected) return SqlTrinhHoSo(maKeHoach, maCongViec, maDonViNhanDau);
         if (maKeHoach.HasValue == maCongViec.HasValue)
             return OpResult.Fail("Hồ sơ phải gắn đúng một kế hoạch hoặc một công việc đột xuất.");
         var dvNhan = FindDonVi(maDonViNhanDau);
@@ -1365,6 +1399,7 @@ public sealed partial class MockRepository
 
     public OpResult XuLyHoSo(long maHoSo, int maDonViXuLy, string hanhDong, int? maDonViNhan, string yKien)
     {
+        if (IsSqlConnected) return SqlXuLyHoSo(maHoSo, maDonViXuLy, hanhDong, maDonViNhan, yKien);
         var hs = FindHoSoById(maHoSo);
         if (hs == null) return OpResult.Fail("Hồ sơ không tồn tại.");
         if (hanhDong is not ("TIEPNHAN" or "CHUYEN" or "DUYET" or "TUCHOI"))
@@ -1420,6 +1455,7 @@ public sealed partial class MockRepository
     // =========================================================================
     public OpResult NopBaoCaoTapThe(int maCongViec, int maDonVi, DateTime thucTeLuc, string ketQua, string lyDo, string noiDung)
     {
+        if (IsSqlConnected) return SqlNopBaoCaoTapThe(maCongViec, maDonVi, thucTeLuc, ketQua, lyDo, noiDung);
         if (ketQua is not ("DANG_LAM" or "HOAN_THANH" or "KHONG_HOAN_THANH"))
             return OpResult.Fail("Kết quả báo cáo không hợp lệ.");
         if (ketQua == "KHONG_HOAN_THANH" && string.IsNullOrWhiteSpace(lyDo))
@@ -1453,6 +1489,7 @@ public sealed partial class MockRepository
 
     public OpResult GhiNhanThamGiaThucTe(long maBaoCao, int maQuanNhan, string trangThai, string lyDo)
     {
+        if (IsSqlConnected) return SqlGhiNhanThamGiaThucTe(maBaoCao, maQuanNhan, trangThai, lyDo);
         if (trangThai is not ("COMAT" or "VANG" or "MIEN"))
             return OpResult.Fail("Trạng thái tham gia thực tế không hợp lệ.");
         if (trangThai != "COMAT" && string.IsNullOrWhiteSpace(lyDo))
@@ -1483,6 +1520,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemNhanXetCaNhan(long maBaoCao, int maQuanNhan, string loai, string noiDung)
     {
+        if (IsSqlConnected) return SqlThemNhanXetCaNhan(maBaoCao, maQuanNhan, loai, noiDung);
         if (loai is not ("TICHCUC" or "CANRUTKINHNGHIEM")) return OpResult.Fail("Loại nhận xét không hợp lệ.");
         if (string.IsNullOrWhiteSpace(noiDung)) return OpResult.Fail("Nội dung nhận xét không được để trống.");
         if (!ThamGiaThucTes.Any(tg => tg.MaBaoCao == maBaoCao && tg.MaQuanNhan == maQuanNhan))
@@ -1505,6 +1543,7 @@ public sealed partial class MockRepository
 
     public OpResult DanhGiaTapThe(long maBaoCao, int maDonViDanhGia, bool hoanThanh, int? maMuc, string lyDo, string nhanXet)
     {
+        if (IsSqlConnected) return SqlDanhGiaTapThe(maBaoCao, maDonViDanhGia, hoanThanh, maMuc, lyDo, nhanXet);
         var bc = FindBaoCaoTapThe(maBaoCao);
         if (bc == null) return OpResult.Fail("Báo cáo tập thể không tồn tại.");
         var cv = FindCongViec(bc.MaCongViec);
@@ -1550,6 +1589,7 @@ public sealed partial class MockRepository
 
     public OpResult NopBaoCaoCaNhan(int maViecNho, int maQuanNhan, DateTime thucTeLuc, string ketQua, string lyDo, string noiDung)
     {
+        if (IsSqlConnected) return SqlNopBaoCaoCaNhan(maViecNho, maQuanNhan, thucTeLuc, ketQua, lyDo, noiDung);
         if (ketQua == "KHONG_HOAN_THANH" && string.IsNullOrWhiteSpace(lyDo))
             return OpResult.Fail("Báo cáo KHÔNG HOÀN THÀNH bắt buộc phải nhập lý do.");
         if (FindViecNho(maViecNho) == null) return OpResult.Fail("Việc nhỏ không tồn tại.");
@@ -1578,6 +1618,7 @@ public sealed partial class MockRepository
 
     public OpResult DanhGiaCaNhan(long maBaoCaoCaNhan, int maDonViDanhGia, bool hoanThanh, int? maMuc, string lyDo, string nhanXet)
     {
+        if (IsSqlConnected) return SqlDanhGiaCaNhan(maBaoCaoCaNhan, maDonViDanhGia, hoanThanh, maMuc, lyDo, nhanXet);
         var bc = FindBaoCaoCaNhan(maBaoCaoCaNhan);
         var vn = bc != null ? FindViecNho(bc.MaViecNho) : null;
         var cv = vn != null ? FindCongViec(vn.MaCongViec) : null;
@@ -1622,6 +1663,7 @@ public sealed partial class MockRepository
     // =========================================================================
     public OpResult ThemDonVi(DonVi dv)
     {
+        if (IsSqlConnected) return SqlThemDonVi(dv);
         if (string.IsNullOrWhiteSpace(dv.KyHieu) || string.IsNullOrWhiteSpace(dv.TenDonVi))
             return OpResult.Fail("Ký hiệu và tên đơn vị không được để trống.");
         if (FindDonViByKyHieu(dv.KyHieu.Trim()) != null)
@@ -1643,6 +1685,7 @@ public sealed partial class MockRepository
 
     public OpResult SuaDonVi(DonVi dv)
     {
+        if (IsSqlConnected) return SqlSuaDonVi(dv);
         if (string.IsNullOrWhiteSpace(dv.KyHieu) || string.IsNullOrWhiteSpace(dv.TenDonVi))
             return OpResult.Fail("Ký hiệu và tên đơn vị không được để trống.");
         if (dv.MaDonViCha is int chaId)
@@ -1667,6 +1710,7 @@ public sealed partial class MockRepository
 
     public OpResult DaoTrangThaiDonVi(int maDonVi)
     {
+        if (IsSqlConnected) return SqlDaoTrangThaiDonVi(maDonVi);
         var dv = FindDonVi(maDonVi);
         if (dv == null) return OpResult.Fail("Không tìm thấy đơn vị.");
         dv.HoatDong = !dv.HoatDong;
@@ -1677,6 +1721,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemQuanNhan(QuanNhan qn, int maDonViBanDau, DateTime tuLuc)
     {
+        if (IsSqlConnected) return SqlThemQuanNhan(qn, maDonViBanDau, tuLuc);
         if (string.IsNullOrWhiteSpace(qn.SoHieu) || string.IsNullOrWhiteSpace(qn.HoTen))
             return OpResult.Fail("Số hiệu và họ tên quân nhân không được để trống.");
         if (FindDonVi(maDonViBanDau) == null) return OpResult.Fail("Đơn vị công tác ban đầu không hợp lệ.");
@@ -1701,6 +1746,7 @@ public sealed partial class MockRepository
 
     public OpResult DieuChuyenQuanNhan(int maQuanNhan, int maDonViMoi, DateTime thoiDiem)
     {
+        if (IsSqlConnected) return SqlDieuChuyenQuanNhan(maQuanNhan, maDonViMoi, thoiDiem);
         if (FindQuanNhan(maQuanNhan) == null || FindDonVi(maDonViMoi) == null)
             return OpResult.Fail("Quân nhân hoặc đơn vị mới không hợp lệ.");
         var cur = QuaTrinhDonVis.FirstOrDefault(q => q.MaQuanNhan == maQuanNhan && q.DenLuc == null);
@@ -1720,6 +1766,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemCapBac(string ten)
     {
+        if (IsSqlConnected) return SqlInsertSimpleCatalog("CapBac", "TenCapBac", "THEM_CAP_BAC", "CAP_BAC", "Tên cấp bậc không được để trống.", ten);
         string t = ten.Trim();
         if (t.Length == 0) return OpResult.Fail("Tên cấp bậc không được để trống.");
         if (CapBacs.Any(c => c.TenCapBac.Equals(t, StringComparison.OrdinalIgnoreCase)))
@@ -1732,6 +1779,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemChucVu(string ten)
     {
+        if (IsSqlConnected) return SqlInsertSimpleCatalog("ChucVu", "TenChucVu", "THEM_CHUC_VU", "CHUC_VU", "Tên chức vụ không được để trống.", ten);
         string t = ten.Trim();
         if (t.Length == 0) return OpResult.Fail("Tên chức vụ không được để trống.");
         if (ChucVus.Any(c => c.TenChucVu.Equals(t, StringComparison.OrdinalIgnoreCase)))
@@ -1744,6 +1792,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemMucDanhGia(string ten)
     {
+        if (IsSqlConnected) return SqlInsertSimpleCatalog("MucDanhGia", "TenMuc", "THEM_MUC_DG", "MUC_DANH_GIA", "Tên mức đánh giá không được để trống.", ten);
         string t = ten.Trim();
         if (t.Length == 0) return OpResult.Fail("Tên mức đánh giá không được để trống.");
         if (MucDanhGias.Any(m => m.TenMuc.Equals(t, StringComparison.OrdinalIgnoreCase)))
@@ -1756,6 +1805,7 @@ public sealed partial class MockRepository
 
     public OpResult ThemTaiKhoan(int maQuanNhan, string tenDangNhap, string matKhau)
     {
+        if (IsSqlConnected) return SqlThemTaiKhoan(maQuanNhan, tenDangNhap, matKhau);
         string u = tenDangNhap.Trim();
         if (u.Length == 0 || matKhau.Length == 0) return OpResult.Fail("Tên đăng nhập và mật khẩu không được để trống.");
         if (FindQuanNhan(maQuanNhan) == null) return OpResult.Fail("Quân nhân không tồn tại.");
@@ -1771,6 +1821,7 @@ public sealed partial class MockRepository
 
     public OpResult DaoKhoaTaiKhoan(int maTaiKhoan)
     {
+        if (IsSqlConnected) return SqlDaoKhoaTaiKhoan(maTaiKhoan);
         if (maTaiKhoan == CurrentTaiKhoanId) return OpResult.Fail("Không thể tự khóa tài khoản đang đăng nhập.");
         var tk = FindTaiKhoan(maTaiKhoan);
         if (tk == null) return OpResult.Fail("Không tìm thấy tài khoản.");
@@ -1782,6 +1833,7 @@ public sealed partial class MockRepository
 
     public OpResult CapQuyen(CapQuyen cq)
     {
+        if (IsSqlConnected) return SqlCapQuyen(cq);
         if (CapQuyens.Any(e => e.MaTaiKhoan == cq.MaTaiKhoan && e.MaChucNang == cq.MaChucNang && e.MaDonViPhamVi == cq.MaDonViPhamVi))
             return OpResult.Fail("Quyền này trong phạm vi đơn vị đã được cấp cho tài khoản.");
         CapQuyens.Add(cq);
@@ -1792,6 +1844,7 @@ public sealed partial class MockRepository
 
     public OpResult ThuHoiQuyen(int maTaiKhoan, string maChucNang, int maDonViPhamVi)
     {
+        if (IsSqlConnected) return SqlThuHoiQuyen(maTaiKhoan, maChucNang, maDonViPhamVi);
         var cq = CapQuyens.FirstOrDefault(e => e.MaTaiKhoan == maTaiKhoan && e.MaChucNang == maChucNang && e.MaDonViPhamVi == maDonViPhamVi);
         if (cq == null) return OpResult.Fail("Không tìm thấy phân quyền cần thu hồi.");
         CapQuyens.Remove(cq);
@@ -1802,6 +1855,7 @@ public sealed partial class MockRepository
 
     public OpResult GhiNhanSaoLuu(string loai, DateTime batDau, DateTime ketThuc, bool thanhCong, string viTriTep, string maKiemTra)
     {
+        if (IsSqlConnected) return SqlGhiNhanSaoLuu(loai, batDau, ketThuc, thanhCong, viTriTep, maKiemTra);
         if (!CoQuyen(CurrentTaiKhoanId, "QUAN_TRI_SAO_LUU", CurrentDonViId))
             return OpResult.Fail("Tài khoản không có quyền quản trị sao lưu.");
         if (string.IsNullOrWhiteSpace(viTriTep)) return OpResult.Fail("Phải chỉ rõ vị trí tệp sao lưu.");

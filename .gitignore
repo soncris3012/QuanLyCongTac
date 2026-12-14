@@ -12,4 +12,8 @@ Thumbs.db
 
 # Local web / Vercel leftovers on disk
 .vercel/
+.env
 .env*.local
+sqlconfig.json
+build/
+server/node_modules/

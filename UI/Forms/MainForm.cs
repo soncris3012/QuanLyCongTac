@@ -28,8 +28,10 @@ public partial class MainForm : Form
 
         MockRepository.Instance.DataChanged += OnRepositoryChanged;
         MockRepository.Instance.SessionChanged += UpdateSessionLabels;
+        MockRepository.Instance.SqlStatusChanged += UpdateSqlStatusLabel;
 
         UpdateSessionLabels();
+        UpdateSqlStatusLabel();
         NavigateToPage("ke_hoach");
     }
 
@@ -37,6 +39,7 @@ public partial class MainForm : Form
     {
         MockRepository.Instance.DataChanged -= OnRepositoryChanged;
         MockRepository.Instance.SessionChanged -= UpdateSessionLabels;
+        MockRepository.Instance.SqlStatusChanged -= UpdateSqlStatusLabel;
         base.OnFormClosed(e);
     }
 
@@ -44,6 +47,8 @@ public partial class MainForm : Form
     {
         mnuSwitchAccount.Image = AppAssets.LoadIcon("users", 15);
         mnuChangePassword.Image = AppAssets.LoadIcon("shield_key", 15);
+        mnuSqlConfig.Image = AppAssets.LoadIcon("info", 15);
+        mnuSyncSql.Image = AppAssets.LoadIcon("backup", 15);
         mnuLogout.Image = AppAssets.LoadIcon("go", 15);
         mnuResetData.Image = AppAssets.LoadIcon("backup", 15);
         mnuGuide.Image = AppAssets.LoadIcon("info", 15);
@@ -171,18 +176,62 @@ public partial class MainForm : Form
 
     private void OnRepositoryChanged()
     {
+        if (InvokeRequired) { BeginInvoke(OnRepositoryChanged); return; }
         if (!string.IsNullOrEmpty(_activePageKey) && _pageCache.TryGetValue(_activePageKey, out var ctrl) && ctrl is IAppPage p)
             p.RefreshData();
     }
 
     private void UpdateSessionLabels()
     {
+        if (InvokeRequired) { BeginInvoke(UpdateSessionLabels); return; }
         var repo = MockRepository.Instance;
         var dv = repo.FindDonVi(repo.CurrentDonViId);
         string unitName = dv?.TenDonVi ?? "Tiểu đoàn 1";
         lblRightUnit.Text = unitName;
         lblRightDate.Text = $"Ngày {repo.SystemDate:dd/MM/yyyy}";
         lblStatusRight.Text = $"Tài khoản: {repo.CurrentDisplayName()}";
+    }
+
+    private void UpdateSqlStatusLabel()
+    {
+        if (InvokeRequired) { BeginInvoke(UpdateSqlStatusLabel); return; }
+        var repo = MockRepository.Instance;
+        if (repo.IsSqlConnected)
+        {
+            lblStatusSql.Text = $"|  SQL Server: {repo.CurrentSqlConfig.DisplayEndpoint}";
+            lblStatusSql.ForeColor = Color.FromArgb(209, 250, 229);
+        }
+        else
+        {
+            lblStatusSql.Text = "|  Chế độ cục bộ (Cấu hình SQL...)";
+            lblStatusSql.ForeColor = Color.FromArgb(254, 243, 199);
+        }
+        mnuSyncSql.Enabled = repo.IsSqlConnected;
+    }
+
+    private void OpenSqlConfig()
+    {
+        using var dlg = new SqlConfigDialog();
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            UpdateSqlStatusLabel();
+            UpdateSessionLabels();
+            OnRepositoryChanged();
+        }
+    }
+
+    private void OnSyncSqlClick(object? sender, EventArgs e)
+    {
+        var repo = MockRepository.Instance;
+        if (!repo.IsSqlConnected)
+        {
+            OpenSqlConfig();
+            return;
+        }
+        if (repo.ReloadFromSql(true, out string err))
+            DialogUiHelper.Info(this, "Đã đồng bộ dữ liệu mới nhất từ SQL Server.");
+        else
+            DialogUiHelper.Warn(this, $"Đồng bộ SQL Server thất bại: {err}");
     }
 
     private void ShowLoginModal(bool exitIfCancelled)
@@ -207,14 +256,24 @@ public partial class MainForm : Form
 
     private void OnResetDataClick(object? sender, EventArgs e)
     {
+        var repo = MockRepository.Instance;
+        string prompt = repo.IsSqlConnected
+            ? "Khôi phục toàn bộ CSDL SQL Server về dữ liệu mẫu ban đầu (chạy lại DB_QLYCONGTAC.sql & SeedWorkflow.sql)?"
+            : "Khôi phục toàn bộ dữ liệu mẫu ban đầu của hệ thống?";
+
         if (MessageBox.Show(this,
-                "Khôi phục toàn bộ dữ liệu mẫu ban đầu của hệ thống?",
+                prompt,
                 "Xác nhận khôi phục",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question) != DialogResult.Yes)
             return;
 
-        MockRepository.Instance.ResetData();
-        DialogUiHelper.Info(this, "Đã khôi phục toàn bộ dữ liệu ban đầu.");
+        UseWaitCursor = true;
+        var res = repo.ResetDataWithResult();
+        UseWaitCursor = false;
+        if (!res.Ok)
+            DialogUiHelper.ShowResultError(this, res, "Khôi phục dữ liệu thất bại");
+        else
+            DialogUiHelper.Info(this, res.Message);
     }
 }
