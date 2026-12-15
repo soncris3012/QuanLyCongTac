@@ -187,7 +187,8 @@ public partial class CongViecPage : UserControl, IAppPage
         btnEdit.Enabled = hasSel && !frozen;
         btnDelete.Enabled = hasSel && !frozen;
         btnAssign.Enabled = hasSel;
-        btnSubmit.Enabled = cv != null && cv.Loai == "DOTXUAT" && !repo.IsCongViecFrozen(cvId);
+        btnSubmit.Visible = !repo.IsTopCommander;
+        btnSubmit.Enabled = cv != null && cv.Loai == "DOTXUAT" && !repo.IsCongViecFrozen(cvId) && !repo.IsTopCommander;
 
         if (_btnProcess != null)
         {

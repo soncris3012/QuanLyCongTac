@@ -152,6 +152,7 @@ public sealed partial class MockRepository
         const int tkD1 = 1;
         const int tkKH = 2;
         const int tkC157 = 3;
+        const int tkC158 = 4;
 
         int AddMau(string ten, string noiDung, string cheDo)
         {
@@ -225,10 +226,10 @@ public sealed partial class MockRepository
             dvD1, tkKH, new DateTime(2026, 11, 30, 19, 0, 0), new DateTime(2026, 12, 6, 21, 0, 0), new DateTime(2026, 12, 1, 8, 30, 0));
         int kh3 = AddKh("KH-12/003", "Kế hoạch vệ sinh doanh trại tháng 12/2026",
             "Phân công các đại đội tổng dọn vệ sinh doanh trại, cảnh quan môi trường.",
-            dvD1, tkD1, new DateTime(2026, 12, 1, 7, 0, 0), new DateTime(2026, 12, 31, 17, 0, 0), new DateTime(2026, 12, 3, 9, 0, 0));
+            dvD1, tkKH, new DateTime(2026, 12, 1, 7, 0, 0), new DateTime(2026, 12, 31, 17, 0, 0), new DateTime(2026, 12, 3, 9, 0, 0));
         AddKh("KH-12/004", "Kế hoạch kiểm tra nội vụ tháng 12/2026",
             "Kiểm tra trật tự nội vụ vệ sinh tại các phòng ở và giảng đường.",
-            dvD1, tkD1, new DateTime(2026, 12, 1, 7, 0, 0), new DateTime(2026, 12, 31, 21, 0, 0), new DateTime(2026, 12, 3, 14, 0, 0));
+            dvC158, tkC158, new DateTime(2026, 12, 1, 7, 0, 0), new DateTime(2026, 12, 31, 21, 0, 0), new DateTime(2026, 12, 3, 14, 0, 0));
         int kh5 = AddKh("KH-12/005", "Kế hoạch huấn luyện điều lệnh tuần 2",
             "Huấn luyện điều lệnh đội ngũ cho các lớp chuyên ngành thuộc Đại đội 157.",
             dvC157, tkC157, new DateTime(2026, 12, 7, 14, 0, 0), new DateTime(2026, 12, 13, 17, 0, 0), new DateTime(2026, 12, 5, 10, 0, 0));
@@ -237,7 +238,7 @@ public sealed partial class MockRepository
             dvD1, tkKH, new DateTime(2026, 12, 1, 6, 0, 0), new DateTime(2026, 12, 31, 22, 0, 0), new DateTime(2026, 12, 5, 15, 0, 0));
         int kh7 = AddKh("KH-12/007", "Kế hoạch công tác thi đua, khen thưởng",
             "Bình xét thi đua, khen thưởng tổng kết cuối học kỳ I năm học 2026-2027.",
-            dvD1, tkD1, new DateTime(2026, 12, 10, 8, 0, 0), new DateTime(2026, 12, 31, 17, 0, 0), new DateTime(2026, 12, 8, 9, 0, 0));
+            dvD1, tkKH, new DateTime(2026, 12, 10, 8, 0, 0), new DateTime(2026, 12, 31, 17, 0, 0), new DateTime(2026, 12, 8, 9, 0, 0));
 
         int AddCv(string so, int? maKh, int dvQl, string ten, string nd, string loai,
             int? maLich, DateTime? ngayLich, string cheDo, DateTime bd, DateTime kt, DateTime? phatSinh,
@@ -467,6 +468,19 @@ public sealed partial class MockRepository
     public TaiKhoan? CurrentTaiKhoan => FindTaiKhoan(CurrentTaiKhoanId);
     public QuanNhan? CurrentQuanNhan => CurrentTaiKhoan is { } tk ? FindQuanNhan(tk.MaQuanNhan) : null;
     public int CurrentDonViId => CurrentQuanNhan is { } qn ? DonViHienTaiCuaQuanNhan(qn.MaQuanNhan) : 0;
+    public bool IsTopCommander
+    {
+        get
+        {
+            var tk = CurrentTaiKhoan;
+            var qn = CurrentQuanNhan;
+            var dv = FindDonVi(CurrentDonViId);
+            if (tk == null || qn == null || dv == null || dv.MaDonViCha.HasValue) return false;
+            var cv = FindChucVu(qn.MaChucVu);
+            return tk.TenDangNhap.Equals("tieudoan1", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(cv?.TenChucVu, "Tiểu đoàn trưởng", StringComparison.OrdinalIgnoreCase);
+        }
+    }
 
     public string CurrentDisplayName()
     {
@@ -808,6 +822,33 @@ public sealed partial class MockRepository
         {
             TrienKhais.Add(new TrienKhai { MaKeHoach = item.MaKeHoach, MaCongViecGoc = trienKhaiTu.Value.MaCongViecGoc, MaDonViNhan = trienKhaiTu.Value.MaDonViNhan });
         }
+        if (IsTopCommander)
+        {
+            var now = SystemDate.Date + DateTime.Now.TimeOfDay;
+            long hsId = _nextHoSoId++;
+            int dvDuyet = CurrentDonViId > 0 ? CurrentDonViId : item.MaDonViLap;
+            HoSoDeXuats.Add(new HoSoDeXuat
+            {
+                MaHoSo = hsId,
+                MaKeHoach = item.MaKeHoach,
+                MaNguoiTrinh = CurrentTaiKhoanId,
+                MaDonViNhanDau = dvDuyet,
+                TrinhLuc = now
+            });
+            LichSuDuyets.Add(new LichSuDuyet
+            {
+                MaHoSo = hsId,
+                SoBuoc = 1,
+                MaNguoiXuLy = CurrentTaiKhoanId,
+                MaDonViXuLy = dvDuyet,
+                HanhDong = "DUYET",
+                ThoiDiem = now,
+                YKien = "Tiểu đoàn trưởng ban hành trực tiếp."
+            });
+            AppendLog("BAN_HANH_KE_HOACH", "KE_HOACH", item.MaKeHoach.ToString(), item.SoKeHoach);
+            DataChanged?.Invoke();
+            return OpResult.Success("Đã lập và ban hành trực tiếp kế hoạch (Đã phê duyệt).", item.MaKeHoach);
+        }
         AppendLog("THEM_KE_HOACH", "KE_HOACH", item.MaKeHoach.ToString(), item.SoKeHoach);
         DataChanged?.Invoke();
         return OpResult.Success("Đã lập kế hoạch thành công.", item.MaKeHoach);
@@ -883,7 +924,7 @@ public sealed partial class MockRepository
         {
             if (cv.MaKeHoach is not int khId || FindKeHoach(khId) == null)
                 return OpResult.Fail("Công việc theo kế hoạch phải chọn kế hoạch hợp lệ.");
-            if (IsKeHoachFrozen(khId))
+            if (IsKeHoachFrozen(khId) && !IsTopCommander)
                 return OpResult.Fail("Không được thêm công việc vào kế hoạch đã trình hồ sơ.");
             item.MaKeHoach = khId;
         }
@@ -907,6 +948,30 @@ public sealed partial class MockRepository
         item.MaNguoiNhap = CurrentTaiKhoanId;
         item.NhapLuc = SystemDate.Date + DateTime.Now.TimeOfDay;
         CongViecs.Add(item);
+        if (item.Loai == "DOTXUAT" && IsTopCommander)
+        {
+            var now = item.NhapLuc;
+            long hsId = _nextHoSoId++;
+            int dvDuyet = CurrentDonViId > 0 ? CurrentDonViId : item.MaDonViQuanLy;
+            HoSoDeXuats.Add(new HoSoDeXuat
+            {
+                MaHoSo = hsId,
+                MaCongViec = item.MaCongViec,
+                MaNguoiTrinh = CurrentTaiKhoanId,
+                MaDonViNhanDau = dvDuyet,
+                TrinhLuc = now
+            });
+            LichSuDuyets.Add(new LichSuDuyet
+            {
+                MaHoSo = hsId,
+                SoBuoc = 1,
+                MaNguoiXuLy = CurrentTaiKhoanId,
+                MaDonViXuLy = dvDuyet,
+                HanhDong = "DUYET",
+                ThoiDiem = now,
+                YKien = "Tiểu đoàn trưởng ban hành trực tiếp."
+            });
+        }
         AppendLog("THEM_CONG_VIEC", "CONG_VIEC", item.MaCongViec.ToString(), item.SoCongViec);
         DataChanged?.Invoke();
         return OpResult.Success("Đã thêm công việc mới.", item.MaCongViec);

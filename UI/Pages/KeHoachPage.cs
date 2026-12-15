@@ -173,7 +173,8 @@ public partial class KeHoachPage : UserControl, IAppPage
         bool frozen = hasSel && repo.IsKeHoachFrozen(khId);
         btnEdit.Enabled = hasSel && !frozen;
         btnDelete.Enabled = hasSel && !frozen;
-        btnSubmit.Enabled = hasSel && !frozen;
+        btnSubmit.Visible = !repo.IsTopCommander;
+        btnSubmit.Enabled = hasSel && !frozen && !repo.IsTopCommander;
 
         if (_btnProcess != null)
         {
