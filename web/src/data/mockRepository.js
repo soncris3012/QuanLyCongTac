@@ -694,11 +694,56 @@ export function kiemTraXungDot(s, maQuanNhan, tu, den, excludeViecNhoId = 0) {
 export function nextSoKeHoach(s) { return `KH-12/${String(s.seq.keHoach).padStart(3, "0")}`; }
 export function nextSoCongViec(s) { return `CV-12/${String(s.seq.congViec).padStart(3, "0")}`; }
 
-export function buildDonViOptions(s, { includeAll = true, onlyBattalionAndCompany = false, activeOnly = true } = {}) {
+export function visibleDonViIdSet(s) {
+  const dvId = currentDonViId(s);
+  if (!dvId) return new Set(s.donVis.map((d) => d.maDonVi));
+  return new Set(layConChauDonVi(s, dvId, true));
+}
+
+export function isDonViVisible(s, maDonVi) {
+  if (!maDonVi) return false;
+  return visibleDonViIdSet(s).has(maDonVi);
+}
+
+export function isKeHoachVisible(s, kh) {
+  return Boolean(kh && isDonViVisible(s, kh.maDonViLap));
+}
+
+export function isCongViecVisible(s, cv) {
+  if (!cv) return false;
+  const scope = visibleDonViIdSet(s);
+  if (scope.has(cv.maDonViQuanLy)) return true;
+  return s.phanCongDonVis.some((p) => p.maCongViec === cv.maCongViec && scope.has(p.maDonVi));
+}
+
+export function isHoSoVisible(s, hs) {
+  if (!hs) return false;
+  const scope = visibleDonViIdSet(s);
+  if (scope.has(hs.maDonViNhanDau)) return true;
+  const st = trangThaiHoSoCuaHoSo(s, hs.maHoSo);
+  if (st.maDonViDangCho && scope.has(st.maDonViDangCho)) return true;
+  const kh = hs.maKeHoach ? findKeHoach(s, hs.maKeHoach) : null;
+  if (kh && scope.has(kh.maDonViLap)) return true;
+  const cv = hs.maCongViec ? findCongViec(s, hs.maCongViec) : null;
+  if (cv && scope.has(cv.maDonViQuanLy)) return true;
+  return false;
+}
+
+export function isQuanNhanVisible(s, maQuanNhan) {
+  return isDonViVisible(s, donViHienTaiCuaQuanNhan(s, maQuanNhan));
+}
+
+export function isTaiKhoanVisible(s, tk) {
+  return Boolean(tk && isQuanNhanVisible(s, tk.maQuanNhan));
+}
+
+export function buildDonViOptions(s, { includeAll = true, onlyBattalionAndCompany = false, activeOnly = true, scoped = true } = {}) {
   const opts = [];
+  const scope = scoped ? visibleDonViIdSet(s) : null;
   if (includeAll) opts.push({ value: 0, label: "-- Tất cả --" });
   for (const dv of s.donVis) {
     if (activeOnly && !dv.hoatDong) continue;
+    if (scope && !scope.has(dv.maDonVi)) continue;
     if (onlyBattalionAndCompany && dv.capDonVi !== "TIEUDOAN" && dv.capDonVi !== "DAIDOI") continue;
     const prefix = dv.capDonVi === "LOPCN" ? "   ↳ " : "";
     opts.push({ value: dv.maDonVi, label: prefix + tenDonViDayDu(s, dv.maDonVi) });

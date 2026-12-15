@@ -3,22 +3,31 @@ import { ModalDialog } from "../components/ModalDialog.jsx";
 import ActionButton from "../components/ActionButton.jsx";
 import {
   buildDonViOptions,
+  congViecsCuaKeHoach,
   donViHienTaiCuaQuanNhan,
   findBaoCaoCaNhan,
   findBaoCaoTapThe,
   findCongViec,
   findDonVi,
+  findHoSoById,
+  findKeHoach,
   findViecNho,
+  fmtDateTime,
   fmtShortDt,
+  formatCheDoDanhGia,
+  formatHanhDongDuyet,
   isCongViecDuocPhanCong,
+  isCongViecVisible,
   kiemTraXungDot,
   layToTienDonVi,
+  lichSuCuaHoSo,
   tenDonViDayDu,
+  tenNguoiDungTaiKhoan,
   trangThaiHoSoCuaHoSo,
 } from "../data/mockRepository.js";
 
 export function PhanCongDonViModal({ state, initialCongViecId = 0, editPC = null, onSubmit, onClose }) {
-  const validCvs = state.congViecs.filter((c) => isCongViecDuocPhanCong(state, c.maCongViec));
+  const validCvs = state.congViecs.filter((c) => isCongViecVisible(state, c) && isCongViecDuocPhanCong(state, c.maCongViec));
   const dvOpts = buildDonViOptions(state, { includeAll: false, onlyBattalionAndCompany: false, activeOnly: true });
 
   const [maCongViec, setMaCongViec] = useState(
@@ -287,6 +296,156 @@ export function LichBanModal({ state, onSubmit, onClose }) {
   );
 }
 
+export function HoSoNoiDungPanel({ state, maHoSo }) {
+  const hs = findHoSoById(state, maHoSo);
+  if (!hs) return <div style={{ padding: 10, color: "#6b7280" }}>Chưa chọn hồ sơ.</div>;
+  const kh = hs.maKeHoach ? findKeHoach(state, hs.maKeHoach) : null;
+  const cv = hs.maCongViec ? findCongViec(state, hs.maCongViec) : null;
+  const tasks = kh ? congViecsCuaKeHoach(state, kh.maKeHoach) : [];
+  const st = trangThaiHoSoCuaHoSo(state, maHoSo);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "4px 2px" }}>
+      <div className="info-banner" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "3px 16px", margin: 0 }}>
+        <div>
+          <strong>Đối tượng:</strong>{" "}
+          {kh ? `Kế hoạch ${kh.soKeHoach}` : cv ? `Công việc đột xuất ${cv.soCongViec}` : `HS-${maHoSo}`}
+        </div>
+        <div><strong>Trạng thái:</strong> {st.tenTrangThaiHienThi}</div>
+        <div style={{ gridColumn: "1 / -1" }}>
+          <strong>Tiêu đề:</strong> {kh ? kh.tenKeHoach : cv?.tenCongViec || ""}
+        </div>
+        <div>
+          <strong>Đơn vị đề xuất:</strong>{" "}
+          {kh ? tenDonViDayDu(state, kh.maDonViLap) : cv ? tenDonViDayDu(state, cv.maDonViQuanLy) : ""}
+        </div>
+        <div><strong>Người trình:</strong> {tenNguoiDungTaiKhoan(state, hs.maNguoiTrinh)}</div>
+        <div>
+          <strong>Thời gian thực hiện:</strong>{" "}
+          {kh ? `${fmtDateTime(kh.batDau)} → ${fmtDateTime(kh.ketThuc)}` : cv ? `${fmtDateTime(cv.batDau)} → ${fmtDateTime(cv.ketThuc)}` : ""}
+        </div>
+        <div><strong>Thời điểm trình:</strong> {fmtDateTime(hs.trinhLuc)}</div>
+      </div>
+
+      <div>
+        <div style={{ fontWeight: 700, color: "#1e4e79", marginBottom: 3 }}>
+          {kh ? "Nội dung chi tiết kế hoạch:" : "Nội dung chi tiết công việc đột xuất:"}
+        </div>
+        <div
+          style={{
+            background: "#f8fafc",
+            border: "1px solid #cbd5e1",
+            borderRadius: 3,
+            padding: "7px 10px",
+            whiteSpace: "pre-wrap",
+            lineHeight: 1.45,
+          }}
+        >
+          {(kh ? kh.noiDung : cv?.noiDung)?.trim() || "(Chưa có nội dung chi tiết)"}
+        </div>
+      </div>
+
+      {kh && (
+        <div>
+          <div style={{ fontWeight: 700, color: "#1e4e79", marginBottom: 3 }}>
+            Các công việc triển khai trong kế hoạch ({tasks.length}):
+          </div>
+          {tasks.length === 0 ? (
+            <div style={{ color: "#6b7280", fontStyle: "italic" }}>Chưa có công việc con.</div>
+          ) : (
+            <div style={{ maxHeight: 170, overflowY: "auto", border: "1px solid #cbd5e1" }}>
+              <table className="qt-table">
+                <thead>
+                  <tr>
+                    <th>Số CV</th>
+                    <th>Tên công việc</th>
+                    <th>Đơn vị QL</th>
+                    <th>Thời gian</th>
+                    <th>Chế độ</th>
+                    <th>Nội dung</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tasks.map((t) => (
+                    <tr key={t.maCongViec}>
+                      <td className="td-bold">{t.soCongViec}</td>
+                      <td>{t.tenCongViec}</td>
+                      <td>{tenDonViDayDu(state, t.maDonViQuanLy)}</td>
+                      <td className="td-center">{fmtDateTime(t.batDau)} - {fmtDateTime(t.ketThuc)}</td>
+                      <td className="td-center">{formatCheDoDanhGia(t.cheDoDanhGia)}</td>
+                      <td>{t.noiDung}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ChiTietHoSoModal({ state, maHoSo, isFinal, onSelectAction, onClose }) {
+  const historyRows = lichSuCuaHoSo(state, maHoSo);
+  return (
+    <ModalDialog
+      title={`Chi tiết nội dung hồ sơ #${maHoSo}`}
+      wide
+      onClose={onClose}
+      footer={
+        <>
+          {!isFinal && onSelectAction && (
+            <>
+              <ActionButton icon="/icons/send.png" onClick={() => onSelectAction("TIEPNHAN")}>Tiếp nhận</ActionButton>
+              <ActionButton icon="/icons/check_green.png" variant="primary" onClick={() => onSelectAction("DUYET")}>Phê duyệt</ActionButton>
+              <ActionButton icon="/icons/delete.png" onClick={() => onSelectAction("TUCHOI")}>Từ chối</ActionButton>
+            </>
+          )}
+          <ActionButton onClick={onClose}>Đóng</ActionButton>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <HoSoNoiDungPanel state={state} maHoSo={maHoSo} />
+        <div>
+          <div style={{ fontWeight: 700, color: "#1e4e79", marginBottom: 4 }}>Lịch sử duyệt ({historyRows.length} bước):</div>
+          <div style={{ maxHeight: 140, overflowY: "auto", border: "1px solid #cbd5e1" }}>
+            <table className="qt-table">
+              <thead>
+                <tr>
+                  <th>Bước</th>
+                  <th>Đơn vị xử lý</th>
+                  <th>Người xử lý</th>
+                  <th>Hành động</th>
+                  <th>Thời điểm</th>
+                  <th>Ý kiến</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyRows.length === 0 ? (
+                  <tr><td colSpan={6} className="empty-row">Chưa có bước xử lý nào.</td></tr>
+                ) : (
+                  historyRows.map((h) => (
+                    <tr key={h.soBuoc}>
+                      <td className="td-center">{h.soBuoc}</td>
+                      <td>{tenDonViDayDu(state, h.maDonViXuLy)}</td>
+                      <td>{tenNguoiDungTaiKhoan(state, h.maNguoiXuLy)}</td>
+                      <td className="td-center">{formatHanhDongDuyet(h.hanhDong)}</td>
+                      <td className="td-center">{fmtDateTime(h.thoiDiem)}</td>
+                      <td>{h.yKien}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </ModalDialog>
+  );
+}
+
 export function XuLyHoSoModal({ state, maHoSo, initialAction = "TIEPNHAN", onSubmit, onClose }) {
   const st = trangThaiHoSoCuaHoSo(state, maHoSo);
   const waitDvId = st.maDonViDangCho || 1;
@@ -305,7 +464,8 @@ export function XuLyHoSoModal({ state, maHoSo, initialAction = "TIEPNHAN", onSub
 
   return (
     <ModalDialog
-      title={`Xử lý hồ sơ #${maHoSo}`}
+      title={`Xử lý / Phê duyệt hồ sơ #${maHoSo}`}
+      wide
       onClose={onClose}
       footer={
         <>
@@ -315,6 +475,8 @@ export function XuLyHoSoModal({ state, maHoSo, initialAction = "TIEPNHAN", onSub
       }
     >
       {err && <div className="warn-banner">{err}</div>}
+      <HoSoNoiDungPanel state={state} maHoSo={maHoSo} />
+      <hr style={{ border: "none", borderTop: "1px solid #d1d5db", margin: "10px 0" }} />
       <div className="form-grid">
         <label className="form-label">Đơn vị đang xử lý:</label>
         <strong>{tenDonViDayDu(state, waitDvId)}</strong>

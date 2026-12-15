@@ -3,13 +3,20 @@ import { ModalDialog } from "../components/ModalDialog.jsx";
 import ActionButton from "../components/ActionButton.jsx";
 import {
   buildDonViOptions,
+  congViecsCuaKeHoach,
   findCongViec,
   findKeHoach,
+  fmtDateTime,
+  formatCheDoDanhGia,
+  isDonViVisible,
   isKeHoachFrozen,
+  isKeHoachVisible,
   layToTienDonVi,
   nextSoCongViec,
   nextSoKeHoach,
   tenDonViDayDu,
+  tenNguoiDungTaiKhoan,
+  trangThaiHoSoCuaKeHoach,
 } from "../data/mockRepository.js";
 
 export function KeHoachModal({ state, editItem = null, onSubmit, onClose }) {
@@ -72,7 +79,7 @@ export function KeHoachModal({ state, editItem = null, onSubmit, onClose }) {
         <label className="form-label">Triển khai từ công việc:</label>
         <select className="qt-select" value={trienKhaiKey} onChange={(e) => setTrienKhaiKey(e.target.value)}>
           <option value="">-- Không (Kế hoạch độc lập) --</option>
-          {state.phanCongDonVis.map((pc) => {
+          {state.phanCongDonVis.filter((pc) => isDonViVisible(state, pc.maDonVi)).map((pc) => {
             const cv = findCongViec(state, pc.maCongViec);
             return (
               <option key={`${pc.maCongViec}:${pc.maDonVi}`} value={`${pc.maCongViec}:${pc.maDonVi}`}>
@@ -95,7 +102,7 @@ export function KeHoachModal({ state, editItem = null, onSubmit, onClose }) {
 export function CongViecModal({ state, editItem = null, onSubmit, onClose }) {
   const dvOpts = buildDonViOptions(state, { includeAll: false, onlyBattalionAndCompany: false, activeOnly: true });
   const unfrozenPlans = state.keHoachs.filter(
-    (k) => !isKeHoachFrozen(state, k.maKeHoach) || editItem?.maKeHoach === k.maKeHoach
+    (k) => isKeHoachVisible(state, k) && (!isKeHoachFrozen(state, k.maKeHoach) || editItem?.maKeHoach === k.maKeHoach)
   );
 
   const [soCongViec, setSoCongViec] = useState(editItem?.soCongViec || nextSoCongViec(state));
@@ -386,6 +393,98 @@ export function TrinhHoSoModal({ state, maKeHoach = null, maCongViec = null, onS
             <option key={id} value={id}>{tenDonViDayDu(state, id)}</option>
           ))}
         </select>
+      </div>
+    </ModalDialog>
+  );
+}
+
+export function ChiTietKeHoachModal({ state, kh, onTrinh, onClose }) {
+  if (!kh) return null;
+  const st = trangThaiHoSoCuaKeHoach(state, kh.maKeHoach);
+  const frozen = isKeHoachFrozen(state, kh.maKeHoach);
+  const tasks = congViecsCuaKeHoach(state, kh.maKeHoach);
+
+  return (
+    <ModalDialog
+      title={`Chi tiết kế hoạch: ${kh.soKeHoach}`}
+      wide
+      onClose={onClose}
+      footer={
+        <>
+          {!frozen && onTrinh && (
+            <ActionButton icon="/icons/send.png" variant="primary" onClick={() => onTrinh(kh.maKeHoach)}>
+              Trình hồ sơ phê duyệt
+            </ActionButton>
+          )}
+          <ActionButton onClick={onClose}>Đóng</ActionButton>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="info-banner" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 16px" }}>
+          <div><strong>Số kế hoạch:</strong> {kh.soKeHoach}</div>
+          <div><strong>Trạng thái hồ sơ:</strong> {st.tenTrangThaiHienThi}</div>
+          <div style={{ gridColumn: "1 / -1" }}><strong>Tên kế hoạch:</strong> {kh.tenKeHoach}</div>
+          <div><strong>Đơn vị lập:</strong> {tenDonViDayDu(state, kh.maDonViLap)}</div>
+          <div><strong>Người lập:</strong> {tenNguoiDungTaiKhoan(state, kh.maNguoiLap)}</div>
+          <div><strong>Thời gian:</strong> {fmtDateTime(kh.batDau)} → {fmtDateTime(kh.ketThuc)}</div>
+          <div><strong>Ngày lập:</strong> {fmtDateTime(kh.nhapLuc)}</div>
+        </div>
+
+        <div>
+          <div style={{ fontWeight: 700, color: "#1e4e79", marginBottom: 4 }}>Nội dung chi tiết kế hoạch:</div>
+          <div
+            style={{
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
+              borderRadius: 3,
+              padding: "8px 10px",
+              whiteSpace: "pre-wrap",
+              lineHeight: 1.5,
+              minHeight: 54,
+            }}
+          >
+            {kh.noiDung?.trim() || "(Chưa có mô tả nội dung chi tiết)"}
+          </div>
+        </div>
+
+        <div>
+          <div style={{ fontWeight: 700, color: "#1e4e79", marginBottom: 4 }}>
+            Danh sách công việc thuộc kế hoạch ({tasks.length}):
+          </div>
+          {tasks.length === 0 ? (
+            <div style={{ color: "#6b7280", fontStyle: "italic", padding: "6px 0" }}>
+              Kế hoạch này chưa có công việc con nào.
+            </div>
+          ) : (
+            <div style={{ maxHeight: 220, overflowY: "auto", border: "1px solid #cbd5e1" }}>
+              <table className="qt-table">
+                <thead>
+                  <tr>
+                    <th>Số CV</th>
+                    <th>Tên công việc</th>
+                    <th>Đơn vị QL</th>
+                    <th>Thời gian</th>
+                    <th>Chế độ</th>
+                    <th>Nội dung công việc</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tasks.map((cv) => (
+                    <tr key={cv.maCongViec}>
+                      <td className="td-bold">{cv.soCongViec}</td>
+                      <td>{cv.tenCongViec}</td>
+                      <td>{tenDonViDayDu(state, cv.maDonViQuanLy)}</td>
+                      <td className="td-center">{fmtDateTime(cv.batDau)}<br />{fmtDateTime(cv.ketThuc)}</td>
+                      <td className="td-center">{formatCheDoDanhGia(cv.cheDoDanhGia)}</td>
+                      <td>{cv.noiDung}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </ModalDialog>
   );

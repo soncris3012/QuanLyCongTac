@@ -16,7 +16,7 @@ import { LichBanPage, PhanCongDonViPage, ViecNhoCaNhanPage } from "./pages/PhanC
 import HoSoDuyetPage from "./pages/HoSoDuyetPage.jsx";
 import { BaoCaoCaNhanPage, BaoCaoTapThePage } from "./pages/BaoCaoPages.jsx";
 import { DanhGiaCaNhanPage, DanhGiaTapThePage } from "./pages/DanhGiaPages.jsx";
-import { DanhMucPage, DonViPage, QuanNhanPage } from "./pages/ToChucPages.jsx";
+import { DonViPage, QuanNhanPage } from "./pages/ToChucPages.jsx";
 import { NhatKyPage, SaoLuuPage, TaiKhoanPage } from "./pages/QuanTriPages.jsx";
 import {
   RepoActions,
@@ -158,26 +158,26 @@ export default function App() {
 
   const renderPage = () => {
     const common = { state, runAction, showAlert };
+    const pageKey = `${activePage}-${state.currentTaiKhoanId}`;
     switch (activePage) {
-      case "kehoach": return <KeHoachPage {...common} />;
-      case "congviec": return <CongViecPage {...common} />;
-      case "maucongviec": return <MauCongViecPage {...common} />;
-      case "lichdinhky": return <LichDinhKyPage {...common} />;
-      case "phancongdonvi": return <PhanCongDonViPage {...common} />;
-      case "viecnho": return <ViecNhoCaNhanPage {...common} />;
-      case "lichban": return <LichBanPage {...common} />;
-      case "hosoduyet": return <HoSoDuyetPage {...common} />;
-      case "baocaotapthe": return <BaoCaoTapThePage {...common} />;
-      case "baocaocanhan": return <BaoCaoCaNhanPage {...common} />;
-      case "danhgiatapthe": return <DanhGiaTapThePage {...common} />;
-      case "danhgiacanhan": return <DanhGiaCaNhanPage {...common} />;
-      case "donvi": return <DonViPage {...common} />;
-      case "quannhan": return <QuanNhanPage {...common} />;
-      case "danhmuc": return <DanhMucPage {...common} />;
-      case "taikhoan": return <TaiKhoanPage {...common} />;
-      case "nhatky": return <NhatKyPage {...common} />;
-      case "saoluu": return <SaoLuuPage {...common} />;
-      default: return <KeHoachPage {...common} />;
+      case "kehoach": return <KeHoachPage key={pageKey} {...common} />;
+      case "congviec": return <CongViecPage key={pageKey} {...common} />;
+      case "maucongviec": return <MauCongViecPage key={pageKey} {...common} />;
+      case "lichdinhky": return <LichDinhKyPage key={pageKey} {...common} />;
+      case "phancongdonvi": return <PhanCongDonViPage key={pageKey} {...common} />;
+      case "viecnho": return <ViecNhoCaNhanPage key={pageKey} {...common} />;
+      case "lichban": return <LichBanPage key={pageKey} {...common} />;
+      case "hosoduyet": return <HoSoDuyetPage key={pageKey} {...common} />;
+      case "baocaotapthe": return <BaoCaoTapThePage key={pageKey} {...common} />;
+      case "baocaocanhan": return <BaoCaoCaNhanPage key={pageKey} {...common} />;
+      case "danhgiatapthe": return <DanhGiaTapThePage key={pageKey} {...common} />;
+      case "danhgiacanhan": return <DanhGiaCaNhanPage key={pageKey} {...common} />;
+      case "donvi": return <DonViPage key={pageKey} {...common} />;
+      case "quannhan": return <QuanNhanPage key={pageKey} {...common} />;
+      case "taikhoan": return <TaiKhoanPage key={pageKey} {...common} />;
+      case "nhatky": return <NhatKyPage key={pageKey} {...common} />;
+      case "saoluu": return <SaoLuuPage key={pageKey} {...common} />;
+      default: return <KeHoachPage key={pageKey} {...common} />;
     }
   };
 

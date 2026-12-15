@@ -16,6 +16,8 @@ import {
   formatLoaiNhanXet,
   formatTrangThaiThamGia,
   formatVaiTro,
+  isDonViVisible,
+  isQuanNhanVisible,
   tenDonViDayDu,
   tenNguoiDungTaiKhoan,
 } from "../data/mockRepository.js";
@@ -48,6 +50,8 @@ export function BaoCaoTapThePage({ state, runAction }) {
 
   const filtered = useMemo(() => {
     return state.phanCongDonVis.filter((p) => {
+      const cv = findCongViec(state, p.maCongViec);
+      if (!isDonViVisible(state, p.maDonVi) && !(cv && isDonViVisible(state, cv.maDonViQuanLy))) return false;
       if (cvFilter > 0 && p.maCongViec !== cvFilter) return false;
       if (dvFilter > 0 && p.maDonVi !== dvFilter) return false;
       const latest = baoCaoTapTheMoiNhat(state, p.maCongViec, p.maDonVi);
@@ -287,8 +291,12 @@ export function BaoCaoCaNhanPage({ state, runAction }) {
   );
   const [modal, setModal] = useState(null);
 
+  const visibleVns = useMemo(() => state.viecNhos.filter((v) => isDonViVisible(state, v.maDonVi)), [state]);
+
   const filtered = useMemo(() => {
     return state.phanCongCaNhans.filter((p) => {
+      const vn = findViecNho(state, p.maViecNho);
+      if (!(vn && isDonViVisible(state, vn.maDonVi)) && !isQuanNhanVisible(state, p.maQuanNhan)) return false;
       if (vnFilter > 0 && p.maViecNho !== vnFilter) return false;
       const latest = baoCaoCaNhanMoiNhat(state, p.maViecNho, p.maQuanNhan);
       if (kqFilter === "CHUA_BAO_CAO" && latest) return false;
@@ -321,7 +329,7 @@ export function BaoCaoCaNhanPage({ state, runAction }) {
             <label>Việc nhỏ:</label>
             <select className="qt-select" style={{ minWidth: 210 }} value={vnFilter} onChange={(e) => { setVnFilter(Number(e.target.value)); pg.resetPage(); }}>
               <option value={0}>-- Tất cả --</option>
-              {state.viecNhos.map((v) => <option key={v.maViecNho} value={v.maViecNho}>{v.tenViecNho}</option>)}
+              {visibleVns.map((v) => <option key={v.maViecNho} value={v.maViecNho}>{v.tenViecNho}</option>)}
             </select>
           </div>
           <div className="filter-field">

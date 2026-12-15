@@ -14,7 +14,9 @@ import {
   findQuanNhan,
   fmtDateTime,
   formatCapDonVi,
+  isQuanNhanVisible,
   tenDonViDayDu,
+  visibleDonViIdSet,
 } from "../data/mockRepository.js";
 import {
   DanhMucModal,
@@ -42,25 +44,25 @@ export function DonViPage({ state, runAction, showAlert }) {
   const [modal, setModal] = useState(null);
 
   const flatRows = useMemo(() => {
+    const scope = visibleDonViIdSet(state);
+    const scopedDvs = state.donVis.filter((d) => scope.has(d.maDonVi));
     const key = searchText.trim().toLowerCase();
     const match = (d) => (!key || d.tenDonVi.toLowerCase().includes(key) || d.kyHieu.toLowerCase().includes(key)) && (!capFilter || d.capDonVi === capFilter);
     const hasFilter = Boolean(key || capFilter);
     const out = [];
-    const visit = (parentId, depth) => {
-      const children = state.donVis.filter((d) => (d.maDonViCha || null) === parentId);
-      for (const dv of children) {
-        const hasChild = state.donVis.some((c) => c.maDonViCha === dv.maDonVi);
-        if (!hasFilter || match(dv)) {
-          out.push({ ...dv, depth, hasChild });
-        }
-        if (hasFilter || expandedIds[dv.maDonVi]) {
-          visit(dv.maDonVi, depth + 1);
-        }
+    const visitNode = (dv, depth) => {
+      const children = scopedDvs.filter((c) => c.maDonViCha === dv.maDonVi);
+      if (!hasFilter || match(dv)) {
+        out.push({ ...dv, depth, hasChild: children.length > 0 });
+      }
+      if (hasFilter || expandedIds[dv.maDonVi]) {
+        for (const child of children) visitNode(child, depth + 1);
       }
     };
-    visit(null, 0);
+    const roots = scopedDvs.filter((d) => !d.maDonViCha || !scope.has(d.maDonViCha));
+    for (const root of roots) visitNode(root, 0);
     return out;
-  }, [state.donVis, searchText, capFilter, expandedIds]);
+  }, [state, searchText, capFilter, expandedIds]);
 
   const activeDV = selectedId ? findDonVi(state, selectedId) : null;
 
@@ -193,6 +195,7 @@ export function QuanNhanPage({ state, runAction, showAlert }) {
   const filtered = useMemo(() => {
     const k = keyText.trim().toLowerCase();
     return state.quanNhans.filter((q) => {
+      if (!isQuanNhanVisible(state, q.maQuanNhan)) return false;
       if (k && !q.soHieu.toLowerCase().includes(k) && !q.hoTen.toLowerCase().includes(k)) return false;
       if (dvFilter > 0 && donViHienTaiCuaQuanNhan(state, q.maQuanNhan) !== dvFilter) return false;
       if (cbFilter > 0 && q.maCapBac !== cbFilter) return false;

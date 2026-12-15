@@ -14,6 +14,8 @@ import {
   fmtDateTime,
   formatCheDoDanhGia,
   formatKetQuaBaoCao,
+  isDonViVisible,
+  isQuanNhanVisible,
   tenDonViDayDu,
   tenNguoiDungTaiKhoan,
 } from "../data/mockRepository.js";
@@ -38,6 +40,7 @@ export function DanhGiaTapThePage({ state, runAction }) {
   const filtered = useMemo(() => {
     return state.baoCaoTapThes.filter((bc) => {
       const cv = findCongViec(state, bc.maCongViec);
+      if (!isDonViVisible(state, bc.maDonVi) && !(cv && isDonViVisible(state, cv.maDonViQuanLy))) return false;
       if (dvFilter > 0 && bc.maDonVi !== dvFilter) return false;
       if (cheDoFilter && cv?.cheDoDanhGia !== cheDoFilter) return false;
       return true;
@@ -186,6 +189,7 @@ export function DanhGiaCaNhanPage({ state, runAction }) {
   const filtered = useMemo(() => {
     return state.baoCaoCaNhans.filter((bc) => {
       const vn = findViecNho(state, bc.maViecNho);
+      if (!(vn && isDonViVisible(state, vn.maDonVi)) && !isQuanNhanVisible(state, bc.maQuanNhan)) return false;
       const cv = vn ? findCongViec(state, vn.maCongViec) : null;
       if (cheDoFilter && cv?.cheDoDanhGia !== cheDoFilter) return false;
       return true;

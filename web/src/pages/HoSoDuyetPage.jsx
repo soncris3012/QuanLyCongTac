@@ -9,12 +9,13 @@ import {
   findKeHoach,
   fmtDateTime,
   formatHanhDongDuyet,
+  isHoSoVisible,
   lichSuCuaHoSo,
   tenDonViDayDu,
   tenNguoiDungTaiKhoan,
   trangThaiHoSoCuaHoSo,
 } from "../data/mockRepository.js";
-import { XuLyHoSoModal } from "../dialogs/NghiepVuDialogs.jsx";
+import { ChiTietHoSoModal, HoSoNoiDungPanel, XuLyHoSoModal } from "../dialogs/NghiepVuDialogs.jsx";
 
 function toggleInList(arr, id) {
   return arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id];
@@ -25,7 +26,8 @@ export default function HoSoDuyetPage({ state, runAction }) {
   const [dvChoFilter, setDvChoFilter] = useState(0);
   const [stFilter, setStFilter] = useState("");
   const [checkedIds, setCheckedIds] = useState([]);
-  const [selectedId, setSelectedId] = useState(state.hoSoDeXuats[0]?.maHoSo || null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [activeTab, setActiveTab] = useState("noidung");
   const [modal, setModal] = useState(null);
 
   const dvOpts = buildDonViOptions(state, { includeAll: true, onlyBattalionAndCompany: true, activeOnly: false });
@@ -33,6 +35,7 @@ export default function HoSoDuyetPage({ state, runAction }) {
   const filtered = useMemo(() => {
     const k = keyText.trim().toLowerCase();
     return state.hoSoDeXuats.filter((hs) => {
+      if (!isHoSoVisible(state, hs)) return false;
       const st = trangThaiHoSoCuaHoSo(state, hs.maHoSo);
       const kh = hs.maKeHoach ? findKeHoach(state, hs.maKeHoach) : null;
       const cv = hs.maCongViec ? findCongViec(state, hs.maCongViec) : null;
@@ -45,7 +48,7 @@ export default function HoSoDuyetPage({ state, runAction }) {
   }, [state, keyText, dvChoFilter, stFilter]);
 
   const pg = usePagination(filtered);
-  const activeId = checkedIds[0] || selectedId;
+  const activeId = checkedIds[0] || selectedId || filtered[0]?.maHoSo || null;
   const activeSt = activeId ? trangThaiHoSoCuaHoSo(state, activeId) : null;
   const isFinal = activeSt && (activeSt.hanhDongCuoi === "DUYET" || activeSt.hanhDongCuoi === "TUCHOI");
   const historyRows = activeId ? lichSuCuaHoSo(state, activeId) : [];
@@ -55,10 +58,11 @@ export default function HoSoDuyetPage({ state, runAction }) {
       <div className="page-header-bar">
         <h1 className="page-title">HỒ SƠ ĐỀ XUẤT &amp; PHÊ DUYỆT</h1>
         <div className="action-btn-group">
-          <ActionButton icon="/icons/send.png" disabled={!activeId || isFinal} onClick={() => setModal({ maHoSo: activeId, action: "TIEPNHAN" })}>Tiếp nhận</ActionButton>
-          <ActionButton icon="/icons/assign.png" disabled={!activeId || isFinal} onClick={() => setModal({ maHoSo: activeId, action: "CHUYEN" })}>Chuyển cấp trên</ActionButton>
-          <ActionButton icon="/icons/check_green.png" disabled={!activeId || isFinal} onClick={() => setModal({ maHoSo: activeId, action: "DUYET" })}>Phê duyệt</ActionButton>
-          <ActionButton icon="/icons/delete.png" disabled={!activeId || isFinal} onClick={() => setModal({ maHoSo: activeId, action: "TUCHOI" })}>Từ chối</ActionButton>
+          <ActionButton icon="/icons/page_plan.png" disabled={!activeId} onClick={() => setModal({ type: "detail", maHoSo: activeId })}>Xem nội dung</ActionButton>
+          <ActionButton icon="/icons/send.png" disabled={!activeId || isFinal} onClick={() => setModal({ type: "xuly", maHoSo: activeId, action: "TIEPNHAN" })}>Tiếp nhận</ActionButton>
+          <ActionButton icon="/icons/assign.png" disabled={!activeId || isFinal} onClick={() => setModal({ type: "xuly", maHoSo: activeId, action: "CHUYEN" })}>Chuyển cấp trên</ActionButton>
+          <ActionButton icon="/icons/check_green.png" disabled={!activeId || isFinal} onClick={() => setModal({ type: "xuly", maHoSo: activeId, action: "DUYET" })}>Phê duyệt</ActionButton>
+          <ActionButton icon="/icons/delete.png" disabled={!activeId || isFinal} onClick={() => setModal({ type: "xuly", maHoSo: activeId, action: "TUCHOI" })}>Từ chối</ActionButton>
         </div>
       </div>
 
@@ -94,8 +98,9 @@ export default function HoSoDuyetPage({ state, runAction }) {
             rowKey={(r) => r.maHoSo}
             checkedKeys={checkedIds}
             onToggleCheck={(id) => setCheckedIds((p) => toggleInList(p, id))}
-            selectedKey={selectedId}
+            selectedKey={activeId}
             onSelectRow={(r) => setSelectedId(r.maHoSo)}
+            onDoubleClickRow={(r) => setModal({ type: "detail", maHoSo: r.maHoSo })}
             columns={[
               { label: "Mã hồ sơ", align: "center", className: "td-bold", render: (r) => `HS-${String(r.maHoSo).padStart(3, "0")}` },
               { label: "Loại đối tượng", align: "center", render: (r) => (r.maKeHoach != null ? "Kế hoạch" : "Công việc đột xuất") },
@@ -133,30 +138,46 @@ export default function HoSoDuyetPage({ state, runAction }) {
         <div className="split-handle" />
         <div className="split-bottom">
           <div className="tabs-header">
-            <button type="button" className="tab-btn active">
+            <button type="button" className={`tab-btn ${activeTab === "noidung" ? "active" : ""}`} onClick={() => setActiveTab("noidung")}>
+              Nội dung đề xuất
+            </button>
+            <button type="button" className={`tab-btn ${activeTab === "history" ? "active" : ""}`} onClick={() => setActiveTab("history")}>
               Lịch sử xử lý hồ sơ ({historyRows.length})
             </button>
           </div>
-          <div className="tab-body">
-            <DataTable
-              hasCheckbox={false}
-              rows={historyRows}
-              rowKey={(r) => r.soBuoc}
-              columns={[
-                { label: "Bước", align: "center", key: "soBuoc" },
-                { label: "Đơn vị xử lý", render: (r) => tenDonViDayDu(state, r.maDonViXuLy) },
-                { label: "Người xử lý", render: (r) => tenNguoiDungTaiKhoan(state, r.maNguoiXuLy) },
-                { label: "Hành động", align: "center", render: (r) => formatHanhDongDuyet(r.hanhDong) },
-                { label: "Đơn vị nhận", render: (r) => tenDonViDayDu(state, r.maDonViNhan || 0) },
-                { label: "Thời điểm", align: "center", render: (r) => fmtDateTime(r.thoiDiem) },
-                { label: "Ý kiến xử lý", key: "yKien" },
-              ]}
-            />
+          <div className="tab-body" style={{ padding: activeTab === "noidung" ? "8px 10px" : 0, overflowY: "auto" }}>
+            {activeTab === "noidung" && <HoSoNoiDungPanel state={state} maHoSo={activeId} />}
+            {activeTab === "history" && (
+              <DataTable
+                hasCheckbox={false}
+                rows={historyRows}
+                rowKey={(r) => r.soBuoc}
+                columns={[
+                  { label: "Bước", align: "center", key: "soBuoc" },
+                  { label: "Đơn vị xử lý", render: (r) => tenDonViDayDu(state, r.maDonViXuLy) },
+                  { label: "Người xử lý", render: (r) => tenNguoiDungTaiKhoan(state, r.maNguoiXuLy) },
+                  { label: "Hành động", align: "center", render: (r) => formatHanhDongDuyet(r.hanhDong) },
+                  { label: "Đơn vị nhận", render: (r) => tenDonViDayDu(state, r.maDonViNhan || 0) },
+                  { label: "Thời điểm", align: "center", render: (r) => fmtDateTime(r.thoiDiem) },
+                  { label: "Ý kiến xử lý", key: "yKien" },
+                ]}
+              />
+            )}
           </div>
         </div>
       </div>
 
-      {modal && (
+      {modal?.type === "detail" && (
+        <ChiTietHoSoModal
+          state={state}
+          maHoSo={modal.maHoSo}
+          isFinal={isFinal}
+          onClose={() => setModal(null)}
+          onSelectAction={(act) => setModal({ type: "xuly", maHoSo: modal.maHoSo, action: act })}
+        />
+      )}
+
+      {modal?.type === "xuly" && (
         <XuLyHoSoModal
           state={state}
           maHoSo={modal.maHoSo}

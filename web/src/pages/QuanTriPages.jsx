@@ -4,11 +4,14 @@ import DataTable from "../components/DataTable.jsx";
 import PaginationBar from "../components/PaginationBar.jsx";
 import { usePagination } from "../components/usePagination.js";
 import {
+  coQuyen,
+  currentDonViId,
   donViHienTaiCuaQuanNhan,
   exportRowsToCsv,
   findQuanNhan,
   findTaiKhoan,
   fmtDateTime,
+  isTaiKhoanVisible,
   tenDonViDayDu,
   tenNguoiDungTaiKhoan,
 } from "../data/mockRepository.js";
@@ -32,6 +35,7 @@ export function TaiKhoanPage({ state, runAction, showAlert }) {
   const filtered = useMemo(() => {
     const k = keyText.trim().toLowerCase();
     return state.taiKhoans.filter((tk) => {
+      if (!isTaiKhoanVisible(state, tk)) return false;
       const qn = findQuanNhan(state, tk.maQuanNhan);
       if (!k) return true;
       return tk.tenDangNhap.toLowerCase().includes(k) || qn?.hoTen.toLowerCase().includes(k) || qn?.soHieu.toLowerCase().includes(k);
@@ -180,6 +184,10 @@ export function NhatKyPage({ state, showAlert }) {
     return [...state.nhatKys]
       .sort((a, b) => b.maNhatKy - a.maNhatKy)
       .filter((nk) => {
+        if (nk.maTaiKhoan) {
+          const tk = findTaiKhoan(state, nk.maTaiKhoan);
+          if (tk && !isTaiKhoanVisible(state, tk)) return false;
+        }
         if (loaiFilter && !nk.doiTuong.includes(loaiFilter) && !nk.loaiThaoTac.includes(loaiFilter)) return false;
         if (k) {
           const user = tenNguoiDungTaiKhoan(state, nk.maTaiKhoan).toLowerCase();
@@ -262,11 +270,14 @@ export function SaoLuuPage({ state, runAction }) {
   const [selectedId, setSelectedId] = useState(null);
   const [modal, setModal] = useState(false);
 
+  const canBackup = coQuyen(state, state.currentTaiKhoanId, "QUAN_TRI_SAO_LUU", currentDonViId(state));
+
   const filtered = useMemo(() => {
+    if (!canBackup) return [];
     return [...state.lichSuSaoLuus]
       .sort((a, b) => b.maLan - a.maLan)
       .filter((s) => !loaiFilter || s.loai === loaiFilter);
-  }, [state.lichSuSaoLuus, loaiFilter]);
+  }, [state.lichSuSaoLuus, loaiFilter, canBackup]);
 
   const pg = usePagination(filtered);
 
@@ -275,7 +286,7 @@ export function SaoLuuPage({ state, runAction }) {
       <div className="page-header-bar">
         <h1 className="page-title">LỊCH SỬ SAO LƯU &amp; PHỤC HỒI</h1>
         <div className="action-btn-group">
-          <ActionButton icon="/icons/backup.png" onClick={() => setModal(true)}>Ghi nhận sao lưu / phục hồi</ActionButton>
+          <ActionButton icon="/icons/backup.png" disabled={!canBackup} onClick={() => setModal(true)}>Ghi nhận sao lưu / phục hồi</ActionButton>
         </div>
       </div>
 

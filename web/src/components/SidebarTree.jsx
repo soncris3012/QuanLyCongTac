@@ -55,7 +55,6 @@ export const NAV_GROUPS = [
     items: [
       { key: "donvi", label: "Đơn vị", icon: "/icons/org_tree.png" },
       { key: "quannhan", label: "Quân nhân & quá trình công tác", icon: "/icons/users.png" },
-      { key: "danhmuc", label: "Danh mục (Cấp bậc, Chức vụ, Mức đánh giá)", icon: "/icons/catalog.png" },
     ],
   },
   {

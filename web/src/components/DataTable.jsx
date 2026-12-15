@@ -8,6 +8,7 @@ export default function DataTable({
   onToggleCheck,
   selectedKey = null,
   onSelectRow,
+  onDoubleClickRow,
   rowKey,
   emptyText = "Không có dữ liệu phù hợp.",
 }) {
@@ -41,6 +42,7 @@ export default function DataTable({
                   key={k}
                   className={isSelected ? "selected" : ""}
                   onClick={() => onSelectRow && onSelectRow(row, k)}
+                  onDoubleClick={() => onDoubleClickRow && onDoubleClickRow(row, k)}
                 >
                   {hasCheckbox && (
                     <td

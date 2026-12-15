@@ -7,6 +7,7 @@ import {
   baoCaoCuaCongViec,
   buildDonViOptions,
   caNhanCuaViecNho,
+  congViecsCuaKeHoach,
   danhGiaTapTheMoiNhat,
   exportRowsToCsv,
   findEffectiveHoSoForCongViec,
@@ -24,7 +25,10 @@ import {
   formatThuTrongTuan,
   formatVaiTro,
   isCongViecFrozen,
+  isCongViecVisible,
+  isDonViVisible,
   isKeHoachFrozen,
+  isKeHoachVisible,
   lichSuCuaHoSo,
   phanCongCuaCongViec,
   tenDonViDayDu,
@@ -33,6 +37,7 @@ import {
   viecNhoCuaCongViec,
 } from "../data/mockRepository.js";
 import {
+  ChiTietKeHoachModal,
   CongViecModal,
   KeHoachModal,
   LichDinhKyModal,
@@ -55,6 +60,7 @@ export function KeHoachPage({ state, runAction, showAlert }) {
   const [trangThai, setTrangThai] = useState("");
   const [checkedIds, setCheckedIds] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
+  const [detailTab, setDetailTab] = useState("noidung");
   const [modal, setModal] = useState(null);
 
   const dvOpts = buildDonViOptions(state, { includeAll: true, onlyBattalionAndCompany: true, activeOnly: false });
@@ -62,6 +68,7 @@ export function KeHoachPage({ state, runAction, showAlert }) {
   const filtered = useMemo(() => {
     const key = tenText.trim().toLowerCase();
     return state.keHoachs.filter((kh) => {
+      if (!isKeHoachVisible(state, kh)) return false;
       if (key && !kh.tenKeHoach.toLowerCase().includes(key) && !kh.soKeHoach.toLowerCase().includes(key)) return false;
       if (dvId > 0 && kh.maDonViLap !== dvId) return false;
       const st = trangThaiHoSoCuaKeHoach(state, kh.maKeHoach).tenTrangThaiHienThi;
@@ -71,9 +78,10 @@ export function KeHoachPage({ state, runAction, showAlert }) {
   }, [state, tenText, dvId, trangThai]);
 
   const pg = usePagination(filtered);
-  const activeId = checkedIds[0] || selectedId;
+  const activeId = checkedIds[0] || selectedId || filtered[0]?.maKeHoach || null;
   const activeKH = activeId ? findKeHoach(state, activeId) : null;
-  const frozen = activeId ? isKeHoachFrozen(state, activeId) : false;
+  const frozen = activeKH ? isKeHoachFrozen(state, activeKH.maKeHoach) : false;
+  const activeTasks = activeKH ? congViecsCuaKeHoach(state, activeKH.maKeHoach) : [];
 
   const columns = [
     { label: "Số kế hoạch", key: "soKeHoach", className: "td-bold" },
@@ -100,6 +108,13 @@ export function KeHoachPage({ state, runAction, showAlert }) {
         <h1 className="page-title">KẾ HOẠCH CÔNG TÁC</h1>
         <div className="action-btn-group">
           <ActionButton icon="/icons/add.png" onClick={() => setModal({ type: "add" })}>Lập kế hoạch</ActionButton>
+          <ActionButton
+            icon="/icons/page_plan.png"
+            disabled={!activeKH}
+            onClick={() => activeKH && setModal({ type: "detail", item: activeKH })}
+          >
+            Xem nội dung
+          </ActionButton>
           <ActionButton
             icon="/icons/edit.png"
             disabled={!activeKH || frozen}
@@ -169,23 +184,91 @@ export function KeHoachPage({ state, runAction, showAlert }) {
       </div>
 
       <div className="page-body">
-        <DataTable
-          columns={columns}
-          rows={pg.slice}
-          rowKey={(r) => r.maKeHoach}
-          checkedKeys={checkedIds}
-          onToggleCheck={(id) => setCheckedIds((p) => toggleInList(p, id))}
-          selectedKey={selectedId}
-          onSelectRow={(r) => setSelectedId(r.maKeHoach)}
-        />
-        <PaginationBar
-          totalRecords={pg.total}
-          currentPage={pg.page}
-          pageSize={pg.pageSize}
-          onPageChange={pg.setPage}
-          onPageSizeChange={pg.setPageSize}
-        />
+        <div className="split-top">
+          <DataTable
+            columns={columns}
+            rows={pg.slice}
+            rowKey={(r) => r.maKeHoach}
+            checkedKeys={checkedIds}
+            onToggleCheck={(id) => setCheckedIds((p) => toggleInList(p, id))}
+            selectedKey={activeId}
+            onSelectRow={(r) => setSelectedId(r.maKeHoach)}
+            onDoubleClickRow={(r) => setModal({ type: "detail", item: r })}
+          />
+          <PaginationBar
+            totalRecords={pg.total}
+            currentPage={pg.page}
+            pageSize={pg.pageSize}
+            onPageChange={pg.setPage}
+            onPageSizeChange={pg.setPageSize}
+          />
+        </div>
+        <div className="split-handle" />
+        <div className="split-bottom">
+          <div className="tabs-header">
+            <button type="button" className={`tab-btn ${detailTab === "noidung" ? "active" : ""}`} onClick={() => setDetailTab("noidung")}>
+              Nội dung kế hoạch
+            </button>
+            <button type="button" className={`tab-btn ${detailTab === "cv" ? "active" : ""}`} onClick={() => setDetailTab("cv")}>
+              Công việc thuộc kế hoạch ({activeTasks.length})
+            </button>
+          </div>
+          <div className="tab-body" style={{ padding: detailTab === "noidung" ? "8px 10px" : 0, overflowY: "auto" }}>
+            {detailTab === "noidung" && (
+              activeKH ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px", fontSize: 12, color: "#374151" }}>
+                    <span><strong>Số KH:</strong> {activeKH.soKeHoach}</span>
+                    <span><strong>Tên kế hoạch:</strong> {activeKH.tenKeHoach}</span>
+                    <span><strong>Đơn vị lập:</strong> {tenDonViDayDu(state, activeKH.maDonViLap)}</span>
+                    <span><strong>Thời gian:</strong> {fmtDateTime(activeKH.batDau)} → {fmtDateTime(activeKH.ketThuc)}</span>
+                  </div>
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 3,
+                      padding: "8px 10px",
+                      whiteSpace: "pre-wrap",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    {activeKH.noiDung?.trim() || "(Chưa có mô tả nội dung chi tiết)"}
+                  </div>
+                </div>
+              ) : (
+                <div style={{ color: "#6b7280" }}>Chọn một kế hoạch để xem nội dung chi tiết.</div>
+              )
+            )}
+            {detailTab === "cv" && (
+              <DataTable
+                hasCheckbox={false}
+                rows={activeTasks}
+                rowKey={(r) => r.maCongViec}
+                emptyText="Kế hoạch này chưa có công việc con."
+                columns={[
+                  { label: "Số CV", className: "td-bold", key: "soCongViec" },
+                  { label: "Tên công việc", key: "tenCongViec" },
+                  { label: "Đơn vị quản lý", render: (r) => tenDonViDayDu(state, r.maDonViQuanLy) },
+                  { label: "Bắt đầu", align: "center", render: (r) => fmtDateTime(r.batDau) },
+                  { label: "Kết thúc", align: "center", render: (r) => fmtDateTime(r.ketThuc) },
+                  { label: "Chế độ", align: "center", render: (r) => formatCheDoDanhGia(r.cheDoDanhGia) },
+                  { label: "Nội dung công việc", key: "noiDung" },
+                ]}
+              />
+            )}
+          </div>
+        </div>
       </div>
+
+      {modal?.type === "detail" && (
+        <ChiTietKeHoachModal
+          state={state}
+          kh={modal.item}
+          onClose={() => setModal(null)}
+          onTrinh={(maKH) => setModal({ type: "trinh", maKeHoach: maKH })}
+        />
+      )}
 
       {modal?.type === "add" && (
         <KeHoachModal
@@ -236,20 +319,23 @@ export function CongViecPage({ state, runAction, showAlert }) {
   const [maKHFilter, setMaKHFilter] = useState(0);
   const [loaiFilter, setLoaiFilter] = useState("");
   const [checkedIds, setCheckedIds] = useState([]);
-  const [selectedId, setSelectedId] = useState(state.congViecs[0]?.maCongViec || null);
-  const [activeTab, setActiveTab] = useState("pcdv");
+  const [selectedId, setSelectedId] = useState(null);
+  const [activeTab, setActiveTab] = useState("noidung");
   const [modal, setModal] = useState(null);
+
+  const visiblePlans = useMemo(() => state.keHoachs.filter((k) => isKeHoachVisible(state, k)), [state]);
 
   const filtered = useMemo(() => {
     return state.congViecs.filter((c) => {
+      if (!isCongViecVisible(state, c)) return false;
       if (maKHFilter > 0 && c.maKeHoach !== maKHFilter) return false;
       if (loaiFilter && c.loai !== loaiFilter) return false;
       return true;
     });
-  }, [state.congViecs, maKHFilter, loaiFilter]);
+  }, [state, maKHFilter, loaiFilter]);
 
   const pg = usePagination(filtered);
-  const activeId = checkedIds[0] || selectedId;
+  const activeId = checkedIds[0] || selectedId || filtered[0]?.maCongViec || null;
   const activeCV = state.congViecs.find((c) => c.maCongViec === activeId) || null;
   const frozen = activeCV ? isCongViecFrozen(state, activeCV.maCongViec) : false;
 
@@ -319,7 +405,7 @@ export function CongViecPage({ state, runAction, showAlert }) {
             <label>Kế hoạch:</label>
             <select className="qt-select" style={{ minWidth: 230 }} value={maKHFilter} onChange={(e) => { setMaKHFilter(Number(e.target.value)); pg.resetPage(); }}>
               <option value={0}>-- Tất cả --</option>
-              {state.keHoachs.map((k) => <option key={k.maKeHoach} value={k.maKeHoach}>{k.soKeHoach} - {k.tenKeHoach}</option>)}
+              {visiblePlans.map((k) => <option key={k.maKeHoach} value={k.maKeHoach}>{k.soKeHoach} - {k.tenKeHoach}</option>)}
             </select>
           </div>
           <div className="filter-field">
@@ -365,6 +451,7 @@ export function CongViecPage({ state, runAction, showAlert }) {
         <div className="split-bottom">
           <div className="tabs-header">
             {[
+              ["noidung", "Nội dung công việc"],
               ["pcdv", `Phân công đơn vị (${pcdvRows.length})`],
               ["vn", `Việc nhỏ (${vnRows.length})`],
               ["bc", `Báo cáo tập thể (${bcRows.length})`],
@@ -375,7 +462,37 @@ export function CongViecPage({ state, runAction, showAlert }) {
               </button>
             ))}
           </div>
-          <div className="tab-body">
+          <div className="tab-body" style={{ padding: activeTab === "noidung" ? "8px 10px" : 0, overflowY: "auto" }}>
+            {activeTab === "noidung" && (
+              activeCV ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px", fontSize: 12, color: "#374151" }}>
+                    <span><strong>Số CV:</strong> {activeCV.soCongViec}</span>
+                    <span><strong>Tên công việc:</strong> {activeCV.tenCongViec}</span>
+                    <span><strong>Loại:</strong> {formatLoaiCongViec(activeCV.loai)}</span>
+                    <span><strong>Đơn vị QL:</strong> {tenDonViDayDu(state, activeCV.maDonViQuanLy)}</span>
+                    <span><strong>Chế độ:</strong> {formatCheDoDanhGia(activeCV.cheDoDanhGia)}</span>
+                    {activeCV.maKeHoach && (
+                      <span><strong>Thuộc KH:</strong> {findKeHoach(state, activeCV.maKeHoach)?.soKeHoach || ""}</span>
+                    )}
+                  </div>
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 3,
+                      padding: "8px 10px",
+                      whiteSpace: "pre-wrap",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    {activeCV.noiDung?.trim() || "(Chưa có mô tả nội dung công việc)"}
+                  </div>
+                </div>
+              ) : (
+                <div style={{ color: "#6b7280" }}>Chọn một công việc để xem nội dung chi tiết.</div>
+              )
+            )}
             {activeTab === "pcdv" && (
               <DataTable
                 hasCheckbox={false}
@@ -632,12 +749,13 @@ export function LichDinhKyPage({ state, runAction, showAlert }) {
 
   const filtered = useMemo(() => {
     return state.lichDinhKys.filter((l) => {
+      if (!isDonViVisible(state, l.maDonVi)) return false;
       if (dvFilter > 0 && l.maDonVi !== dvFilter) return false;
       if (hdFilter === 1 && !l.hoatDong) return false;
       if (hdFilter === 0 && l.hoatDong) return false;
       return true;
     });
-  }, [state.lichDinhKys, dvFilter, hdFilter]);
+  }, [state, dvFilter, hdFilter]);
 
   const pg = usePagination(filtered);
   const activeId = checkedIds[0] || selectedId;

@@ -15,6 +15,9 @@ import {
   fmtDateTime,
   formatLoaiLichBan,
   formatVaiTro,
+  isCongViecVisible,
+  isDonViVisible,
+  isQuanNhanVisible,
   kiemTraXungDot,
   tenDonViDayDu,
   tenNguoiDungTaiKhoan,
@@ -43,14 +46,18 @@ export function PhanCongDonViPage({ state, runAction, showAlert }) {
 
   const dvOpts = buildDonViOptions(state, { includeAll: true, onlyBattalionAndCompany: false, activeOnly: false });
 
+  const visibleCvs = useMemo(() => state.congViecs.filter((c) => isCongViecVisible(state, c)), [state]);
+
   const filtered = useMemo(() => {
     return state.phanCongDonVis.filter((p) => {
+      const cv = findCongViec(state, p.maCongViec);
+      if (!isDonViVisible(state, p.maDonVi) && !(cv && isDonViVisible(state, cv.maDonViQuanLy))) return false;
       if (cvFilter > 0 && p.maCongViec !== cvFilter) return false;
       if (dvFilter > 0 && p.maDonVi !== dvFilter) return false;
       if (vaiTroFilter && p.vaiTro !== vaiTroFilter) return false;
       return true;
     });
-  }, [state.phanCongDonVis, cvFilter, dvFilter, vaiTroFilter]);
+  }, [state, cvFilter, dvFilter, vaiTroFilter]);
 
   const pg = usePagination(filtered);
   const activeKey = checkedKeys[0] || selectedKey;
@@ -85,7 +92,7 @@ export function PhanCongDonViPage({ state, runAction, showAlert }) {
             <label>Công việc:</label>
             <select className="qt-select" style={{ minWidth: 210 }} value={cvFilter} onChange={(e) => { setCvFilter(Number(e.target.value)); pg.resetPage(); }}>
               <option value={0}>-- Tất cả --</option>
-              {state.congViecs.map((c) => <option key={c.maCongViec} value={c.maCongViec}>{c.soCongViec} - {c.tenCongViec}</option>)}
+              {visibleCvs.map((c) => <option key={c.maCongViec} value={c.maCongViec}>{c.soCongViec} - {c.tenCongViec}</option>)}
             </select>
           </div>
           <div className="filter-field">
@@ -165,16 +172,18 @@ export function ViecNhoCaNhanPage({ state, runAction, showAlert }) {
   const [modal, setModal] = useState(null);
 
   const dvOpts = buildDonViOptions(state, { includeAll: true, onlyBattalionAndCompany: false, activeOnly: false });
+  const visibleCvs = useMemo(() => state.congViecs.filter((c) => isCongViecVisible(state, c)), [state]);
 
   const filtered = useMemo(() => {
     const k = tenText.trim().toLowerCase();
     return state.viecNhos.filter((v) => {
+      if (!isDonViVisible(state, v.maDonVi)) return false;
       if (cvFilter > 0 && v.maCongViec !== cvFilter) return false;
       if (dvFilter > 0 && v.maDonVi !== dvFilter) return false;
       if (k && !v.tenViecNho.toLowerCase().includes(k) && !v.noiDung.toLowerCase().includes(k)) return false;
       return true;
     });
-  }, [state.viecNhos, cvFilter, dvFilter, tenText]);
+  }, [state, cvFilter, dvFilter, tenText]);
 
   const pg = usePagination(filtered);
   const activeVNId = checkedVN[0] || selectedVNId;
@@ -217,7 +226,7 @@ export function ViecNhoCaNhanPage({ state, runAction, showAlert }) {
             <label>Công việc gốc:</label>
             <select className="qt-select" style={{ minWidth: 190 }} value={cvFilter} onChange={(e) => { setCvFilter(Number(e.target.value)); pg.resetPage(); }}>
               <option value={0}>-- Tất cả --</option>
-              {state.congViecs.map((c) => <option key={c.maCongViec} value={c.maCongViec}>{c.soCongViec} - {c.tenCongViec}</option>)}
+              {visibleCvs.map((c) => <option key={c.maCongViec} value={c.maCongViec}>{c.soCongViec} - {c.tenCongViec}</option>)}
             </select>
           </div>
           <div className="filter-field">
@@ -348,6 +357,7 @@ export function LichBanPage({ state, runAction, showAlert }) {
   const filtered = useMemo(() => {
     const k = qnText.trim().toLowerCase();
     return state.lichBans.filter((lb) => {
+      if (!isQuanNhanVisible(state, lb.maQuanNhan)) return false;
       const qn = findQuanNhan(state, lb.maQuanNhan);
       const dvId = qn ? donViHienTaiCuaQuanNhan(state, qn.maQuanNhan) : 0;
       if (dvFilter > 0 && dvId !== dvFilter) return false;
