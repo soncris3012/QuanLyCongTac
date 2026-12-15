@@ -11,6 +11,7 @@ namespace QuanLyCongTac.UI.Pages;
 public partial class CongViecPage : UserControl, IAppPage
 {
     private readonly List<CongViec> _lastFiltered = [];
+    private Button? _btnProcess;
 
     public CongViecPage()
     {
@@ -100,6 +101,12 @@ public partial class CongViecPage : UserControl, IAppPage
             };
             flp.Controls.Add(btnView);
             flp.Controls.SetChildIndex(btnView, flp.Controls.GetChildIndex(btnAdd) + 1);
+
+            _btnProcess = new Button { Text = "Phê duyệt / Xử lý ▾" };
+            Setup(_btnProcess, "check_green");
+            _btnProcess.Click += OnProcessClick;
+            flp.Controls.Add(_btnProcess);
+            flp.Controls.SetChildIndex(_btnProcess, flp.Controls.GetChildIndex(btnSubmit) + 1);
         }
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
@@ -182,6 +189,13 @@ public partial class CongViecPage : UserControl, IAppPage
         btnAssign.Enabled = hasSel;
         btnSubmit.Enabled = cv != null && cv.Loai == "DOTXUAT" && !repo.IsCongViecFrozen(cvId);
 
+        if (_btnProcess != null)
+        {
+            var effHs = hasSel ? repo.FindEffectiveHoSoForCongViec(cvId) : null;
+            var effSt = effHs != null ? repo.TrangThaiHoSoCuaHoSo(effHs.MaHoSo) : null;
+            _btnProcess.Enabled = effHs != null && effSt != null && effSt.HanhDongCuoi is not ("DUYET" or "TUCHOI");
+        }
+
         gridAssign.Rows.Clear();
         gridSmall.Rows.Clear();
         gridReport.Rows.Clear();
@@ -255,6 +269,29 @@ public partial class CongViecPage : UserControl, IAppPage
                     step.YKien);
             }
         }
+    }
+
+    private void OnProcessClick(object? sender, EventArgs e)
+    {
+        int cvId = DataGridViewHelper.GetSelectedTag<int>(grid);
+        var repo = MockRepository.Instance;
+        var hs = cvId > 0 ? repo.FindEffectiveHoSoForCongViec(cvId) : null;
+        if (hs == null || _btnProcess == null) return;
+
+        var menu = new ContextMenuStrip();
+        void AddAction(string text, string code)
+        {
+            menu.Items.Add(text, null, (_, _) =>
+            {
+                using var dlg = new XuLyHoSoDialog(hs.MaHoSo, code);
+                if (dlg.ShowDialog(this) == DialogResult.OK) RefreshGrid();
+            });
+        }
+        AddAction("Phê duyệt", "DUYET");
+        AddAction("Từ chối", "TUCHOI");
+        AddAction("Tiếp nhận", "TIEPNHAN");
+        AddAction("Chuyển cấp trên", "CHUYEN");
+        menu.Show(_btnProcess, new Point(0, _btnProcess.Height));
     }
 
     private void OnAddClick(object? sender, EventArgs e)

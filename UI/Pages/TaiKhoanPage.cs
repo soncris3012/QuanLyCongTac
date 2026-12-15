@@ -23,10 +23,9 @@ public partial class TaiKhoanPage : UserControl, IAppPage
             new GridCol("Trạng thái", 115, false, DataGridViewContentAlignment.MiddleCenter));
 
         DataGridViewHelper.StyleReadOnlySubGrid(gridPerms,
-            new GridCol("Mã chức năng", 125),
-            new GridCol("Tên chức năng", 240, true),
-            new GridCol("Đơn vị phạm vi", 180),
-            new GridCol("Bao gồm cấp dưới", 125, false, DataGridViewContentAlignment.MiddleCenter));
+            new GridCol("Tên chức năng", 280, true),
+            new GridCol("Đơn vị phạm vi", 200),
+            new GridCol("Bao gồm cấp dưới", 130, false, DataGridViewContentAlignment.MiddleCenter));
 
         txtSearch.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OnFilterChanged(null, EventArgs.Empty); } };
         RefreshData();
@@ -114,7 +113,6 @@ public partial class TaiKhoanPage : UserControl, IAppPage
                 var cn = repo.ChucNangs.FirstOrDefault(x => x.MaChucNang == cq.MaChucNang);
                 var dv = repo.FindDonVi(cq.MaDonViPhamVi);
                 DataGridViewHelper.AddRowWithTag(gridPerms, cq,
-                    cq.MaChucNang,
                     cn?.TenChucNang ?? cq.MaChucNang,
                     dv != null ? $"{dv.TenDonVi} ({dv.KyHieu})" : string.Empty,
                     cq.BaoGomCapDuoi ? "Có" : "Không");

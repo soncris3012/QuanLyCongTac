@@ -9,6 +9,8 @@ namespace QuanLyCongTac.UI.Pages;
 
 public partial class KeHoachPage : UserControl, IAppPage
 {
+    private Button? _btnProcess;
+
     public KeHoachPage()
     {
         InitializeComponent();
@@ -61,6 +63,11 @@ public partial class KeHoachPage : UserControl, IAppPage
             };
             flp.Controls.Add(btnView);
             flp.Controls.SetChildIndex(btnView, flp.Controls.GetChildIndex(btnAdd) + 1);
+
+            _btnProcess = new Button { Text = "Phê duyệt / Xử lý ▾" };
+            Setup(_btnProcess, "check_green");
+            _btnProcess.Click += OnProcessClick;
+            flp.Controls.Add(_btnProcess);
         }
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
@@ -162,10 +169,41 @@ public partial class KeHoachPage : UserControl, IAppPage
     {
         int khId = DataGridViewHelper.GetSelectedTag<int>(grid);
         bool hasSel = khId > 0;
-        bool frozen = hasSel && MockRepository.Instance.IsKeHoachFrozen(khId);
+        var repo = MockRepository.Instance;
+        bool frozen = hasSel && repo.IsKeHoachFrozen(khId);
         btnEdit.Enabled = hasSel && !frozen;
         btnDelete.Enabled = hasSel && !frozen;
         btnSubmit.Enabled = hasSel && !frozen;
+
+        if (_btnProcess != null)
+        {
+            var hs = hasSel ? repo.HoSoDeXuats.FirstOrDefault(h => h.MaKeHoach == khId) : null;
+            var st = hs != null ? repo.TrangThaiHoSoCuaHoSo(hs.MaHoSo) : null;
+            _btnProcess.Enabled = hs != null && st != null && st.HanhDongCuoi is not ("DUYET" or "TUCHOI");
+        }
+    }
+
+    private void OnProcessClick(object? sender, EventArgs e)
+    {
+        int khId = DataGridViewHelper.GetSelectedTag<int>(grid);
+        var repo = MockRepository.Instance;
+        var hs = khId > 0 ? repo.HoSoDeXuats.FirstOrDefault(h => h.MaKeHoach == khId) : null;
+        if (hs == null || _btnProcess == null) return;
+
+        var menu = new ContextMenuStrip();
+        void AddAction(string text, string code)
+        {
+            menu.Items.Add(text, null, (_, _) =>
+            {
+                using var dlg = new XuLyHoSoDialog(hs.MaHoSo, code);
+                if (dlg.ShowDialog(this) == DialogResult.OK) RefreshGrid();
+            });
+        }
+        AddAction("Phê duyệt", "DUYET");
+        AddAction("Từ chối", "TUCHOI");
+        AddAction("Tiếp nhận", "TIEPNHAN");
+        AddAction("Chuyển cấp trên", "CHUYEN");
+        menu.Show(_btnProcess, new Point(0, _btnProcess.Height));
     }
 
     private void OnAddClick(object? sender, EventArgs e)
