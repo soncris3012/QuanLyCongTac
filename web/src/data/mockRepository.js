@@ -47,6 +47,7 @@ export function formatThuTrongTuan(thuISO) {
 
 export function formatHanhDongDuyet(hd) {
   if (hd === "MOI") return "Chờ tiếp nhận";
+  if (hd === "TRINH") return "Trình hồ sơ";
   if (hd === "TIEPNHAN") return "Tiếp nhận";
   if (hd === "CHUYEN") return "Chuyển cấp trên";
   if (hd === "DUYET") return "Phê duyệt";
@@ -205,6 +206,8 @@ export function createInitialStore() {
       { maChucNang: "NOP_BAO_CAO", tenChucNang: "Nộp báo cáo tập thể, tham gia thực tế và cá nhân" },
       { maChucNang: "DANH_GIA", tenChucNang: "Đánh giá kết quả công việc tập thể và cá nhân" },
       { maChucNang: "QUAN_TRI_SAO_LUU", tenChucNang: "Ghi nhận và theo dõi lịch sử sao lưu phục hồi" },
+      { maChucNang: "QUAN_TRI_TAI_KHOAN", tenChucNang: "Tạo, khóa/mở khóa và đặt lại mật khẩu tài khoản" },
+      { maChucNang: "QUAN_TRI_PHAN_QUYEN", tenChucNang: "Cấp và thu hồi quyền chức năng theo phạm vi đơn vị" },
       { maChucNang: "QUAN_LY_DON_VI", tenChucNang: "Quản lý cây đơn vị và trạng thái hoạt động đơn vị" },
       { maChucNang: "QUAN_LY_QUAN_SO", tenChucNang: "Quản lý quân nhân, quá trình công tác và nhân sự đơn vị" },
     ],

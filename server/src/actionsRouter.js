@@ -112,19 +112,17 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         if (String(matKhauMoi).trim().length < 4) {
           return fail("Mật khẩu mới phải có ít nhất 4 ký tự.");
         }
-        await runInTx(pool, async (tx) => {
-          const rs = await tx.request()
-            .input("id", sql.Int, nextTkId)
-            .query("SELECT MatKhauBam, TenDangNhap FROM dbo.TaiKhoan WHERE MaTaiKhoan = @id;");
-          const row = rs.recordset[0];
-          if (!row) throw new Error("Tài khoản không hợp lệ.");
-          if (row.MatKhauBam !== matKhauCu) throw new Error("Mật khẩu hiện tại không đúng.");
-          await tx.request()
-            .input("id", sql.Int, nextTkId)
-            .input("m", sql.VarChar(256), matKhauMoi)
-            .query("UPDATE dbo.TaiKhoan SET MatKhauBam = @m WHERE MaTaiKhoan = @id;");
-          await insertLog(tx, nextTkId, now, "DOI_MAT_KHAU", "TAI_KHOAN", nextTkId, row.TenDangNhap);
-        });
+        const rs = await pool.request()
+          .input("id", sql.Int, nextTkId)
+          .query("SELECT MatKhauBam FROM dbo.TaiKhoan WHERE MaTaiKhoan = @id;");
+        const row = rs.recordset[0];
+        if (!row) return fail("Tài khoản không hợp lệ.");
+        if (row.MatKhauBam !== matKhauCu) return fail("Mật khẩu hiện tại không đúng.");
+        await pool.request()
+          .input("MaTaiKhoanDich", sql.Int, nextTkId)
+          .input("MatKhauBamMoi", sql.NVarChar(255), matKhauMoi)
+          .input("MaTaiKhoanThucHien", sql.Int, nextTkId)
+          .execute("dbo.spDoiMatKhauTaiKhoan");
         result = ok("Đã cập nhật mật khẩu thành công.");
         break;
       }
@@ -748,61 +746,57 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         const [maQuanNhan, tenDangNhap = "", matKhau = ""] = args;
         const u = String(tenDangNhap).trim();
         if (!u || !matKhau) return fail("Tên đăng nhập và mật khẩu không được để trống.");
-        const newId = await runInTx(pool, async (tx) => {
-          const rs = await tx.request()
-            .input("qn", sql.Int, maQuanNhan)
-            .input("u", sql.NVarChar(100), u)
-            .input("p", sql.VarChar(256), matKhau)
-            .query("INSERT INTO dbo.TaiKhoan (MaQuanNhan, TenDangNhap, MatKhauBam, Khoa) VALUES (@qn, @u, @p, 0); SELECT CONVERT(int, SCOPE_IDENTITY()) AS Id;");
-          const id = rs.recordset[0].Id;
-          await insertLog(tx, nextTkId, now, "THEM_TAI_KHOAN", "TAI_KHOAN", id, u);
-          return id;
-        });
-        result = ok("Đã tạo tài khoản mới.", newId);
+        const r = await pool.request()
+          .input("MaQuanNhan", sql.Int, maQuanNhan)
+          .input("TenDangNhap", sql.NVarChar(100), u)
+          .input("MatKhauBam", sql.NVarChar(255), matKhau)
+          .input("MaTaiKhoanThucHien", sql.Int, nextTkId)
+          .output("MaTaiKhoanOut", sql.Int)
+          .execute("dbo.spTaoTaiKhoan");
+        result = ok("Đã tạo tài khoản mới.", r.output.MaTaiKhoanOut || 0);
         break;
       }
 
       case "daoKhoaTaiKhoan": {
         const [maTaiKhoan] = args;
         if (maTaiKhoan === nextTkId) return fail("Không thể tự khóa tài khoản đang đăng nhập.");
-        await runInTx(pool, async (tx) => {
-          const rs = await tx.request().input("id", sql.Int, maTaiKhoan).query(
-            "UPDATE dbo.TaiKhoan SET Khoa = CASE WHEN Khoa=1 THEN 0 ELSE 1 END OUTPUT inserted.Khoa WHERE MaTaiKhoan=@id;"
-          );
-          if (!rs.recordset[0]) throw new Error("Không tìm thấy tài khoản.");
-          await insertLog(tx, nextTkId, now, "KHOA_TAI_KHOAN", "TAI_KHOAN", maTaiKhoan, rs.recordset[0].Khoa ? "Khóa" : "Mở khóa");
-        });
-        result = ok();
+        const curRs = await pool.request()
+          .input("id", sql.Int, maTaiKhoan)
+          .query("SELECT Khoa FROM dbo.TaiKhoan WHERE MaTaiKhoan = @id;");
+        const cur = curRs.recordset[0];
+        if (!cur) return fail("Không tìm thấy tài khoản.");
+        const nextKhoa = !cur.Khoa;
+        await pool.request()
+          .input("MaTaiKhoanDich", sql.Int, maTaiKhoan)
+          .input("Khoa", sql.Bit, nextKhoa)
+          .input("MaTaiKhoanThucHien", sql.Int, nextTkId)
+          .execute("dbo.spCapNhatTrangThaiTaiKhoan");
+        result = ok(nextKhoa ? "Đã khóa tài khoản." : "Đã mở khóa tài khoản.");
         break;
       }
 
       case "capQuyen": {
         const [cq] = args;
-        await runInTx(pool, async (tx) => {
-          await tx.request()
-            .input("tk", sql.Int, cq.maTaiKhoan)
-            .input("cn", sql.VarChar(40), cq.maChucNang)
-            .input("dv", sql.Int, cq.maDonViPhamVi)
-            .input("bd", sql.Bit, Boolean(cq.baoGomCapDuoi))
-            .query("INSERT INTO dbo.CapQuyen (MaTaiKhoan, MaChucNang, MaDonViPhamVi, BaoGomCapDuoi) VALUES (@tk, @cn, @dv, @bd);");
-          await insertLog(tx, nextTkId, now, "CAP_QUYEN", "CAP_QUYEN", `${cq.maTaiKhoan}:${cq.maChucNang}:${cq.maDonViPhamVi}`, cq.baoGomCapDuoi ? "Bao gồm cấp dưới" : "Chỉ đơn vị này");
-        });
+        await pool.request()
+          .input("MaTaiKhoanDich", sql.Int, cq.maTaiKhoan)
+          .input("MaChucNang", sql.VarChar(30), cq.maChucNang)
+          .input("MaDonViPhamVi", sql.Int, cq.maDonViPhamVi)
+          .input("BaoGomCapDuoi", sql.Bit, Boolean(cq.baoGomCapDuoi))
+          .input("MaTaiKhoanThucHien", sql.Int, nextTkId)
+          .execute("dbo.spCapQuyen");
         result = ok("Đã cấp quyền thành công.");
         break;
       }
 
       case "thuHoiQuyen": {
         const [maTaiKhoan, maChucNang, maDonViPhamVi] = args;
-        await runInTx(pool, async (tx) => {
-          const rs = await tx.request()
-            .input("tk", sql.Int, maTaiKhoan)
-            .input("cn", sql.VarChar(40), maChucNang)
-            .input("dv", sql.Int, maDonViPhamVi)
-            .query("DELETE FROM dbo.CapQuyen WHERE MaTaiKhoan=@tk AND MaChucNang=@cn AND MaDonViPhamVi=@dv; SELECT @@ROWCOUNT AS Cnt;");
-          if (!rs.recordset[0]?.Cnt) throw new Error("Không tìm thấy phân quyền cần thu hồi.");
-          await insertLog(tx, nextTkId, now, "THU_HOI_QUYEN", "CAP_QUYEN", `${maTaiKhoan}:${maChucNang}:${maDonViPhamVi}`, "Thu hồi quyền");
-        });
-        result = ok();
+        await pool.request()
+          .input("MaTaiKhoanDich", sql.Int, maTaiKhoan)
+          .input("MaChucNang", sql.VarChar(30), maChucNang)
+          .input("MaDonViPhamVi", sql.Int, maDonViPhamVi)
+          .input("MaTaiKhoanThucHien", sql.Int, nextTkId)
+          .execute("dbo.spThuHoiQuyen");
+        result = ok("Đã thu hồi quyền.");
         break;
       }
 

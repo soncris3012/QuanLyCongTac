@@ -77,7 +77,8 @@ BEGIN TRY
     SELECT @tkD1, MaChucNang, @dvD1, 1 FROM dbo.ChucNang;
 
     INSERT INTO dbo.CapQuyen (MaTaiKhoan, MaChucNang, MaDonViPhamVi, BaoGomCapDuoi)
-    SELECT @tkKH, MaChucNang, @dvD1, 1 FROM dbo.ChucNang WHERE MaChucNang <> 'QUAN_TRI_SAO_LUU';
+    SELECT @tkKH, MaChucNang, @dvD1, 1 FROM dbo.ChucNang
+    WHERE MaChucNang NOT IN ('QUAN_TRI_SAO_LUU', 'QUAN_TRI_TAI_KHOAN', 'QUAN_TRI_PHAN_QUYEN');
 
     INSERT INTO dbo.CapQuyen (MaTaiKhoan, MaChucNang, MaDonViPhamVi, BaoGomCapDuoi)
     SELECT x.tk, c.fn, x.dv, CASE WHEN c.fn = 'XU_LY_HO_SO' THEN 0 ELSE 1 END
