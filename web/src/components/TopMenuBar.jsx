@@ -50,21 +50,8 @@ export default function TopMenuBar({
                 <img src="/icons/shield_key.png" alt="" /> Đổi mật khẩu
               </button>
               <div className="menubar-sep" />
-              <button type="button" className="menubar-action" onClick={() => runAction(onSqlConfig)}>
-                <img src="/icons/info.png" alt="" /> Cấu hình SQL Server...
-              </button>
-              {sqlConnected && (
-                <button type="button" className="menubar-action" onClick={() => runAction(onSyncSql)}>
-                  <img src="/icons/generate.png" alt="" /> Đồng bộ dữ liệu SQL
-                </button>
-              )}
-              <div className="menubar-sep" />
               <button type="button" className="menubar-action" onClick={() => runAction(onLogout)}>
                 <img src="/icons/go.png" alt="" /> Đăng xuất
-              </button>
-              <div className="menubar-sep" />
-              <button type="button" className="menubar-action" onClick={() => runAction(onResetData)}>
-                <img src="/icons/generate.png" alt="" /> Khôi phục dữ liệu ban đầu
               </button>
             </div>
           )}

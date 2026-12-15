@@ -65,7 +65,7 @@ export function GioiThieuModal({ onClose }) {
         </h3>
         <p style={{ margin: 0, color: "#374151", lineHeight: 1.5 }}>
           Phần mềm quản lý kế hoạch công tác, giao việc định kỳ và đột xuất, điều phối phân công đơn vị - cá nhân,
-          trình duyệt hồ sơ, báo cáo và đánh giá kết quả thực hiện theo đúng lược đồ DB <strong>QLKeHoachCongTac</strong>.
+          trình duyệt hồ sơ, báo cáo và đánh giá kết quả thực hiện tại Tiểu đoàn 1, Học viện Kỹ thuật Quân sự.
         </p>
         <p style={{ margin: "10px 0 0 0", color: "#6b7280" }}>Phiên bản: 1.0.0 | Đơn vị sử dụng: Tiểu đoàn 1</p>
       </div>
@@ -87,7 +87,7 @@ export function HuongDanModal({ onClose }) {
           <li><strong>Kế hoạch &amp; Lịch định kỳ:</strong> Lập kế hoạch, thêm công việc thuộc kế hoạch hoặc phát sinh đột xuất; quản lý mẫu công việc và sinh việc thường xuyên từ lịch định kỳ.</li>
           <li><strong>Trình &amp; Phê duyệt hồ sơ:</strong> Kế hoạch đã có công việc hoặc công việc đột xuất được trình lên cấp trên qua 4 bước (Tiếp nhận, Chuyển cấp trên trực tiếp, Phê duyệt, Từ chối). Sau khi trình, nội dung gốc được đóng băng.</li>
           <li><strong>Phân công đơn vị &amp; cá nhân:</strong> Công việc đã duyệt / thường xuyên phải giao đúng 1 đơn vị Chủ trì trước khi giao Phối hợp; kiểm tra xung đột lịch Cứng (chặn) và Mềm (cảnh báo xác nhận) khi giao quân nhân.</li>
-          <li><strong>Báo cáo &amp; Đánh giá (Append-only):</strong> Không sửa/xóa bản ghi cũ mà bổ sung lần mới. Báo cáo Không hoàn thành hoặc Vắng/Miễn phải nhập lý do; công việc Chất lượng hoàn thành phải chọn mức đánh giá.</li>
+          <li><strong>Báo cáo &amp; Đánh giá:</strong> Lưu đầy đủ lịch sử các lần báo cáo và đánh giá, không ghi đè bản ghi cũ. Báo cáo Không hoàn thành hoặc Vắng/Miễn phải nhập lý do; công việc Chất lượng hoàn thành phải chọn mức đánh giá.</li>
         </ol>
       </div>
     </ModalDialog>

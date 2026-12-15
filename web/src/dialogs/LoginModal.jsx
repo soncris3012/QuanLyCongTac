@@ -70,33 +70,23 @@ export default function LoginModal({ state, onLogin, onClose, allowCancel = true
                   />
 
                   <span />
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginTop: 4 }}>
-                    {onOpenSqlConfig ? (
-                      <button type="button" className="btn-action" onClick={onOpenSqlConfig}>
-                        <img src="/icons/info.png" alt="" className="btn-icon" />
-                        <span>Cấu hình SQL</span>
+                  <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginTop: 4 }}>
+                    <button type="submit" className="btn-action" disabled={busy} style={{ flexDirection: "row-reverse" }}>
+                      <img src="/icons/go.png" alt="" className="btn-icon" />
+                      <span>{busy ? "Đang xử lý..." : "Đăng nhập"}</span>
+                    </button>
+                    {allowCancel && (
+                      <button type="button" className="btn-action" onClick={onClose}>
+                        Hủy bỏ
                       </button>
-                    ) : <span />}
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button type="submit" className="btn-action" disabled={busy} style={{ flexDirection: "row-reverse" }}>
-                        <img src="/icons/go.png" alt="" className="btn-icon" />
-                        <span>{busy ? "Đang xử lý..." : "Đăng nhập"}</span>
-                      </button>
-                      {allowCancel && (
-                        <button type="button" className="btn-action" onClick={onClose}>
-                          Hủy bỏ
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
           </div>
           <div className="login-footer-line">
-            {sqlStatus?.connected
-              ? `Học viện KTQS  |  SQL Server: ${sqlStatus.config?.endpoint || "QLKeHoachCongTac"}`
-              : "Học viện Kỹ thuật Quân sự - Tiểu đoàn 1 (Chế độ cục bộ)"}
+            © Học viện Kỹ thuật Quân sự — Tiểu đoàn 1
           </div>
         </div>
       </form>
