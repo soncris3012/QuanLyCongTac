@@ -448,11 +448,15 @@ export function ChiTietHoSoModal({ state, maHoSo, isFinal, onSelectAction, onClo
 
 export function XuLyHoSoModal({ state, maHoSo, initialAction = "TIEPNHAN", onSubmit, onClose }) {
   const st = trangThaiHoSoCuaHoSo(state, maHoSo);
-  const waitDvId = st.maDonViDangCho || 1;
+  const isDecided = st.hanhDongCuoi === "DUYET" || st.hanhDongCuoi === "TUCHOI";
+  const waitDvId = isDecided ? (st.maDonViXuLy || 1) : (st.maDonViDangCho || 1);
   const dvXuLy = findDonVi(state, waitDvId);
   const parentDv = dvXuLy?.maDonViCha ? findDonVi(state, dvXuLy.maDonViCha) : null;
 
-  const [hanhDong, setHanhDong] = useState(initialAction);
+  const defaultAction = isDecided
+    ? (st.hanhDongCuoi === "DUYET" ? "TUCHOI" : "DUYET")
+    : initialAction;
+  const [hanhDong, setHanhDong] = useState(defaultAction);
   const [yKien, setYKien] = useState("");
   const [err, setErr] = useState("");
 
@@ -464,7 +468,7 @@ export function XuLyHoSoModal({ state, maHoSo, initialAction = "TIEPNHAN", onSub
 
   return (
     <ModalDialog
-      title={`Xử lý / Phê duyệt hồ sơ #${maHoSo}`}
+      title={isDecided ? `Sửa quyết định hồ sơ #${maHoSo}` : `Xử lý / Phê duyệt hồ sơ #${maHoSo}`}
       wide
       onClose={onClose}
       footer={
@@ -482,8 +486,8 @@ export function XuLyHoSoModal({ state, maHoSo, initialAction = "TIEPNHAN", onSub
         <strong>{tenDonViDayDu(state, waitDvId)}</strong>
         <label className="form-label">Hành động (*):</label>
         <select className="qt-select" value={hanhDong} onChange={(e) => setHanhDong(e.target.value)}>
-          <option value="TIEPNHAN">Tiếp nhận hồ sơ</option>
-          <option value="CHUYEN">Chuyển cấp trên trực tiếp</option>
+          {!isDecided && <option value="TIEPNHAN">Tiếp nhận hồ sơ</option>}
+          {!isDecided && <option value="CHUYEN">Chuyển cấp trên trực tiếp</option>}
           <option value="DUYET">Phê duyệt hồ sơ</option>
           <option value="TUCHOI">Từ chối hồ sơ</option>
         </select>

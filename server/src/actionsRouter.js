@@ -775,6 +775,28 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         break;
       }
 
+      case "datLaiMatKhau": {
+        const [maTaiKhoanDich, matKhauMoi = ""] = args;
+        if (String(matKhauMoi).trim().length < 4) return fail("Mật khẩu mới phải có ít nhất 4 ký tự.");
+        await pool.request()
+          .input("MaTaiKhoanDich", sql.Int, maTaiKhoanDich)
+          .input("MatKhauBamMoi", sql.NVarChar(255), String(matKhauMoi).trim())
+          .input("MaTaiKhoanThucHien", sql.Int, nextTkId)
+          .execute("dbo.spDoiMatKhauTaiKhoan");
+        result = ok("Đã đặt lại mật khẩu thành công.");
+        break;
+      }
+
+      case "diemDanhNhanhTheoDonVi": {
+        const [maBaoCao] = args;
+        await pool.request()
+          .input("MaBaoCao", sql.BigInt, maBaoCao)
+          .input("MaTaiKhoan", sql.Int, nextTkId)
+          .execute("dbo.spDiemDanhNhanhTheoDonVi");
+        result = ok("Đã điểm danh nhanh quân số Có mặt theo đơn vị.");
+        break;
+      }
+
       case "capQuyen": {
         const [cq] = args;
         await pool.request()

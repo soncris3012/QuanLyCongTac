@@ -1254,6 +1254,16 @@ export const RepoActions = {
     const ns = cloneState(state);
     const hs = { maHoSo: ns.seq.hoSo++, maKeHoach, maCongViec, maNguoiTrinh: ns.currentTaiKhoanId, maDonViNhanDau, trinhLuc: nowSystemIso(ns.systemDate) };
     ns.hoSoDeXuats.push(hs);
+    ns.lichSuDuyets.push({
+      maHoSo: hs.maHoSo,
+      soBuoc: 1,
+      maNguoiXuLy: ns.currentTaiKhoanId,
+      maDonViXuLy: dvNguon,
+      hanhDong: "TRINH",
+      maDonViNhan: null,
+      thoiDiem: hs.trinhLuc,
+      yKien: "Đã trình hồ sơ phê duyệt.",
+    });
     appendLog(ns, "TRINH_HO_SO", "HO_SO", hs.maHoSo, `Đơn vị nhận đầu: ${tenDonViDayDu(ns, maDonViNhanDau)}`);
     return { nextState: ns, res: ok("Đã trình hồ sơ đề xuất phê duyệt.", hs.maHoSo) };
   },
@@ -1267,9 +1277,15 @@ export const RepoActions = {
     if (!coQuyen(state, state.currentTaiKhoanId, "XU_LY_HO_SO", maDonViXuLy)) return { nextState: state, res: fail("Tài khoản không có quyền xử lý hồ sơ tại đơn vị này.") };
 
     const st = trangThaiHoSoCuaHoSo(state, maHoSo);
-    if (st.hanhDongCuoi === "DUYET" || st.hanhDongCuoi === "TUCHOI") return { nextState: state, res: fail("Hồ sơ đã kết thúc (Đã duyệt / Từ chối), không thể thao tác thêm.") };
+    let donViCho = st.maDonViDangCho;
+    if (st.hanhDongCuoi === "DUYET" || st.hanhDongCuoi === "TUCHOI") {
+      if (hanhDong !== "DUYET" && hanhDong !== "TUCHOI") {
+        return { nextState: state, res: fail("Hồ sơ đã kết thúc; chỉ có thể sửa lại quyết định (Phê duyệt / Từ chối) tại đơn vị đã xử lý.") };
+      }
+      donViCho = st.maDonViXuLy ?? maDonViXuLy;
+    }
     if (hanhDong === "TIEPNHAN" && st.hanhDongCuoi === "TIEPNHAN") return { nextState: state, res: fail("Hồ sơ đã được tiếp nhận ở bước hiện tại.") };
-    if (st.maDonViDangCho !== maDonViXuLy) return { nextState: state, res: fail(`Hồ sơ đang chờ đơn vị khác xử lý (${tenDonViDayDu(state, st.maDonViDangCho)}).`) };
+    if (donViCho !== maDonViXuLy) return { nextState: state, res: fail(`Hồ sơ đang chờ đơn vị khác xử lý (${tenDonViDayDu(state, donViCho)}).`) };
 
     if (hanhDong === "CHUYEN") {
       if (!maDonViNhan || maDonViNhan === maDonViXuLy) return { nextState: state, res: fail("Chuyển hồ sơ cần chọn đơn vị cấp trên nhận.") };
@@ -1300,6 +1316,44 @@ export const RepoActions = {
     ns.baoCaoTapThes.push(bc);
     appendLog(ns, "NOP_BAO_CAO", "PHAN_CONG_DON_VI", `${maCongViec}:${maDonVi}`, `Lần ${bc.lanBaoCao} - ${ketQua}`);
     return { nextState: ns, res: ok(`Đã nộp báo cáo tập thể lần ${bc.lanBaoCao}.`, bc.maBaoCao) };
+  },
+
+  diemDanhNhanhTheoDonVi(state, maBaoCao) {
+    const bc = state.baoCaoTapThes.find((b) => b.maBaoCao === maBaoCao);
+    if (!bc) return { nextState: state, res: fail("Báo cáo tập thể không tồn tại.") };
+    if (!coQuyen(state, state.currentTaiKhoanId, "NOP_BAO_CAO", bc.maDonVi)) {
+      return { nextState: state, res: fail("Không có quyền điểm danh trong phạm vi đơn vị này.") };
+    }
+    const ns = cloneState(state);
+    const dvSet = new Set(layConChauDonVi(ns, bc.maDonVi, true));
+    let count = 0;
+    for (const qt of ns.quaTrinhDonVis) {
+      if (qt.denLuc != null || !dvSet.has(qt.maDonVi)) continue;
+      const qn = findQuanNhan(ns, qt.maQuanNhan);
+      if (!qn || !qn.hoatDong) continue;
+      if (ns.thamGiaThucTes.some((t) => t.maBaoCao === maBaoCao && t.maQuanNhan === qn.maQuanNhan)) continue;
+      ns.thamGiaThucTes.push({ maBaoCao, maQuanNhan: qn.maQuanNhan, trangThai: "COMAT", lyDo: "" });
+      count++;
+    }
+    appendLog(ns, "DIEM_DANH_NHANH", "THAM_GIA_THUC_TE", maBaoCao, `Điểm danh Có mặt cho ${count} quân nhân`);
+    return { nextState: ns, res: ok(count > 0 ? `Đã điểm danh Có mặt cho ${count} quân nhân thuộc đơn vị.` : "Tất cả quân nhân thuộc đơn vị đã được điểm danh.") };
+  },
+
+  datLaiMatKhau(state, maTaiKhoanDich, matKhauMoi) {
+    const pass = String(matKhauMoi || "").trim();
+    if (pass.length < 4) return { nextState: state, res: fail("Mật khẩu mới phải có ít nhất 4 ký tự.") };
+    const ns = cloneState(state);
+    const tk = findTaiKhoan(ns, maTaiKhoanDich);
+    if (!tk) return { nextState: state, res: fail("Không tìm thấy tài khoản.") };
+    if (maTaiKhoanDich !== ns.currentTaiKhoanId) {
+      const dvDich = donViHienTaiCuaQuanNhan(ns, tk.maQuanNhan) || currentDonViId(ns);
+      if (!coQuyen(ns, ns.currentTaiKhoanId, "QUAN_TRI_TAI_KHOAN", dvDich)) {
+        return { nextState: state, res: fail("Tài khoản hiện tại không có quyền đặt lại mật khẩu trong phạm vi đơn vị này.") };
+      }
+    }
+    tk.matKhauBam = pass;
+    appendLog(ns, maTaiKhoanDich === ns.currentTaiKhoanId ? "DOI_MAT_KHAU" : "DAT_LAI_MAT_KHAU", "TAI_KHOAN", maTaiKhoanDich, tk.tenDangNhap);
+    return { nextState: ns, res: ok(`Đã đặt lại mật khẩu cho tài khoản ${tk.tenDangNhap}.`) };
   },
 
   ghiNhanThamGiaThucTe(state, maBaoCao, maQuanNhan, trangThai, lyDo) {

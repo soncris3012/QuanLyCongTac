@@ -35,7 +35,7 @@ function toggleInList(arr, key) {
 // ============================================================================
 // 4.1. BaoCaoTapThePage
 // ============================================================================
-export function BaoCaoTapThePage({ state, runAction }) {
+export function BaoCaoTapThePage({ state, runAction, showAlert }) {
   const [cvFilter, setCvFilter] = useState(0);
   const [dvFilter, setDvFilter] = useState(0);
   const [kqFilter, setKqFilter] = useState("");
@@ -82,6 +82,22 @@ export function BaoCaoTapThePage({ state, runAction }) {
           </ActionButton>
           <ActionButton icon="/icons/check_green.png" disabled={!latestBC} onClick={() => latestBC && setModal({ type: "tg", maBC: latestBC.maBaoCao })}>
             Ghi nhận tham gia thực tế
+          </ActionButton>
+          <ActionButton
+            icon="/icons/users.png"
+            disabled={!latestBC}
+            onClick={async () => {
+              if (!latestBC) return;
+              const res = await runAction("diemDanhNhanhTheoDonVi", latestBC.maBaoCao);
+              if (res.ok) {
+                setActiveTab("tg");
+                showAlert?.("info", "Điểm danh nhanh", res.message);
+              } else {
+                showAlert?.("warning", "Không thể điểm danh nhanh", res.message);
+              }
+            }}
+          >
+            Điểm danh nhanh
           </ActionButton>
           <ActionButton icon="/icons/edit.png" disabled={!latestBC} onClick={() => latestBC && setModal({ type: "nx", maBC: latestBC.maBaoCao })}>
             Nhận xét cá nhân

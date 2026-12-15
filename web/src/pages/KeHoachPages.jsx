@@ -7,6 +7,7 @@ import {
   baoCaoCuaCongViec,
   buildDonViOptions,
   caNhanCuaViecNho,
+  coQuyen,
   congViecsCuaKeHoach,
   danhGiaTapTheMoiNhat,
   exportRowsToCsv,
@@ -88,8 +89,11 @@ export function KeHoachPage({ state, runAction, showAlert }) {
     ? state.hoSoDeXuats.find((h) => h.loaiDoiTuong === "KEHOACH" && h.maKeHoach === activeKH.maKeHoach) || null
     : null;
   const activeHoSoSt = activeHoSo ? trangThaiHoSoCuaHoSo(state, activeHoSo.maHoSo) : null;
+  const isKhDecided = Boolean(activeHoSoSt && (activeHoSoSt.hanhDongCuoi === "DUYET" || activeHoSoSt.hanhDongCuoi === "TUCHOI"));
   const canProcessHoSo = Boolean(
-    activeHoSo && activeHoSoSt && activeHoSoSt.hanhDongCuoi !== "DUYET" && activeHoSoSt.hanhDongCuoi !== "TUCHOI"
+    activeHoSo && activeHoSoSt && (
+      !isKhDecided || (activeHoSoSt.maDonViXuLy && coQuyen(state, state.currentTaiKhoanId, "XU_LY_HO_SO", activeHoSoSt.maDonViXuLy))
+    )
   );
   const activeDuyetRows = activeHoSo ? lichSuCuaHoSo(state, activeHoSo.maHoSo) : [];
 
@@ -165,7 +169,7 @@ export function KeHoachPage({ state, runAction, showAlert }) {
             disabled={!canProcessHoSo}
             onClick={() => activeHoSo && setModal({ type: "xuly", maHoSo: activeHoSo.maHoSo })}
           >
-            Phê duyệt / Xử lý
+            {isKhDecided ? "Sửa quyết định" : "Phê duyệt / Xử lý"}
           </ActionButton>
         </div>
       </div>
@@ -408,8 +412,11 @@ export function CongViecPage({ state, runAction, showAlert }) {
   const effectiveHs = activeCV ? findEffectiveHoSoForCongViec(state, activeCV.maCongViec) : null;
   const duyetRows = effectiveHs ? lichSuCuaHoSo(state, effectiveHs.maHoSo) : [];
   const effectiveHsSt = effectiveHs ? trangThaiHoSoCuaHoSo(state, effectiveHs.maHoSo) : null;
+  const isCvDecided = Boolean(effectiveHsSt && (effectiveHsSt.hanhDongCuoi === "DUYET" || effectiveHsSt.hanhDongCuoi === "TUCHOI"));
   const canProcessCvHs = Boolean(
-    effectiveHs && effectiveHsSt && effectiveHsSt.hanhDongCuoi !== "DUYET" && effectiveHsSt.hanhDongCuoi !== "TUCHOI"
+    effectiveHs && effectiveHsSt && (
+      !isCvDecided || (effectiveHsSt.maDonViXuLy && coQuyen(state, state.currentTaiKhoanId, "XU_LY_HO_SO", effectiveHsSt.maDonViXuLy))
+    )
   );
 
   const mainCols = [
@@ -469,7 +476,7 @@ export function CongViecPage({ state, runAction, showAlert }) {
             disabled={!canProcessCvHs}
             onClick={() => effectiveHs && setModal({ type: "xuly", maHoSo: effectiveHs.maHoSo })}
           >
-            Phê duyệt / Xử lý
+            {isCvDecided ? "Sửa quyết định" : "Phê duyệt / Xử lý"}
           </ActionButton>
           <ActionButton icon="/icons/csv.png" onClick={handleExportCsv}>Xuất CSV</ActionButton>
         </div>

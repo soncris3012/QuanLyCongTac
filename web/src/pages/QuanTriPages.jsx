@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import ActionButton from "../components/ActionButton.jsx";
 import DataTable from "../components/DataTable.jsx";
+import { ModalDialog } from "../components/ModalDialog.jsx";
 import PaginationBar from "../components/PaginationBar.jsx";
 import { usePagination } from "../components/usePagination.js";
 import {
@@ -47,16 +48,21 @@ export function TaiKhoanPage({ state, runAction, showAlert }) {
   const activeTK = activeId ? findTaiKhoan(state, activeId) : null;
   const perms = activeTK ? state.capQuyens.filter((cq) => cq.maTaiKhoan === activeTK.maTaiKhoan) : [];
   const activePermKey = checkedPerms[0] || selectedPermKey;
+  const myDvId = currentDonViId(state);
+  const canManageAccounts = coQuyen(state, state.currentTaiKhoanId, "QUAN_TRI_TAI_KHOAN", myDvId);
+  const canManagePerms = coQuyen(state, state.currentTaiKhoanId, "QUAN_TRI_PHAN_QUYEN", myDvId);
+  const [resetPass, setResetPass] = useState("");
+  const [resetErr, setResetErr] = useState("");
 
   return (
     <section className="page-container">
       <div className="page-header-bar">
         <h1 className="page-title">TÀI KHOẢN &amp; PHÂN QUYỀN</h1>
         <div className="action-btn-group">
-          <ActionButton icon="/icons/add.png" onClick={() => setModal({ type: "add" })}>Tạo tài khoản</ActionButton>
+          <ActionButton icon="/icons/add.png" disabled={!canManageAccounts} onClick={() => setModal({ type: "add" })}>Tạo tài khoản</ActionButton>
           <ActionButton
             icon="/icons/delete.png"
-            disabled={!activeTK}
+            disabled={!activeTK || !canManageAccounts}
             onClick={async () => {
               if (!activeTK) return;
               const res = await runAction("daoKhoaTaiKhoan", activeTK.maTaiKhoan);
@@ -65,12 +71,24 @@ export function TaiKhoanPage({ state, runAction, showAlert }) {
           >
             Khóa/Mở khóa
           </ActionButton>
-          <ActionButton icon="/icons/shield_key.png" disabled={!activeTK} onClick={() => activeTK && setModal({ type: "cap", tk: activeTK })}>
+          <ActionButton
+            icon="/icons/edit.png"
+            disabled={!activeTK || !canManageAccounts}
+            onClick={() => {
+              if (!activeTK) return;
+              setResetPass("");
+              setResetErr("");
+              setModal({ type: "reset", tk: activeTK });
+            }}
+          >
+            Đặt lại mật khẩu
+          </ActionButton>
+          <ActionButton icon="/icons/shield_key.png" disabled={!activeTK || !canManagePerms} onClick={() => activeTK && setModal({ type: "cap", tk: activeTK })}>
             Cấp quyền
           </ActionButton>
           <ActionButton
             icon="/icons/delete.png"
-            disabled={!activeTK || !activePermKey}
+            disabled={!activeTK || !activePermKey || !canManagePerms}
             onClick={async () => {
               if (!activeTK || !activePermKey) return;
               const [, maCN, dvStr] = activePermKey.split(":");
@@ -164,6 +182,46 @@ export function TaiKhoanPage({ state, runAction, showAlert }) {
             return res;
           }}
         />
+      )}
+      {modal?.type === "reset" && (
+        <ModalDialog
+          title={`Đặt lại mật khẩu — ${modal.tk.tenDangNhap}`}
+          onClose={() => setModal(null)}
+          footer={
+            <>
+              <ActionButton
+                icon="/icons/check_green.png"
+                variant="primary"
+                onClick={async () => {
+                  const res = await runAction("datLaiMatKhau", modal.tk.maTaiKhoan, resetPass);
+                  if (res.ok) {
+                    setModal(null);
+                    showAlert("info", "Đặt lại mật khẩu", res.message);
+                  } else {
+                    setResetErr(res.message || "Không thể đặt lại mật khẩu.");
+                  }
+                }}
+              >
+                Xác nhận
+              </ActionButton>
+              <ActionButton onClick={() => setModal(null)}>Hủy bỏ</ActionButton>
+            </>
+          }
+        >
+          {resetErr && <div className="warn-banner">{resetErr}</div>}
+          <div className="form-grid">
+            <label className="form-label">Tài khoản:</label>
+            <strong>{modal.tk.tenDangNhap} — {tenNguoiDungTaiKhoan(state, modal.tk.maTaiKhoan)}</strong>
+            <label className="form-label">Mật khẩu mới (*):</label>
+            <input
+              type="password"
+              className="qt-input"
+              placeholder="Nhập mật khẩu mới (tối thiểu 4 ký tự)..."
+              value={resetPass}
+              onChange={(e) => setResetPass(e.target.value)}
+            />
+          </div>
+        </ModalDialog>
       )}
     </section>
   );
