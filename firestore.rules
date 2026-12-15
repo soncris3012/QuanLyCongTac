@@ -1,0 +1,215 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Firebase Project: qlycongtac-d1-mta
+// Database: (default) - Cloud Firestore Standard Edition
+// Application: QUẢN LÝ CÔNG TÁC - TIỂU ĐOÀN 1 (React Web App)
+//
+// Collection: qlycongtac_db
+// Access Pattern:
+//   - Fixed named documents only (29 allowlisted document IDs).
+//   - Clients read/write documents by explicit document ID
+//     (e.g., getDoc/setDoc/updateDoc on qlycongtac_db/{docId}).
+//   - Document deletion is denied; resets overwrite document payloads.
+//   - SECURITY NOTE (PROTOTYPE): The application currently performs
+//     in-app username/password authentication against qlycongtac_db/taiKhoans
+//     without Firebase Auth accounts. Until Firebase Authentication and
+//     custom claims/RBAC are enabled, access to these 29 allowlisted
+//     documents cannot be gated on request.auth. Migrate to Firebase Auth
+//     and split credential/PII data before broad production deployment.
+//
+// 1) Document: qlycongtac_db/meta
+//    Fields (strict schema - no extraneous fields allowed):
+//      - seq: map (required, <= 20 known sequence counter keys)
+//          Allowed keys: capBac, chucVu, donVi, quanNhan, taiKhoan,
+//          keHoach, mau, lich, congViec, viecNho, lichBan, hoSo,
+//          baoCaoTT, mucDanhGia, danhGiaTT, nhanXetCN, baoCaoCN,
+//          danhGiaCN, nhatKy, saoLuu
+//      - systemDate: string (required, format YYYY-MM-DD, exact length 10)
+//      - schemaVersion: int (1..1000) or string (1..32 chars) (optional)
+//      - updatedAt: string (required, ISO 8601 timestamp, 10..40 chars)
+//
+// 2) Documents: qlycongtac_db/{tableDocId}
+//    Allowlisted tableDocId values (28 tables):
+//      capBacs, chucVus, chucNangs, mucDanhGias, donVis, quanNhans,
+//      quaTrinhDonVis, taiKhoans, capQuyens, mauCongViecs, lichDinhKys,
+//      keHoachs, trienKhais, congViecs, hoSoDeXuats, lichSuDuyets,
+//      phanCongDonVis, viecNhos, phanCongCaNhans, lichBans,
+//      baoCaoTapThes, thamGiaThucTes, nhanXetCaNhans, danhGiaTapThes,
+//      baoCaoCaNhans, danhGiaCaNhans, nhatKys, lichSuSaoLuus
+//    Fields (strict schema - no extraneous fields allowed):
+//      - rows: list (required, max 5000 items)
+//      - updatedAt: string (required, ISO 8601 timestamp, 10..40 chars)
+//
+// All other collections, document IDs, and subcollections are denied.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string length bounds
+    function validStringLength(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate ISO 8601 date-only string format (YYYY-MM-DD)
+    function isValidIsoDateOnly(dateStr) {
+      return validStringLength(dateStr, 10, 10) &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    // Validate ISO 8601 timestamp string format (YYYY-MM-DDTHH:MM:SS...)
+    function isValidDateString(dateStr) {
+      return validStringLength(dateStr, 19, 40) &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // Validate that a list is a list and enforces size limits
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Allowlists & Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    // Exact allowlist of the 28 domain table document IDs
+    function isAllowedTableDocId(docId) {
+      return docId in [
+        'capBacs',
+        'chucVus',
+        'chucNangs',
+        'mucDanhGias',
+        'donVis',
+        'quanNhans',
+        'quaTrinhDonVis',
+        'taiKhoans',
+        'capQuyens',
+        'mauCongViecs',
+        'lichDinhKys',
+        'keHoachs',
+        'trienKhais',
+        'congViecs',
+        'hoSoDeXuats',
+        'lichSuDuyets',
+        'phanCongDonVis',
+        'viecNhos',
+        'phanCongCaNhans',
+        'lichBans',
+        'baoCaoTapThes',
+        'thamGiaThucTes',
+        'nhanXetCaNhans',
+        'danhGiaTapThes',
+        'baoCaoCaNhans',
+        'danhGiaCaNhans',
+        'nhatKys',
+        'lichSuSaoLuus'
+      ];
+    }
+
+    // Exact allowlist of all 29 document IDs in qlycongtac_db
+    function isAllowedDocId(docId) {
+      return docId == 'meta' || isAllowedTableDocId(docId);
+    }
+
+    // Validate seq map inside qlycongtac_db/meta
+    function isValidSeqMap(seq) {
+      return seq is map &&
+        seq.size() <= 20 &&
+        seq.keys().hasOnly([
+          'capBac',
+          'chucVu',
+          'donVi',
+          'quanNhan',
+          'taiKhoan',
+          'keHoach',
+          'mau',
+          'lich',
+          'congViec',
+          'viecNho',
+          'lichBan',
+          'hoSo',
+          'baoCaoTT',
+          'mucDanhGia',
+          'danhGiaTT',
+          'nhanXetCN',
+          'baoCaoCN',
+          'danhGiaCN',
+          'nhatKy',
+          'saoLuu'
+        ]);
+    }
+
+    // Validate optional schemaVersion field (bounded int or short string)
+    function isValidSchemaVersion(data) {
+      return !('schemaVersion' in data) ||
+        (data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 1000) ||
+        validStringLength(data.schemaVersion, 1, 32);
+    }
+
+    // Validator for qlycongtac_db/meta
+    function isValidMetaDoc(data) {
+      return hasOnlyAllowedFields(['seq', 'systemDate', 'schemaVersion', 'updatedAt']) &&
+        hasRequiredFields(['seq', 'systemDate', 'updatedAt']) &&
+        isValidSeqMap(data.seq) &&
+        isValidIsoDateOnly(data.systemDate) &&
+        isValidSchemaVersion(data) &&
+        isValidDateString(data.updatedAt);
+    }
+
+    // Validator for qlycongtac_db/{tableDocId}
+    function isValidTableDoc(data) {
+      return hasOnlyAllowedFields(['rows', 'updatedAt']) &&
+        hasRequiredFields(['rows', 'updatedAt']) &&
+        isValidList(data.rows, 5000) &&
+        isValidDateString(data.updatedAt);
+    }
+
+    // Combined payload validator by document ID
+    function isValidQlyCongTacDoc(docId, data) {
+      return (docId == 'meta' && isValidMetaDoc(data)) ||
+        (isAllowedTableDocId(docId) && isValidTableDoc(data));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /qlycongtac_db/{docId} {
+      // Allow reading only exact allowlisted document IDs (explicit getDoc calls)
+      allow read: if isAllowedDocId(docId);
+
+      // Allow creating/updating only exact allowlisted document IDs with strict schema validation
+      allow create: if isAllowedDocId(docId) && isValidQlyCongTacDoc(docId, request.resource.data);
+      allow update: if isAllowedDocId(docId) && isValidQlyCongTacDoc(docId, request.resource.data);
+
+      // Deny deleting fixed table/meta documents to prevent accidental or malicious wipes
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // Default Deny (All other collections, paths, and subcollections)
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -356,11 +356,11 @@ export function createInitialStore() {
   };
   const kh1 = addKH("KH-12/001", "Kế hoạch công tác tháng 12/2026", "Triển khai toàn diện nhiệm vụ quản lý, học tập, rèn luyện tháng 12/2026 của Tiểu đoàn 1.", dvD1, tkKH, "2026-12-01T07:00", "2026-12-31T17:30", "2026-12-01T08:00");
   const kh2 = addKH("KH-12/002", "Kế hoạch sinh hoạt tuần 1 (30/11 - 06/12/2026)", "Tổ chức sinh hoạt rút kinh nghiệm tuần đầu tháng 12 và phổ biến lịch công tác tuần tới.", dvD1, tkKH, "2026-11-30T19:00", "2026-12-06T21:00", "2026-12-01T08:30");
-  const kh3 = addKH("KH-12/003", "Kế hoạch vệ sinh doanh trại tháng 12/2026", "Phân công các đại đội tổng dọn vệ sinh doanh trại, cảnh quan môi trường.", dvD1, tkD1, "2026-12-01T07:00", "2026-12-31T17:00", "2026-12-03T09:00");
-  addKH("KH-12/004", "Kế hoạch kiểm tra nội vụ tháng 12/2026", "Kiểm tra trật tự nội vụ vệ sinh tại các phòng ở và giảng đường.", dvD1, tkD1, "2026-12-01T07:00", "2026-12-31T21:00", "2026-12-03T14:00");
+  const kh3 = addKH("KH-12/003", "Kế hoạch vệ sinh doanh trại tháng 12/2026", "Phân công các đại đội tổng dọn vệ sinh doanh trại, cảnh quan môi trường.", dvD1, tkKH, "2026-12-01T07:00", "2026-12-31T17:00", "2026-12-03T09:00");
+  addKH("KH-12/004", "Kế hoạch kiểm tra nội vụ tháng 12/2026", "Kiểm tra trật tự nội vụ vệ sinh tại các phòng ở và giảng đường.", dvC158, tkC158, "2026-12-01T07:00", "2026-12-31T21:00", "2026-12-03T14:00");
   const kh5 = addKH("KH-12/005", "Kế hoạch huấn luyện điều lệnh tuần 2", "Huấn luyện điều lệnh đội ngũ cho các lớp chuyên ngành thuộc Đại đội 157.", dvC157, tkC157, "2026-12-07T14:00", "2026-12-13T17:00", "2026-12-05T10:00");
   const kh6 = addKH("KH-12/006", "Kế hoạch trực ban, trực nhật tháng 12/2026", "Bố trí lịch trực ban nội vụ Tiểu đoàn và trực nhật các Đại đội.", dvD1, tkKH, "2026-12-01T06:00", "2026-12-31T22:00", "2026-12-05T15:00");
-  const kh7 = addKH("KH-12/007", "Kế hoạch công tác thi đua, khen thưởng", "Bình xét thi đua, khen thưởng tổng kết cuối học kỳ I năm học 2026-2027.", dvD1, tkD1, "2026-12-10T08:00", "2026-12-31T17:00", "2026-12-08T09:00");
+  const kh7 = addKH("KH-12/007", "Kế hoạch công tác thi đua, khen thưởng", "Bình xét thi đua, khen thưởng tổng kết cuối học kỳ I năm học 2026-2027.", dvD1, tkKH, "2026-12-10T08:00", "2026-12-31T17:00", "2026-12-08T09:00");
 
   // 4. CongViec
   const addCV = (soCongViec, maKeHoach, maDonViQuanLy, tenCongViec, noiDung, loai, maLich, ngayLich, cheDoDanhGia, batDau, ketThuc, phatSinhLuc, maNguoiNhap, nhapLuc) => {
@@ -394,12 +394,12 @@ export function createInitialStore() {
   const hs2 = addHoSo(kh2, null, tkKH, dvD1, "2026-12-01T08:45");
   addBuoc(hs2, 1, tkD1, dvD1, "TIEPNHAN", null, "2026-12-01T08:50", "Tiếp nhận hồ sơ.");
   addBuoc(hs2, 2, tkD1, dvD1, "DUYET", null, "2026-12-01T09:10", "Đồng ý tổ chức sinh hoạt tuần.");
-  const hs3 = addHoSo(kh3, null, tkD1, dvD1, "2026-12-03T09:30");
+  const hs3 = addHoSo(kh3, null, tkKH, dvD1, "2026-12-03T09:30");
   addBuoc(hs3, 1, tkD1, dvD1, "TIEPNHAN", null, "2026-12-03T10:00", "Đang rà soát chỉ tiêu phân công các đại đội.");
   const hs4 = addHoSo(kh6, null, tkKH, dvD1, "2026-12-05T15:30");
   addBuoc(hs4, 1, tkD1, dvD1, "DUYET", null, "2026-12-05T16:00", "Phê duyệt lịch trực ban, trực nhật.");
-  addHoSo(kh7, null, tkD1, dvD1, "2026-12-08T10:00");
-  const hs6 = addHoSo(null, cv8, tkD1, dvD1, "2026-12-09T15:15");
+  addHoSo(kh7, null, tkKH, dvD1, "2026-12-08T10:00");
+  const hs6 = addHoSo(null, cv8, tkKH, dvD1, "2026-12-09T15:15");
   addBuoc(hs6, 1, tkD1, dvD1, "TIEPNHAN", null, "2026-12-09T15:20", "Tiếp nhận nhiệm vụ đột xuất.");
   addBuoc(hs6, 2, tkD1, dvD1, "DUYET", null, "2026-12-09T15:30", "Phê duyệt triển khai khẩn.");
 
@@ -517,6 +517,14 @@ export function currentQuanNhan(s) {
 export function currentDonViId(s) {
   const qn = currentQuanNhan(s);
   return qn ? donViHienTaiCuaQuanNhan(s, qn.maQuanNhan) : 0;
+}
+export function isTopCommander(s) {
+  const tk = currentTaiKhoan(s);
+  const qn = currentQuanNhan(s);
+  const dv = findDonVi(s, currentDonViId(s));
+  if (!tk || !qn || !dv || dv.maDonViCha != null) return false;
+  const cv = findChucVu(s, qn.maChucVu);
+  return tk.tenDangNhap === "tieudoan1" || cv?.tenChucVu === "Tiểu đoàn trưởng";
 }
 export function currentDisplayName(s) {
   const dv = findDonVi(s, currentDonViId(s));
@@ -817,6 +825,31 @@ export const RepoActions = {
     };
     ns.keHoachs.push(item);
     if (trienKhaiTu) ns.trienKhais.push({ maKeHoach: item.maKeHoach, maCongViecGoc: trienKhaiTu.maCongViecGoc, maDonViNhan: trienKhaiTu.maDonViNhan });
+    if (isTopCommander(ns)) {
+      const now = nowSystemIso(ns.systemDate);
+      const hsId = ns.seq.hoSo++;
+      ns.hoSoDeXuats.push({
+        maHoSo: hsId,
+        loaiDoiTuong: "KEHOACH",
+        maKeHoach: item.maKeHoach,
+        maCongViec: null,
+        maNguoiTrinh: ns.currentTaiKhoanId,
+        maDonViNhanDau: currentDonViId(ns) || item.maDonViLap,
+        trinhLuc: now,
+      });
+      ns.lichSuDuyets.push({
+        maHoSo: hsId,
+        soBuoc: 1,
+        maNguoiXuLy: ns.currentTaiKhoanId,
+        maDonViXuLy: currentDonViId(ns) || item.maDonViLap,
+        hanhDong: "DUYET",
+        maDonViNhan: null,
+        thoiDiem: now,
+        yKien: "Tiểu đoàn trưởng ban hành trực tiếp.",
+      });
+      appendLog(ns, "BAN_HANH_KE_HOACH", "KE_HOACH", item.maKeHoach, item.soKeHoach);
+      return { nextState: ns, res: ok("Đã lập và ban hành trực tiếp kế hoạch (Đã phê duyệt).", item.maKeHoach) };
+    }
     appendLog(ns, "THEM_KE_HOACH", "KE_HOACH", item.maKeHoach, item.soKeHoach);
     return { nextState: ns, res: ok("Đã lập kế hoạch thành công.", item.maKeHoach) };
   },
@@ -859,7 +892,7 @@ export const RepoActions = {
     const item = { ...cv, soCongViec: cv.soCongViec.trim(), tenCongViec: cv.tenCongViec.trim() };
     if (item.loai === "KEHOACH") {
       if (!item.maKeHoach || !findKeHoach(state, item.maKeHoach)) return { nextState: state, res: fail("Công việc theo kế hoạch phải chọn kế hoạch hợp lệ.") };
-      if (isKeHoachFrozen(state, item.maKeHoach)) return { nextState: state, res: fail("Không được thêm công việc vào kế hoạch đã trình hồ sơ.") };
+      if (isKeHoachFrozen(state, item.maKeHoach) && !isTopCommander(state)) return { nextState: state, res: fail("Không được thêm công việc vào kế hoạch đã trình hồ sơ.") };
       item.maLich = null; item.ngayLich = null; item.phatSinhLuc = null;
     } else if (item.loai === "DOTXUAT") {
       item.maKeHoach = null; item.maLich = null; item.ngayLich = null;
@@ -872,6 +905,29 @@ export const RepoActions = {
     item.maNguoiNhap = ns.currentTaiKhoanId;
     item.nhapLuc = nowSystemIso(ns.systemDate);
     ns.congViecs.push(item);
+    if (item.loai === "DOTXUAT" && isTopCommander(ns)) {
+      const now = nowSystemIso(ns.systemDate);
+      const hsId = ns.seq.hoSo++;
+      ns.hoSoDeXuats.push({
+        maHoSo: hsId,
+        loaiDoiTuong: "CONGVIEC_DOTXUAT",
+        maKeHoach: null,
+        maCongViec: item.maCongViec,
+        maNguoiTrinh: ns.currentTaiKhoanId,
+        maDonViNhanDau: currentDonViId(ns) || item.maDonViQuanLy,
+        trinhLuc: now,
+      });
+      ns.lichSuDuyets.push({
+        maHoSo: hsId,
+        soBuoc: 1,
+        maNguoiXuLy: ns.currentTaiKhoanId,
+        maDonViXuLy: currentDonViId(ns) || item.maDonViQuanLy,
+        hanhDong: "DUYET",
+        maDonViNhan: null,
+        thoiDiem: now,
+        yKien: "Tiểu đoàn trưởng ban hành trực tiếp.",
+      });
+    }
     appendLog(ns, "THEM_CONG_VIEC", "CONG_VIEC", item.maCongViec, item.soCongViec);
     return { nextState: ns, res: ok("Đã thêm công việc mới.", item.maCongViec) };
   },

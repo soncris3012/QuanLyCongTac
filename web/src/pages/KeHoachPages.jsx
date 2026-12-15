@@ -29,6 +29,7 @@ import {
   isDonViVisible,
   isKeHoachFrozen,
   isKeHoachVisible,
+  isTopCommander,
   lichSuCuaHoSo,
   phanCongCuaCongViec,
   tenDonViDayDu,
@@ -144,19 +145,21 @@ export function KeHoachPage({ state, runAction, showAlert }) {
           >
             Xóa
           </ActionButton>
-          <ActionButton
-            icon="/icons/send.png"
-            disabled={!activeKH || frozen}
-            onClick={() => {
-              if (!activeKH) {
-                showAlert("warning", "Chưa chọn kế hoạch", "Vui lòng chọn 1 kế hoạch chưa trình để gửi trình hồ sơ.");
-                return;
-              }
-              setModal({ type: "trinh", maKeHoach: activeKH.maKeHoach });
-            }}
-          >
-            Trình hồ sơ
-          </ActionButton>
+          {!isTopCommander(state) && (
+            <ActionButton
+              icon="/icons/send.png"
+              disabled={!activeKH || frozen}
+              onClick={() => {
+                if (!activeKH) {
+                  showAlert("warning", "Chưa chọn kế hoạch", "Vui lòng chọn 1 kế hoạch chưa trình để gửi trình hồ sơ.");
+                  return;
+                }
+                setModal({ type: "trinh", maKeHoach: activeKH.maKeHoach });
+              }}
+            >
+              Trình hồ sơ
+            </ActionButton>
+          )}
           <ActionButton
             icon="/icons/check_green.png"
             disabled={!canProcessHoSo}
@@ -452,13 +455,15 @@ export function CongViecPage({ state, runAction, showAlert }) {
             Xóa
           </ActionButton>
           <ActionButton icon="/icons/assign.png" onClick={() => setModal({ type: "phancong", cvId: activeCV?.maCongViec || 0 })}>Phân công</ActionButton>
-          <ActionButton
-            icon="/icons/send.png"
-            disabled={!activeCV || activeCV.loai !== "DOTXUAT" || frozen}
-            onClick={() => activeCV && setModal({ type: "trinh", cvId: activeCV.maCongViec })}
-          >
-            Trình hồ sơ
-          </ActionButton>
+          {!isTopCommander(state) && (
+            <ActionButton
+              icon="/icons/send.png"
+              disabled={!activeCV || activeCV.loai !== "DOTXUAT" || frozen}
+              onClick={() => activeCV && setModal({ type: "trinh", cvId: activeCV.maCongViec })}
+            >
+              Trình hồ sơ
+            </ActionButton>
+          )}
           <ActionButton
             icon="/icons/check_green.png"
             disabled={!canProcessCvHs}

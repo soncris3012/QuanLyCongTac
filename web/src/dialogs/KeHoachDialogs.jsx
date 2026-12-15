@@ -11,6 +11,7 @@ import {
   isDonViVisible,
   isKeHoachFrozen,
   isKeHoachVisible,
+  isTopCommander,
   layToTienDonVi,
   nextSoCongViec,
   nextSoKeHoach,
@@ -102,7 +103,7 @@ export function KeHoachModal({ state, editItem = null, onSubmit, onClose }) {
 export function CongViecModal({ state, editItem = null, onSubmit, onClose }) {
   const dvOpts = buildDonViOptions(state, { includeAll: false, onlyBattalionAndCompany: false, activeOnly: true });
   const unfrozenPlans = state.keHoachs.filter(
-    (k) => isKeHoachVisible(state, k) && (!isKeHoachFrozen(state, k.maKeHoach) || editItem?.maKeHoach === k.maKeHoach)
+    (k) => isKeHoachVisible(state, k) && (!isKeHoachFrozen(state, k.maKeHoach) || isTopCommander(state) || editItem?.maKeHoach === k.maKeHoach)
   );
 
   const [soCongViec, setSoCongViec] = useState(editItem?.soCongViec || nextSoCongViec(state));
@@ -411,7 +412,7 @@ export function ChiTietKeHoachModal({ state, kh, hoSo = null, canProcess = false
       onClose={onClose}
       footer={
         <>
-          {!frozen && onTrinh && (
+          {!frozen && !isTopCommander(state) && onTrinh && (
             <ActionButton icon="/icons/send.png" variant="primary" onClick={() => onTrinh(kh.maKeHoach)}>
               Trình hồ sơ phê duyệt
             </ActionButton>
