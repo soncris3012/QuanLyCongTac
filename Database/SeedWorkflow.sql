@@ -124,11 +124,11 @@ BEGIN TRY
     INSERT INTO dbo.KeHoach (SoKeHoach, TenKeHoach, NoiDung, MaDonViLap, MaNguoiLap, BatDau, KetThuc, NhapLuc) VALUES
         (N'KH-12/001', N'Kế hoạch công tác tháng 12/2026', N'Triển khai toàn diện nhiệm vụ quản lý, học tập, rèn luyện tháng 12/2026 của Tiểu đoàn 1.', @dvD1, @tkKH, '2026-12-01 07:00:00', '2026-12-31 17:30:00', '2026-12-01 08:00:00'),
         (N'KH-12/002', N'Kế hoạch sinh hoạt tuần 1 (30/11 - 06/12/2026)', N'Tổ chức sinh hoạt rút kinh nghiệm tuần đầu tháng 12 và phổ biến lịch công tác tuần tới.', @dvD1, @tkKH, '2026-11-30 19:00:00', '2026-12-06 21:00:00', '2026-12-01 08:30:00'),
-        (N'KH-12/003', N'Kế hoạch vệ sinh doanh trại tháng 12/2026', N'Phân công các đại đội tổng dọn vệ sinh doanh trại, cảnh quan môi trường.', @dvD1, @tkD1, '2026-12-01 07:00:00', '2026-12-31 17:00:00', '2026-12-03 09:00:00'),
-        (N'KH-12/004', N'Kế hoạch kiểm tra nội vụ tháng 12/2026', N'Kiểm tra trật tự nội vụ vệ sinh tại các phòng ở và giảng đường.', @dvD1, @tkD1, '2026-12-01 07:00:00', '2026-12-31 21:00:00', '2026-12-03 14:00:00'),
+        (N'KH-12/003', N'Kế hoạch vệ sinh doanh trại tháng 12/2026', N'Phân công các đại đội tổng dọn vệ sinh doanh trại, cảnh quan môi trường.', @dvD1, @tkKH, '2026-12-01 07:00:00', '2026-12-31 17:00:00', '2026-12-03 09:00:00'),
+        (N'KH-12/004', N'Kế hoạch kiểm tra nội vụ tháng 12/2026', N'Kiểm tra trật tự nội vụ vệ sinh tại các phòng ở và giảng đường.', @dvC158, @tkC158, '2026-12-01 07:00:00', '2026-12-31 21:00:00', '2026-12-03 14:00:00'),
         (N'KH-12/005', N'Kế hoạch huấn luyện điều lệnh tuần 2', N'Huấn luyện điều lệnh đội ngũ cho các lớp chuyên ngành thuộc Đại đội 157.', @dvC157, @tkC157, '2026-12-07 14:00:00', '2026-12-13 17:00:00', '2026-12-05 10:00:00'),
         (N'KH-12/006', N'Kế hoạch trực ban, trực nhật tháng 12/2026', N'Bố trí lịch trực ban nội vụ Tiểu đoàn và trực nhật các Đại đội.', @dvD1, @tkKH, '2026-12-01 06:00:00', '2026-12-31 22:00:00', '2026-12-05 15:00:00'),
-        (N'KH-12/007', N'Kế hoạch công tác thi đua, khen thưởng', N'Bình xét thi đua, khen thưởng tổng kết cuối học kỳ I năm học 2026-2027.', @dvD1, @tkD1, '2026-12-10 08:00:00', '2026-12-31 17:00:00', '2026-12-08 09:00:00');
+        (N'KH-12/007', N'Kế hoạch công tác thi đua, khen thưởng', N'Bình xét thi đua, khen thưởng tổng kết cuối học kỳ I năm học 2026-2027.', @dvD1, @tkKH, '2026-12-10 08:00:00', '2026-12-31 17:00:00', '2026-12-08 09:00:00');
 
     DECLARE @kh1 int = (SELECT MaKeHoach FROM dbo.KeHoach WHERE SoKeHoach = N'KH-12/001');
     DECLARE @kh2 int = (SELECT MaKeHoach FROM dbo.KeHoach WHERE SoKeHoach = N'KH-12/002');
@@ -159,10 +159,10 @@ BEGIN TRY
     INSERT INTO dbo.HoSoDeXuat (MaKeHoach, MaCongViec, MaNguoiTrinh, MaDonViNhanDau, TrinhLuc) VALUES
         (@kh1, NULL, @tkKH, @dvD1, '2026-12-01 08:15:00'),
         (@kh2, NULL, @tkKH, @dvD1, '2026-12-01 08:45:00'),
-        (@kh3, NULL, @tkD1, @dvD1, '2026-12-03 09:30:00'),
+        (@kh3, NULL, @tkKH, @dvD1, '2026-12-03 09:30:00'),
         (@kh6, NULL, @tkKH, @dvD1, '2026-12-05 15:30:00'),
-        (@kh7, NULL, @tkD1, @dvD1, '2026-12-08 10:00:00'),
-        (NULL, @cv8, @tkD1, @dvD1, '2026-12-09 15:15:00');
+        (@kh7, NULL, @tkKH, @dvD1, '2026-12-08 10:00:00'),
+        (NULL, @cv8, @tkKH, @dvD1, '2026-12-09 15:15:00');
 
     DECLARE @hs1 bigint = (SELECT MaHoSo FROM dbo.HoSoDeXuat WHERE MaKeHoach = @kh1);
     DECLARE @hs2 bigint = (SELECT MaHoSo FROM dbo.HoSoDeXuat WHERE MaKeHoach = @kh2);
