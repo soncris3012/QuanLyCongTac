@@ -1462,6 +1462,17 @@ public sealed partial class MockRepository
             TrinhLuc = SystemDate.Date + DateTime.Now.TimeOfDay
         };
         HoSoDeXuats.Add(hs);
+        LichSuDuyets.Add(new LichSuDuyet
+        {
+            MaHoSo = hs.MaHoSo,
+            SoBuoc = 1,
+            MaNguoiXuLy = CurrentTaiKhoanId,
+            MaDonViXuLy = dvNguon,
+            HanhDong = "TRINH",
+            MaDonViNhan = null,
+            ThoiDiem = hs.TrinhLuc,
+            YKien = "Đã trình hồ sơ phê duyệt."
+        });
         AppendLog("TRINH_HO_SO", "HO_SO", hs.MaHoSo.ToString(), $"Đơn vị nhận đầu: {TenDonViDayDu(maDonViNhanDau)}");
         DataChanged?.Invoke();
         return OpResult.Success("Đã trình hồ sơ đề xuất phê duyệt.", hs.MaHoSo);
@@ -1481,12 +1492,17 @@ public sealed partial class MockRepository
             return OpResult.Fail("Tài khoản không có quyền xử lý hồ sơ tại đơn vị này.");
 
         var st = TrangThaiHoSoCuaHoSo(maHoSo);
+        int donViCho = st.MaDonViDangCho;
         if (st.HanhDongCuoi is "DUYET" or "TUCHOI")
-            return OpResult.Fail("Hồ sơ đã kết thúc (Đã duyệt / Từ chối), không thể thao tác thêm.");
+        {
+            if (hanhDong is not ("DUYET" or "TUCHOI"))
+                return OpResult.Fail("Hồ sơ đã kết thúc; chỉ có thể sửa lại quyết định (Phê duyệt / Từ chối) tại đơn vị đã xử lý.");
+            donViCho = st.MaDonViXuLy ?? maDonViXuLy;
+        }
         if (hanhDong == "TIEPNHAN" && st.HanhDongCuoi == "TIEPNHAN")
             return OpResult.Fail("Hồ sơ đã được tiếp nhận ở bước hiện tại.");
-        if (st.MaDonViDangCho != maDonViXuLy)
-            return OpResult.Fail($"Hồ sơ đang chờ đơn vị khác xử lý ({TenDonViDayDu(st.MaDonViDangCho)}).");
+        if (donViCho != maDonViXuLy)
+            return OpResult.Fail($"Hồ sơ đang chờ đơn vị khác xử lý ({TenDonViDayDu(donViCho)}).");
 
         if (hanhDong == "CHUYEN")
         {
@@ -1906,6 +1922,48 @@ public sealed partial class MockRepository
         AppendLog("KHOA_TAI_KHOAN", "TAI_KHOAN", maTaiKhoan.ToString(), tk.Khoa ? "Khóa" : "Mở khóa");
         DataChanged?.Invoke();
         return OpResult.Success();
+    }
+
+    public OpResult DatLaiMatKhau(int maTaiKhoanDich, string matKhauMoi)
+    {
+        if (IsSqlConnected) return SqlDatLaiMatKhau(maTaiKhoanDich, matKhauMoi);
+        if (string.IsNullOrWhiteSpace(matKhauMoi) || matKhauMoi.Trim().Length < 4)
+            return OpResult.Fail("Mật khẩu mới phải có ít nhất 4 ký tự.");
+        var tk = FindTaiKhoan(maTaiKhoanDich);
+        if (tk == null) return OpResult.Fail("Không tìm thấy tài khoản.");
+        if (maTaiKhoanDich != CurrentTaiKhoanId)
+        {
+            int dvDich = DonViHienTaiCuaQuanNhan(tk.MaQuanNhan);
+            if (!CoQuyen(CurrentTaiKhoanId, "QUAN_TRI_TAI_KHOAN", dvDich > 0 ? dvDich : CurrentDonViId))
+                return OpResult.Fail("Tài khoản hiện tại không có quyền đặt lại mật khẩu trong phạm vi đơn vị này.");
+        }
+        tk.MatKhauBam = matKhauMoi.Trim();
+        AppendLog(maTaiKhoanDich == CurrentTaiKhoanId ? "DOI_MAT_KHAU" : "DAT_LAI_MAT_KHAU", "TAI_KHOAN", maTaiKhoanDich.ToString(), tk.TenDangNhap);
+        DataChanged?.Invoke();
+        return OpResult.Success($"Đã đặt lại mật khẩu cho tài khoản {tk.TenDangNhap}.");
+    }
+
+    public OpResult DiemDanhNhanhTheoDonVi(long maBaoCao)
+    {
+        if (IsSqlConnected) return SqlDiemDanhNhanhTheoDonVi(maBaoCao);
+        var bc = BaoCaoTapThes.FirstOrDefault(b => b.MaBaoCao == maBaoCao);
+        if (bc == null) return OpResult.Fail("Báo cáo tập thể không tồn tại.");
+        if (!CoQuyen(CurrentTaiKhoanId, "NOP_BAO_CAO", bc.MaDonVi))
+            return OpResult.Fail("Không có quyền điểm danh trong phạm vi đơn vị này.");
+
+        var dvSet = LayConChauDonVi(bc.MaDonVi, true);
+        int count = 0;
+        foreach (var qt in QuaTrinhDonVis.Where(q => q.DenLuc == null && dvSet.Contains(q.MaDonVi)))
+        {
+            var qn = FindQuanNhan(qt.MaQuanNhan);
+            if (qn == null || !qn.HoatDong) continue;
+            if (ThamGiaThucTes.Any(t => t.MaBaoCao == maBaoCao && t.MaQuanNhan == qn.MaQuanNhan)) continue;
+            ThamGiaThucTes.Add(new ThamGiaThucTe { MaBaoCao = maBaoCao, MaQuanNhan = qn.MaQuanNhan, TrangThai = "COMAT", LyDo = string.Empty });
+            count++;
+        }
+        AppendLog("DIEM_DANH_NHANH", "THAM_GIA_THUC_TE", maBaoCao.ToString(), $"Điểm danh Có mặt cho {count} quân nhân");
+        DataChanged?.Invoke();
+        return OpResult.Success(count > 0 ? $"Đã điểm danh Có mặt cho {count} quân nhân thuộc đơn vị." : "Tất cả quân nhân thuộc đơn vị đã được điểm danh.");
     }
 
     public OpResult CapQuyen(CapQuyen cq)

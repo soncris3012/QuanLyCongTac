@@ -194,7 +194,10 @@ public partial class CongViecPage : UserControl, IAppPage
         {
             var effHs = hasSel ? repo.FindEffectiveHoSoForCongViec(cvId) : null;
             var effSt = effHs != null ? repo.TrangThaiHoSoCuaHoSo(effHs.MaHoSo) : null;
-            _btnProcess.Enabled = effHs != null && effSt != null && effSt.HanhDongCuoi is not ("DUYET" or "TUCHOI");
+            bool isDecided = effSt != null && effSt.HanhDongCuoi is "DUYET" or "TUCHOI";
+            bool canReDecide = isDecided && effSt!.MaDonViXuLy is int dvXl && repo.CoQuyen(repo.CurrentTaiKhoanId, "XU_LY_HO_SO", dvXl);
+            _btnProcess.Text = isDecided ? "Sửa quyết định ▾" : "Phê duyệt / Xử lý ▾";
+            _btnProcess.Enabled = effHs != null && effSt != null && (!isDecided || canReDecide);
         }
 
         gridAssign.Rows.Clear();
@@ -278,6 +281,8 @@ public partial class CongViecPage : UserControl, IAppPage
         var repo = MockRepository.Instance;
         var hs = cvId > 0 ? repo.FindEffectiveHoSoForCongViec(cvId) : null;
         if (hs == null || _btnProcess == null) return;
+        var st = repo.TrangThaiHoSoCuaHoSo(hs.MaHoSo);
+        bool isDecided = st.HanhDongCuoi is "DUYET" or "TUCHOI";
 
         var menu = new ContextMenuStrip();
         void AddAction(string text, string code)
@@ -290,8 +295,11 @@ public partial class CongViecPage : UserControl, IAppPage
         }
         AddAction("Phê duyệt", "DUYET");
         AddAction("Từ chối", "TUCHOI");
-        AddAction("Tiếp nhận", "TIEPNHAN");
-        AddAction("Chuyển cấp trên", "CHUYEN");
+        if (!isDecided)
+        {
+            AddAction("Tiếp nhận", "TIEPNHAN");
+            AddAction("Chuyển cấp trên", "CHUYEN");
+        }
         menu.Show(_btnProcess, new Point(0, _btnProcess.Height));
     }
 

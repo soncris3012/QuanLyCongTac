@@ -1006,6 +1006,28 @@ public sealed partial class MockRepository
         }, !tk.Khoa ? "Đã khóa tài khoản." : "Đã mở khóa tài khoản.");
     }
 
+    private OpResult SqlDatLaiMatKhau(int maTaiKhoanDich, string matKhauMoi)
+    {
+        if (string.IsNullOrWhiteSpace(matKhauMoi) || matKhauMoi.Trim().Length < 4)
+            return OpResult.Fail("Mật khẩu mới phải có ít nhất 4 ký tự.");
+
+        return RunSqlProc("dbo.spDoiMatKhauTaiKhoan", cmd =>
+        {
+            cmd.Parameters.AddWithValue("@MaTaiKhoanDich", maTaiKhoanDich);
+            cmd.Parameters.AddWithValue("@MatKhauBamMoi", matKhauMoi.Trim());
+            cmd.Parameters.AddWithValue("@MaTaiKhoanThucHien", CurrentTaiKhoanId);
+        }, "Đã đặt lại mật khẩu thành công.");
+    }
+
+    private OpResult SqlDiemDanhNhanhTheoDonVi(long maBaoCao)
+    {
+        return RunSqlProc("dbo.spDiemDanhNhanhTheoDonVi", cmd =>
+        {
+            cmd.Parameters.AddWithValue("@MaBaoCao", maBaoCao);
+            cmd.Parameters.AddWithValue("@MaTaiKhoan", CurrentTaiKhoanId);
+        }, "Đã điểm danh nhanh quân số Có mặt theo đơn vị.");
+    }
+
     private OpResult SqlCapQuyen(CapQuyen cq)
     {
         return RunSqlProc("dbo.spCapQuyen", cmd =>

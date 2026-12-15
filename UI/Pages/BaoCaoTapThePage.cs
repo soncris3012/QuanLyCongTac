@@ -9,6 +9,8 @@ namespace QuanLyCongTac.UI.Pages;
 
 public partial class BaoCaoTapThePage : UserControl, IAppPage
 {
+    private Button? _btnQuickAttend;
+
     public BaoCaoTapThePage()
     {
         InitializeComponent();
@@ -68,6 +70,14 @@ public partial class BaoCaoTapThePage : UserControl, IAppPage
         }
         Setup(btnReport, "report_group");
         Setup(btnAttendance, "users");
+        if (btnAttendance.Parent is FlowLayoutPanel flp)
+        {
+            _btnQuickAttend = new Button { Text = "Điểm danh nhanh" };
+            Setup(_btnQuickAttend, "check_green");
+            _btnQuickAttend.Click += OnQuickAttendClick;
+            flp.Controls.Add(_btnQuickAttend);
+            flp.Controls.SetChildIndex(_btnQuickAttend, flp.Controls.GetChildIndex(btnAttendance) + 1);
+        }
         Setup(btnRemark, "edit");
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
@@ -197,7 +207,23 @@ public partial class BaoCaoTapThePage : UserControl, IAppPage
         }
 
         btnAttendance.Enabled = selected != null;
+        if (_btnQuickAttend != null) _btnQuickAttend.Enabled = selected != null;
         btnRemark.Enabled = selected != null;
+    }
+
+    private void OnQuickAttendClick(object? sender, EventArgs e)
+    {
+        long bcId = DataGridViewHelper.GetSelectedTag<long>(grid);
+        if (bcId <= 0) return;
+        var res = MockRepository.Instance.DiemDanhNhanhTheoDonVi(bcId);
+        if (!res.Ok)
+        {
+            DialogUiHelper.ShowResultError(this, res);
+            return;
+        }
+        bottomTabs.SelectedIndex = 1;
+        RefreshGrid();
+        MessageBox.Show(this, res.Message, "Điểm danh nhanh", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void OnReportClick(object? sender, EventArgs e)

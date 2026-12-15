@@ -41,7 +41,10 @@ public partial class XuLyHoSoDialog : Form
         lblActionValue.Text = DomainFormatters.FormatHanhDongDuyet(hanhDong);
         lblActionValue.ForeColor = hanhDong == "TUCHOI" ? Color.FromArgb(185, 28, 28) : Color.FromArgb(22, 104, 38);
 
-        int defaultXuLy = st.MaDonViDangCho > 0 ? st.MaDonViDangCho : repo.CurrentDonViId;
+        bool isDecided = st.HanhDongCuoi is "DUYET" or "TUCHOI";
+        int defaultXuLy = isDecided
+            ? (st.MaDonViXuLy ?? repo.CurrentDonViId)
+            : (st.MaDonViDangCho > 0 ? st.MaDonViDangCho : repo.CurrentDonViId);
         RepoComboHelper.FillDonVi(cmbDonViXuLy, includeAll: false, selectedId: defaultXuLy, activeOnly: true);
 
         bool isChuyen = hanhDong == "CHUYEN";

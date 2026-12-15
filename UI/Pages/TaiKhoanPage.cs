@@ -9,6 +9,8 @@ namespace QuanLyCongTac.UI.Pages;
 
 public partial class TaiKhoanPage : UserControl, IAppPage
 {
+    private Button? _btnResetPass;
+
     public TaiKhoanPage()
     {
         InitializeComponent();
@@ -45,6 +47,14 @@ public partial class TaiKhoanPage : UserControl, IAppPage
         }
         Setup(btnAdd, "add");
         Setup(btnToggleLock, "shield_key");
+        if (btnToggleLock.Parent is FlowLayoutPanel flp)
+        {
+            _btnResetPass = new Button { Text = "Đặt lại mật khẩu" };
+            Setup(_btnResetPass, "edit");
+            _btnResetPass.Click += OnResetPasswordClick;
+            flp.Controls.Add(_btnResetPass);
+            flp.Controls.SetChildIndex(_btnResetPass, flp.Controls.GetChildIndex(btnToggleLock) + 1);
+        }
         Setup(btnGrant, "check_green");
         Setup(btnRevoke, "delete");
         btnSearch.Height = 25;
@@ -123,10 +133,51 @@ public partial class TaiKhoanPage : UserControl, IAppPage
 
     private void UpdateActionStates()
     {
+        var repo = MockRepository.Instance;
         int tkId = DataGridViewHelper.GetSelectedTag<int>(grid);
-        btnToggleLock.Enabled = tkId > 0;
-        btnGrant.Enabled = tkId > 0;
-        btnRevoke.Enabled = tkId > 0 && DataGridViewHelper.GetSelectedTag<CapQuyen>(gridPerms) != null;
+        bool canAccounts = repo.CoQuyen(repo.CurrentTaiKhoanId, "QUAN_TRI_TAI_KHOAN", repo.CurrentDonViId);
+        bool canPerms = repo.CoQuyen(repo.CurrentTaiKhoanId, "QUAN_TRI_PHAN_QUYEN", repo.CurrentDonViId);
+        btnAdd.Enabled = canAccounts;
+        btnToggleLock.Enabled = tkId > 0 && canAccounts;
+        if (_btnResetPass != null) _btnResetPass.Enabled = tkId > 0 && canAccounts;
+        btnGrant.Enabled = tkId > 0 && canPerms;
+        btnRevoke.Enabled = tkId > 0 && canPerms && DataGridViewHelper.GetSelectedTag<CapQuyen>(gridPerms) != null;
+    }
+
+    private void OnResetPasswordClick(object? sender, EventArgs e)
+    {
+        int tkId = DataGridViewHelper.GetSelectedTag<int>(grid);
+        var tk = MockRepository.Instance.FindTaiKhoan(tkId);
+        if (tk == null) return;
+
+        using var dlg = new Form
+        {
+            Text = $"Đặt lại mật khẩu — {tk.TenDangNhap}",
+            Width = 420,
+            Height = 175,
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            BackColor = Color.White,
+            Font = this.Font
+        };
+        var lbl = new Label { Text = "Mật khẩu mới (tối thiểu 4 ký tự):", Left = 16, Top = 18, AutoSize = true };
+        var txt = new TextBox { Left = 16, Top = 42, Width = 370, UseSystemPasswordChar = true };
+        var btnOk = new Button { Text = "Xác nhận", Left = 200, Top = 86, Width = 90, Height = 28, DialogResult = DialogResult.OK };
+        var btnCancel = new Button { Text = "Hủy bỏ", Left = 296, Top = 86, Width = 90, Height = 28, DialogResult = DialogResult.Cancel };
+        ActionButtonFactory.StyleToolbarButton(btnOk, "check_green");
+        ActionButtonFactory.StyleToolbarButton(btnCancel);
+        dlg.Controls.AddRange([lbl, txt, btnOk, btnCancel]);
+        dlg.AcceptButton = btnOk;
+        dlg.CancelButton = btnCancel;
+
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+        var res = MockRepository.Instance.DatLaiMatKhau(tkId, txt.Text);
+        if (!res.Ok)
+            DialogUiHelper.ShowResultError(this, res);
+        else
+            MessageBox.Show(this, res.Message, "Đặt lại mật khẩu", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void OnAddClick(object? sender, EventArgs e)

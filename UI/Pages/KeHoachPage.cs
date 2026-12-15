@@ -180,7 +180,10 @@ public partial class KeHoachPage : UserControl, IAppPage
         {
             var hs = hasSel ? repo.HoSoDeXuats.FirstOrDefault(h => h.MaKeHoach == khId) : null;
             var st = hs != null ? repo.TrangThaiHoSoCuaHoSo(hs.MaHoSo) : null;
-            _btnProcess.Enabled = hs != null && st != null && st.HanhDongCuoi is not ("DUYET" or "TUCHOI");
+            bool isDecided = st != null && st.HanhDongCuoi is "DUYET" or "TUCHOI";
+            bool canReDecide = isDecided && st!.MaDonViXuLy is int dvXl && repo.CoQuyen(repo.CurrentTaiKhoanId, "XU_LY_HO_SO", dvXl);
+            _btnProcess.Text = isDecided ? "Sửa quyết định ▾" : "Phê duyệt / Xử lý ▾";
+            _btnProcess.Enabled = hs != null && st != null && (!isDecided || canReDecide);
         }
     }
 
@@ -190,6 +193,8 @@ public partial class KeHoachPage : UserControl, IAppPage
         var repo = MockRepository.Instance;
         var hs = khId > 0 ? repo.HoSoDeXuats.FirstOrDefault(h => h.MaKeHoach == khId) : null;
         if (hs == null || _btnProcess == null) return;
+        var st = repo.TrangThaiHoSoCuaHoSo(hs.MaHoSo);
+        bool isDecided = st.HanhDongCuoi is "DUYET" or "TUCHOI";
 
         var menu = new ContextMenuStrip();
         void AddAction(string text, string code)
@@ -202,8 +207,11 @@ public partial class KeHoachPage : UserControl, IAppPage
         }
         AddAction("Phê duyệt", "DUYET");
         AddAction("Từ chối", "TUCHOI");
-        AddAction("Tiếp nhận", "TIEPNHAN");
-        AddAction("Chuyển cấp trên", "CHUYEN");
+        if (!isDecided)
+        {
+            AddAction("Tiếp nhận", "TIEPNHAN");
+            AddAction("Chuyển cấp trên", "CHUYEN");
+        }
         menu.Show(_btnProcess, new Point(0, _btnProcess.Height));
     }
 
