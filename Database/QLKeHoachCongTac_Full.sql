@@ -309,7 +309,7 @@ CREATE TABLE dbo.LichSuDuyet (
     MaDonViXuLy int            NOT NULL,
     HanhDong    varchar(10)    NOT NULL,
     MaDonViNhan int            NULL,
-    ThoiDiem    datetime2(0)   NOT NULL CONSTRAINT DF_LSD_ThoiDiem DEFAULT (SYSUTCDATETIME()),
+    ThoiDiem    datetime2(3)   NOT NULL CONSTRAINT DF_LSD_ThoiDiem DEFAULT (SYSUTCDATETIME()),
     YKien       nvarchar(2000) NULL,
     CONSTRAINT PK_LSD PRIMARY KEY (MaHoSo, SoBuoc),
     CONSTRAINT FK_LSD_HS FOREIGN KEY (MaHoSo) REFERENCES dbo.HoSoDeXuat (MaHoSo),
@@ -319,7 +319,7 @@ CREATE TABLE dbo.LichSuDuyet (
     CONSTRAINT CK_LSD_So CHECK (SoBuoc > 0),
     CONSTRAINT CK_LSD_HanhDong CHECK (
         (HanhDong = 'CHUYEN' AND MaDonViNhan IS NOT NULL)
-     OR (HanhDong IN ('TIEPNHAN', 'DUYET', 'TUCHOI') AND MaDonViNhan IS NULL)
+     OR (HanhDong IN ('TRINH', 'TIEPNHAN', 'DUYET', 'TUCHOI') AND MaDonViNhan IS NULL)
     )
 );
 CREATE INDEX IX_LSD_DonViNhan ON dbo.LichSuDuyet (MaDonViNhan, HanhDong) WHERE MaDonViNhan IS NOT NULL;
@@ -1068,6 +1068,52 @@ RETURN
 );
 GO
 
+/* Tra cuu toan bo quyen hieu luc cua mot tai khoan (tu dong bung don vi con khi BaoGomCapDuoi = 1) */
+CREATE FUNCTION dbo.fnQuyenHieuLucTaiKhoan (
+    @MaTaiKhoan int
+)
+RETURNS TABLE
+AS
+RETURN
+(
+    WITH CayQuyen AS (
+        SELECT
+            cq.MaChucNang,
+            cq.MaDonViPhamVi AS MaDonVi,
+            cq.BaoGomCapDuoi,
+            0 AS DoSau
+        FROM dbo.CapQuyen cq
+        JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = cq.MaTaiKhoan
+        JOIN dbo.QuanNhan qn ON qn.MaQuanNhan = tk.MaQuanNhan
+        WHERE cq.MaTaiKhoan = @MaTaiKhoan
+          AND tk.Khoa = 0
+          AND qn.HoatDong = 1
+        UNION ALL
+        SELECT
+            c.MaChucNang,
+            d.MaDonVi,
+            c.BaoGomCapDuoi,
+            c.DoSau + 1
+        FROM CayQuyen c
+        JOIN dbo.DonVi d ON d.MaDonViCha = c.MaDonVi
+        WHERE c.BaoGomCapDuoi = 1
+          AND d.HoatDong = 1
+          AND c.DoSau < 16
+    )
+    SELECT DISTINCT
+        c.MaChucNang,
+        cn.TenChucNang,
+        d.MaDonVi,
+        d.KyHieu AS KyHieuDonVi,
+        d.TenDonVi,
+        d.CapDonVi
+    FROM CayQuyen c
+    JOIN dbo.ChucNang cn ON cn.MaChucNang = c.MaChucNang
+    JOIN dbo.DonVi d     ON d.MaDonVi = c.MaDonVi
+    WHERE d.HoatDong = 1
+);
+GO
+
 /* ============================================================================
    PHAN 4. THU TUC NGHIEP VU TRONG GIAO DICH AN TOAN
    Luu y: MaTaiKhoan phai duoc anh xa tu phien dang nhap tin cay o tang ung dung.
@@ -1327,6 +1373,9 @@ BEGIN
 
         SET @MaHoSoOut = CONVERT(bigint, SCOPE_IDENTITY());
 
+        INSERT INTO dbo.LichSuDuyet (MaHoSo, SoBuoc, MaNguoiXuLy, MaDonViXuLy, HanhDong, MaDonViNhan, YKien)
+        VALUES (@MaHoSoOut, 1, @MaNguoiTrinh, @DonViNguon, 'TRINH', NULL, N'Đã trình hồ sơ phê duyệt.');
+
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (
             @MaNguoiTrinh,
@@ -1361,7 +1410,8 @@ BEGIN
     BEGIN TRY
         BEGIN TRAN;
 
-        DECLARE @DonViCho int, @Lan int, @Cuoi varchar(10);
+        DECLARE @DonViCho int, @DonViCuoi int, @Lan int, @Cuoi varchar(10);
+        DECLARE @ThoiDiemCuoi datetime2(3), @ThoiDiem datetime2(3);
 
         SELECT @DonViCho = MaDonViNhanDau
         FROM dbo.HoSoDeXuat WITH (UPDLOCK, HOLDLOCK)
@@ -1386,20 +1436,26 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1
-            FROM dbo.CapQuyen
-            WHERE MaTaiKhoan = @MaTaiKhoan
-              AND MaChucNang = 'XU_LY_HO_SO'
-              AND MaDonViPhamVi = @MaDonViXuLy
+            FROM dbo.fnQuyenHieuLucTaiKhoan(@MaTaiKhoan) q
+            WHERE q.MaChucNang = 'XU_LY_HO_SO'
+              AND q.MaDonVi = @MaDonViXuLy
         )
             THROW 51113, N'Khong co quyen xu ly ho so tai don vi.', 1;
 
-        SELECT TOP (1) @Cuoi = HanhDong
+        SELECT TOP (1)
+            @Cuoi = HanhDong,
+            @DonViCuoi = MaDonViXuLy,
+            @ThoiDiemCuoi = ThoiDiem
         FROM dbo.LichSuDuyet
         WHERE MaHoSo = @MaHoSo
         ORDER BY SoBuoc DESC;
 
         IF @Cuoi IN ('DUYET', 'TUCHOI')
-            THROW 51114, N'Ho so da ket thuc.', 1;
+        BEGIN
+            IF @HanhDong NOT IN ('DUYET', 'TUCHOI')
+                THROW 51114, N'Ho so da ket thuc; chi co the sua lai quyet dinh tai don vi da xu ly.', 1;
+            SET @DonViCho = @DonViCuoi;
+        END;
 
         IF @HanhDong = 'TIEPNHAN' AND @Cuoi = 'TIEPNHAN'
             THROW 51119, N'Ho so da duoc tiep nhan o buoc hien tai.', 1;
@@ -1434,8 +1490,12 @@ BEGIN
         FROM dbo.LichSuDuyet
         WHERE MaHoSo = @MaHoSo;
 
-        INSERT INTO dbo.LichSuDuyet (MaHoSo, SoBuoc, MaNguoiXuLy, MaDonViXuLy, HanhDong, MaDonViNhan, YKien)
-        VALUES (@MaHoSo, @Lan, @MaTaiKhoan, @MaDonViXuLy, @HanhDong, @MaDonViNhan, @YKien);
+        SET @ThoiDiem = CONVERT(datetime2(3), SYSUTCDATETIME());
+        IF @ThoiDiemCuoi IS NOT NULL AND @ThoiDiem <= @ThoiDiemCuoi
+            SET @ThoiDiem = DATEADD(millisecond, 1, @ThoiDiemCuoi);
+
+        INSERT INTO dbo.LichSuDuyet (MaHoSo, SoBuoc, MaNguoiXuLy, MaDonViXuLy, HanhDong, MaDonViNhan, ThoiDiem, YKien)
+        VALUES (@MaHoSo, @Lan, @MaTaiKhoan, @MaDonViXuLy, @HanhDong, @MaDonViNhan, @ThoiDiem, @YKien);
 
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (@MaTaiKhoan, @HanhDong, 'HO_SO', CONVERT(nvarchar(100), @MaHoSo), @YKien);
@@ -5101,7 +5161,1013 @@ FROM dbo.fnThongKeCongTacDonVi(NULL)
 ORDER BY CapDonVi, KyHieu;
 GO
 
-/* Tong hop so luong doi tuong sau khi gop day du ca 2 phan he. */
+/* ============================================================================
+   PHAN 9. MO RONG NGHIEP VU HO SO DUYET & QUAN TRI TAI KHOAN, PHAN QUYEN,
+           NHAT KY THAO TAC, LICH SU SAO LUU (GOP KHONG XUNG DOT)
+   ============================================================================ */
+
+/* 9.1. Bo sung 2 ma chuc nang quan tri tai khoan & phan quyen */
+IF NOT EXISTS (SELECT 1 FROM dbo.ChucNang WHERE MaChucNang = 'QUAN_TRI_TAI_KHOAN')
+    INSERT INTO dbo.ChucNang (MaChucNang, TenChucNang)
+    VALUES ('QUAN_TRI_TAI_KHOAN', N'Tao, khoa/mo khoa va dat lai mat khau tai khoan');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.ChucNang WHERE MaChucNang = 'QUAN_TRI_PHAN_QUYEN')
+    INSERT INTO dbo.ChucNang (MaChucNang, TenChucNang)
+    VALUES ('QUAN_TRI_PHAN_QUYEN', N'Cap va thu hoi quyen chuc nang theo pham vi don vi');
+GO
+
+/* 9.2. Cac thu tuc tra cuu & dieu phoi Ho so de xuat phe duyet */
+CREATE PROCEDURE dbo.spLayMaTaiKhoanHoSo
+    @TenDangNhap nvarchar(100)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT t.MaTaiKhoan
+    FROM dbo.TaiKhoan t
+    JOIN dbo.QuanNhan qn ON qn.MaQuanNhan = t.MaQuanNhan
+    WHERE t.TenDangNhap = @TenDangNhap
+      AND t.Khoa = 0
+      AND qn.HoatDong = 1;
+END;
+GO
+
+CREATE PROCEDURE dbo.spLayDanhSachHoSoDeXuat
+    @TrangThai          varchar(10)   = 'ALL', -- 'ALL' | 'MOI' | 'DUYET' | 'TUCHOI'
+    @TenDangNhapHienTai nvarchar(100) = NULL,
+    @Trang              int           = 1,
+    @KichThuoc          int           = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @Trang IS NULL OR @Trang < 1 SET @Trang = 1;
+    IF @KichThuoc IS NULL OR @KichThuoc < 1 SET @KichThuoc = 20;
+    IF @TrangThai IS NULL OR @TrangThai = '' SET @TrangThai = 'ALL';
+
+    DECLARE @TuDong int = (@Trang - 1) * @KichThuoc + 1;
+    DECLARE @DenDong int = @Trang * @KichThuoc;
+
+    WITH TrangThaiHoSo AS (
+        SELECT
+            h.MaHoSo,
+            h.MaKeHoach,
+            h.MaCongViec,
+            h.TrinhLuc,
+            CASE WHEN cuoi.HanhDong IS NOT NULL THEN cuoi.HanhDong ELSE 'MOI' END AS HanhDongCuoi,
+            CASE
+                WHEN cuoi.HanhDong IN ('DUYET', 'TUCHOI') THEN cuoi.HanhDong
+                ELSE 'MOI'
+            END AS TrangThaiChuan,
+            CASE
+                WHEN cuoi.HanhDong IN ('DUYET', 'TUCHOI') THEN NULL
+                WHEN chuyen.MaDonViNhan IS NOT NULL THEN chuyen.MaDonViNhan
+                ELSE h.MaDonViNhanDau
+            END AS MaDonViDangCho,
+            cuoi.MaDonViXuLy,
+            CASE
+                WHEN cuoi.HanhDong NOT IN ('DUYET', 'TUCHOI') OR cuoi.HanhDong IS NULL THEN
+                    CASE WHEN chuyen.MaDonViNhan IS NOT NULL THEN chuyen.MaDonViNhan ELSE h.MaDonViNhanDau END
+                WHEN cuoi.MaDonViXuLy IS NOT NULL THEN cuoi.MaDonViXuLy
+                ELSE h.MaDonViNhanDau
+            END AS MaDonViHienThi,
+            cuoi.TenDangNhap AS TenDangNhapXuLyCuoi,
+            cuoi.YKien AS YKienXuLy
+        FROM dbo.HoSoDeXuat h
+        LEFT JOIN (
+            SELECT
+                l.MaHoSo,
+                l.HanhDong,
+                l.MaDonViXuLy,
+                l.YKien,
+                tk.TenDangNhap,
+                ROW_NUMBER() OVER (PARTITION BY l.MaHoSo ORDER BY l.SoBuoc DESC) AS rn
+            FROM dbo.LichSuDuyet l
+            JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = l.MaNguoiXuLy
+        ) cuoi ON cuoi.MaHoSo = h.MaHoSo AND cuoi.rn = 1
+        LEFT JOIN (
+            SELECT
+                l.MaHoSo,
+                l.MaDonViNhan,
+                ROW_NUMBER() OVER (PARTITION BY l.MaHoSo ORDER BY l.SoBuoc DESC) AS rn
+            FROM dbo.LichSuDuyet l
+            WHERE l.HanhDong = 'CHUYEN'
+        ) chuyen ON chuyen.MaHoSo = h.MaHoSo AND chuyen.rn = 1
+    ),
+    DanhSachLoc AS (
+        SELECT
+            t.MaHoSo,
+            t.MaKeHoach,
+            t.MaCongViec,
+            CASE WHEN t.MaKeHoach IS NOT NULL THEN N'Kế hoạch' ELSE N'CV đột xuất' END AS LoaiHoSo,
+            CASE WHEN kh.TenKeHoach IS NOT NULL THEN kh.TenKeHoach ELSE cv.TenCongViec END AS TenDoiTuong,
+            CASE
+                WHEN kh.NoiDung IS NOT NULL THEN kh.NoiDung
+                WHEN cv.NoiDung IS NOT NULL THEN cv.NoiDung
+                ELSE N''
+            END AS YKienDeXuat,
+            CASE WHEN dvNguon.KyHieu IS NOT NULL THEN dvNguon.KyHieu ELSE N'' END AS DonViDeXuat,
+            CASE
+                WHEN qnTiepNhan.HoTen + N' (' + cvu.TenChucVu + N')' IS NOT NULL THEN qnTiepNhan.HoTen + N' (' + cvu.TenChucVu + N')'
+                WHEN tkTiepNhan.TenDangNhap IS NOT NULL THEN tkTiepNhan.TenDangNhap
+                WHEN dvNhan.TenDonVi IS NOT NULL THEN dvNhan.TenDonVi
+                ELSE N''
+            END AS NguoiTiepNhan,
+            t.TrinhLuc,
+            CONVERT(varchar(10), t.TrinhLuc, 103) + ' ' + CONVERT(varchar(5), t.TrinhLuc, 108) AS ThoiDiemDeXuatHienThi,
+            t.HanhDongCuoi,
+            t.TrangThaiChuan,
+            t.MaDonViDangCho,
+            t.MaDonViXuLy,
+            CASE WHEN t.TenDangNhapXuLyCuoi IS NOT NULL THEN t.TenDangNhapXuLyCuoi ELSE N'' END AS TenDangNhapXuLyCuoi,
+            CASE
+                WHEN t.TenDangNhapXuLyCuoi IS NULL OR t.TenDangNhapXuLyCuoi = N''
+                  OR @TenDangNhapHienTai IS NULL
+                  OR UPPER(t.TenDangNhapXuLyCuoi) = UPPER(@TenDangNhapHienTai)
+                THEN CASE WHEN t.YKienXuLy IS NOT NULL THEN t.YKienXuLy ELSE N'' END
+                ELSE N''
+            END AS YKienXuLy,
+            COUNT(*) OVER() AS TongBanGhi,
+            ROW_NUMBER() OVER (ORDER BY t.TrinhLuc DESC, t.MaHoSo DESC) AS RowNum
+        FROM TrangThaiHoSo t
+        LEFT JOIN dbo.KeHoach kh ON kh.MaKeHoach = t.MaKeHoach
+        LEFT JOIN dbo.CongViec cv ON cv.MaCongViec = t.MaCongViec
+        LEFT JOIN dbo.DonVi dvNguon ON dvNguon.MaDonVi = CASE WHEN kh.MaDonViLap IS NOT NULL THEN kh.MaDonViLap ELSE cv.MaDonViQuanLy END
+        LEFT JOIN dbo.DonVi dvNhan ON dvNhan.MaDonVi = t.MaDonViHienThi
+        LEFT JOIN (
+            SELECT
+                cq.MaDonViPhamVi,
+                tk.MaTaiKhoan,
+                ROW_NUMBER() OVER (PARTITION BY cq.MaDonViPhamVi ORDER BY tk.MaTaiKhoan) AS rn
+            FROM dbo.TaiKhoan tk
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = tk.MaQuanNhan AND q.HoatDong = 1
+            JOIN dbo.CapQuyen cq ON cq.MaTaiKhoan = tk.MaTaiKhoan AND cq.MaChucNang = 'XU_LY_HO_SO'
+            WHERE tk.Khoa = 0
+        ) taiKhoanNhan ON taiKhoanNhan.MaDonViPhamVi = t.MaDonViHienThi AND taiKhoanNhan.rn = 1
+        LEFT JOIN dbo.TaiKhoan tkTiepNhan ON tkTiepNhan.MaTaiKhoan = taiKhoanNhan.MaTaiKhoan
+        LEFT JOIN dbo.QuanNhan qnTiepNhan ON qnTiepNhan.MaQuanNhan = tkTiepNhan.MaQuanNhan
+        LEFT JOIN dbo.ChucVu cvu ON cvu.MaChucVu = qnTiepNhan.MaChucVu
+        WHERE UPPER(dvNguon.KyHieu) <> N'D1'
+          AND (@TrangThai = 'ALL' OR t.TrangThaiChuan = @TrangThai)
+    )
+    SELECT
+        MaHoSo,
+        MaKeHoach,
+        MaCongViec,
+        LoaiHoSo,
+        TenDoiTuong,
+        YKienDeXuat,
+        DonViDeXuat,
+        NguoiTiepNhan,
+        TrinhLuc,
+        ThoiDiemDeXuatHienThi,
+        HanhDongCuoi,
+        TrangThaiChuan,
+        MaDonViDangCho,
+        MaDonViXuLy,
+        TenDangNhapXuLyCuoi,
+        YKienXuLy,
+        TongBanGhi
+    FROM DanhSachLoc
+    WHERE RowNum BETWEEN @TuDong AND @DenDong
+    ORDER BY RowNum ASC;
+END;
+GO
+
+CREATE PROCEDURE dbo.spLayLichSuDuyetChiTiet
+    @MaHoSo bigint
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        l.SoBuoc,
+        dvNguon.KyHieu AS DonViDeXuat,
+        CASE WHEN kh.NoiDung IS NOT NULL THEN kh.NoiDung WHEN cv.NoiDung IS NOT NULL THEN cv.NoiDung ELSE N'' END AS YKienDeXuat,
+        CASE WHEN qn.HoTen + N' (' + cvu.TenChucVu + N')' IS NOT NULL THEN qn.HoTen + N' (' + cvu.TenChucVu + N')' WHEN tk.TenDangNhap IS NOT NULL THEN tk.TenDangNhap ELSE N'' END AS NguoiXuLy,
+        l.HanhDong,
+        l.ThoiDiem,
+        CASE WHEN l.YKien IS NOT NULL THEN l.YKien ELSE N'' END AS YKienXuLy,
+        dvNguon.CapDonVi AS CapDonViNguon,
+        dvXuLy.CapDonVi AS CapDonViXuLy,
+        dvNhan.CapDonVi AS CapDonViNhan,
+        dvXuLy.KyHieu AS KyHieuDonViXuLy,
+        dvNhan.KyHieu AS KyHieuDonViNhan
+    FROM dbo.LichSuDuyet l
+    JOIN dbo.HoSoDeXuat h ON h.MaHoSo = l.MaHoSo
+    JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = l.MaNguoiXuLy
+    LEFT JOIN dbo.QuanNhan qn ON qn.MaQuanNhan = tk.MaQuanNhan
+    LEFT JOIN dbo.ChucVu cvu ON cvu.MaChucVu = qn.MaChucVu
+    LEFT JOIN dbo.KeHoach kh ON kh.MaKeHoach = h.MaKeHoach
+    LEFT JOIN dbo.CongViec cv ON cv.MaCongViec = h.MaCongViec
+    LEFT JOIN dbo.DonVi dvNguon ON dvNguon.MaDonVi = CASE WHEN kh.MaDonViLap IS NOT NULL THEN kh.MaDonViLap ELSE cv.MaDonViQuanLy END
+    LEFT JOIN dbo.DonVi dvXuLy ON dvXuLy.MaDonVi = l.MaDonViXuLy
+    LEFT JOIN dbo.DonVi dvNhan ON dvNhan.MaDonVi = l.MaDonViNhan
+    WHERE l.MaHoSo = @MaHoSo
+    ORDER BY l.SoBuoc;
+END;
+GO
+
+CREATE PROCEDURE dbo.spLayToanBoLichSuKetQua
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        l.MaHoSo, l.SoBuoc,
+        dvNguon.KyHieu AS DonViDeXuat,
+        CASE WHEN kh.NoiDung IS NOT NULL THEN kh.NoiDung WHEN cv.NoiDung IS NOT NULL THEN cv.NoiDung ELSE N'' END AS YKienDeXuat,
+        CASE WHEN qn.HoTen + N' (' + cvu.TenChucVu + N')' IS NOT NULL THEN qn.HoTen + N' (' + cvu.TenChucVu + N')' WHEN tk.TenDangNhap IS NOT NULL THEN tk.TenDangNhap ELSE N'' END AS NguoiXuLy,
+        l.HanhDong, l.ThoiDiem, CASE WHEN l.YKien IS NOT NULL THEN l.YKien ELSE N'' END AS YKienXuLy,
+        dvNguon.CapDonVi AS CapDonViNguon,
+        dvXuLy.CapDonVi AS CapDonViXuLy,
+        dvNhan.CapDonVi AS CapDonViNhan,
+        dvXuLy.KyHieu AS KyHieuDonViXuLy,
+        dvNhan.KyHieu AS KyHieuDonViNhan
+    FROM dbo.LichSuDuyet l
+    JOIN dbo.HoSoDeXuat h ON h.MaHoSo = l.MaHoSo
+    JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = l.MaNguoiXuLy
+    LEFT JOIN dbo.QuanNhan qn ON qn.MaQuanNhan = tk.MaQuanNhan
+    LEFT JOIN dbo.ChucVu cvu ON cvu.MaChucVu = qn.MaChucVu
+    LEFT JOIN dbo.KeHoach kh ON kh.MaKeHoach = h.MaKeHoach
+    LEFT JOIN dbo.CongViec cv ON cv.MaCongViec = h.MaCongViec
+    LEFT JOIN dbo.DonVi dvNguon ON dvNguon.MaDonVi = CASE WHEN kh.MaDonViLap IS NOT NULL THEN kh.MaDonViLap ELSE cv.MaDonViQuanLy END
+    LEFT JOIN dbo.DonVi dvXuLy ON dvXuLy.MaDonVi = l.MaDonViXuLy
+    LEFT JOIN dbo.DonVi dvNhan ON dvNhan.MaDonVi = l.MaDonViNhan
+    WHERE l.HanhDong IN ('DUYET', 'TUCHOI')
+    ORDER BY l.ThoiDiem DESC, l.MaHoSo DESC, l.SoBuoc DESC;
+END;
+GO
+
+CREATE PROCEDURE dbo.spLayLichSuDuyetTheoMa
+    @MaHoSoIds nvarchar(4000)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        l.MaHoSo, l.SoBuoc,
+        dvNguon.KyHieu AS DonViDeXuat,
+        CASE WHEN kh.NoiDung IS NOT NULL THEN kh.NoiDung WHEN cv.NoiDung IS NOT NULL THEN cv.NoiDung ELSE N'' END AS YKienDeXuat,
+        CASE WHEN qn.HoTen + N' (' + cvu.TenChucVu + N')' IS NOT NULL THEN qn.HoTen + N' (' + cvu.TenChucVu + N')' WHEN tk.TenDangNhap IS NOT NULL THEN tk.TenDangNhap ELSE N'' END AS NguoiXuLy,
+        l.HanhDong, l.ThoiDiem, CASE WHEN l.YKien IS NOT NULL THEN l.YKien ELSE N'' END AS YKienXuLy,
+        dvNguon.CapDonVi AS CapDonViNguon,
+        dvXuLy.CapDonVi AS CapDonViXuLy,
+        dvNhan.CapDonVi AS CapDonViNhan,
+        dvXuLy.KyHieu AS KyHieuDonViXuLy,
+        dvNhan.KyHieu AS KyHieuDonViNhan
+    FROM dbo.LichSuDuyet l
+    JOIN dbo.HoSoDeXuat h ON h.MaHoSo = l.MaHoSo
+    JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = l.MaNguoiXuLy
+    LEFT JOIN dbo.QuanNhan qn ON qn.MaQuanNhan = tk.MaQuanNhan
+    LEFT JOIN dbo.ChucVu cvu ON cvu.MaChucVu = qn.MaChucVu
+    LEFT JOIN dbo.KeHoach kh ON kh.MaKeHoach = h.MaKeHoach
+    LEFT JOIN dbo.CongViec cv ON cv.MaCongViec = h.MaCongViec
+    LEFT JOIN dbo.DonVi dvNguon ON dvNguon.MaDonVi = CASE WHEN kh.MaDonViLap IS NOT NULL THEN kh.MaDonViLap ELSE cv.MaDonViQuanLy END
+    LEFT JOIN dbo.DonVi dvXuLy ON dvXuLy.MaDonVi = l.MaDonViXuLy
+    LEFT JOIN dbo.DonVi dvNhan ON dvNhan.MaDonVi = l.MaDonViNhan
+    WHERE CHARINDEX(',' + CONVERT(varchar(20), l.MaHoSo) + ',', ',' + @MaHoSoIds + ',') > 0
+      AND l.HanhDong IN ('DUYET', 'TUCHOI')
+    ORDER BY l.ThoiDiem DESC, l.MaHoSo DESC, l.SoBuoc DESC;
+END;
+GO
+
+CREATE PROCEDURE dbo.spLayDonViHoSo
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT MaDonVi, KyHieu, TenDonVi, MaDonViCha, CapDonVi
+    FROM dbo.DonVi
+    WHERE HoatDong = 1
+    ORDER BY TenDonVi;
+END;
+GO
+
+CREATE PROCEDURE dbo.spTimKeHoachTrinhHoSo
+    @SoKeHoach nvarchar(30) = NULL,
+    @MaKeHoach int = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT MaKeHoach, SoKeHoach, TenKeHoach, MaDonViLap
+    FROM dbo.KeHoach
+    WHERE (@SoKeHoach IS NOT NULL AND SoKeHoach = @SoKeHoach)
+       OR (@MaKeHoach IS NOT NULL AND MaKeHoach = @MaKeHoach);
+END;
+GO
+
+CREATE PROCEDURE dbo.spTimCongViecTrinhHoSo
+    @SoCongViec nvarchar(30) = NULL,
+    @MaCongViec int = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT MaCongViec, SoCongViec, TenCongViec, MaDonViQuanLy
+    FROM dbo.CongViec
+    WHERE (@SoCongViec IS NOT NULL AND SoCongViec = @SoCongViec)
+       OR (@MaCongViec IS NOT NULL AND MaCongViec = @MaCongViec);
+END;
+GO
+
+/* 9.3. Cac thu tuc Quan tri tai khoan, phan quyen, nhat ky thao tac va sao luu */
+CREATE PROCEDURE dbo.spTaoTaiKhoan
+    @MaQuanNhan        int,
+    @TenDangNhap       nvarchar(100),
+    @MatKhauBam        nvarchar(255),
+    @MaTaiKhoanThucHien int,
+    @MaTaiKhoanOut     int = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoanThucHien AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51180, N'Tai khoan thuc hien khong hop le hoac da bi khoa.', 1;
+
+        IF @TenDangNhap IS NULL OR LEN(LTRIM(RTRIM(@TenDangNhap))) = 0
+           OR @MatKhauBam IS NULL OR LEN(LTRIM(RTRIM(@MatKhauBam))) = 0
+            THROW 51181, N'Ten dang nhap va mat khau bam khong duoc de trong.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.QuanNhan
+            WHERE MaQuanNhan = @MaQuanNhan AND HoatDong = 1
+        )
+            THROW 51182, N'Quan nhan khong ton tai hoac da ngung hoat dong.', 1;
+
+        DECLARE @DonViQuanNhan int;
+        SELECT @DonViQuanNhan = MaDonVi
+        FROM dbo.QuaTrinhDonVi
+        WHERE MaQuanNhan = @MaQuanNhan AND DenLuc IS NULL;
+
+        IF @DonViQuanNhan IS NULL
+            THROW 51183, N'Quan nhan chua co don vi cong tac hien tai.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @DonViQuanNhan
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTien tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoanThucHien
+          AND cq.MaChucNang = 'QUAN_TRI_TAI_KHOAN'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51184, N'Khong co quyen quan tri tai khoan trong pham vi don vi nay.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.TaiKhoan WHERE MaQuanNhan = @MaQuanNhan)
+            THROW 51185, N'Quan nhan nay da co tai khoan.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.TaiKhoan WHERE TenDangNhap = LTRIM(RTRIM(@TenDangNhap)))
+            THROW 51186, N'Ten dang nhap da ton tai.', 1;
+
+        INSERT INTO dbo.TaiKhoan (MaQuanNhan, TenDangNhap, MatKhauBam, Khoa)
+        VALUES (@MaQuanNhan, LTRIM(RTRIM(@TenDangNhap)), @MatKhauBam, 0);
+
+        SET @MaTaiKhoanOut = CONVERT(int, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoanThucHien,
+            'TAO_TAI_KHOAN',
+            'TAI_KHOAN',
+            CONVERT(nvarchar(100), @MaTaiKhoanOut),
+            N'QN=' + CONVERT(nvarchar(20), @MaQuanNhan) + N' | User=' + LTRIM(RTRIM(@TenDangNhap))
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE PROCEDURE dbo.spCapNhatTrangThaiTaiKhoan
+    @MaTaiKhoanDich     int,
+    @Khoa               bit,
+    @MaTaiKhoanThucHien int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoanThucHien AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51180, N'Tai khoan thuc hien khong hop le hoac da bi khoa.', 1;
+
+        IF @Khoa IS NULL
+            THROW 51187, N'Phai chi ro trang thai khoa (0 hoac 1).', 1;
+
+        IF @MaTaiKhoanDich = @MaTaiKhoanThucHien AND @Khoa = 1
+            THROW 51188, N'Khong duoc tu khoa tai khoan cua chinh minh.', 1;
+
+        DECLARE @MaQuanNhanDich int;
+        SELECT @MaQuanNhanDich = MaQuanNhan
+        FROM dbo.TaiKhoan
+        WHERE MaTaiKhoan = @MaTaiKhoanDich;
+
+        IF @MaQuanNhanDich IS NULL
+            THROW 51189, N'Tai khoan dich khong ton tai.', 1;
+
+        DECLARE @DonViDich int;
+        SELECT @DonViDich = MaDonVi
+        FROM dbo.QuaTrinhDonVi
+        WHERE MaQuanNhan = @MaQuanNhanDich AND DenLuc IS NULL;
+
+        DECLARE @CoQuyen bit = 0;
+        IF @DonViDich IS NOT NULL
+        BEGIN
+            ;WITH ToTien AS (
+                SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @DonViDich
+                UNION ALL
+                SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+                FROM ToTien t
+                JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+                WHERE t.DoSau < 16
+            )
+            SELECT @CoQuyen = 1
+            FROM ToTien tt
+            JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+            WHERE cq.MaTaiKhoan = @MaTaiKhoanThucHien
+              AND cq.MaChucNang = 'QUAN_TRI_TAI_KHOAN'
+              AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+        END
+        ELSE IF EXISTS (
+            SELECT 1 FROM dbo.CapQuyen
+            WHERE MaTaiKhoan = @MaTaiKhoanThucHien AND MaChucNang = 'QUAN_TRI_TAI_KHOAN'
+        )
+            SET @CoQuyen = 1;
+
+        IF @CoQuyen = 0
+            THROW 51184, N'Khong co quyen khoa/mo khoa tai khoan trong pham vi don vi nay.', 1;
+
+        UPDATE dbo.TaiKhoan
+        SET Khoa = @Khoa
+        WHERE MaTaiKhoan = @MaTaiKhoanDich;
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoanThucHien,
+            CASE WHEN @Khoa = 1 THEN 'KHOA_TAI_KHOAN' ELSE 'MO_KHOA_TAI_KHOAN' END,
+            'TAI_KHOAN',
+            CONVERT(nvarchar(100), @MaTaiKhoanDich),
+            N'Khoa=' + CONVERT(nvarchar(10), @Khoa)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE PROCEDURE dbo.spDoiMatKhauTaiKhoan
+    @MaTaiKhoanDich     int,
+    @MatKhauBamMoi      nvarchar(255),
+    @MaTaiKhoanThucHien int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoanThucHien AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51180, N'Tai khoan thuc hien khong hop le hoac da bi khoa.', 1;
+
+        IF @MatKhauBamMoi IS NULL OR LEN(LTRIM(RTRIM(@MatKhauBamMoi))) = 0
+            THROW 51181, N'Mat khau bam moi khong duoc de trong.', 1;
+
+        DECLARE @MaQuanNhanDich int;
+        SELECT @MaQuanNhanDich = MaQuanNhan
+        FROM dbo.TaiKhoan
+        WHERE MaTaiKhoan = @MaTaiKhoanDich;
+
+        IF @MaQuanNhanDich IS NULL
+            THROW 51189, N'Tai khoan dich khong ton tai.', 1;
+
+        IF @MaTaiKhoanDich <> @MaTaiKhoanThucHien
+        BEGIN
+            DECLARE @DonViDich int;
+            SELECT @DonViDich = MaDonVi
+            FROM dbo.QuaTrinhDonVi
+            WHERE MaQuanNhan = @MaQuanNhanDich AND DenLuc IS NULL;
+
+            DECLARE @CoQuyen bit = 0;
+            IF @DonViDich IS NOT NULL
+            BEGIN
+                ;WITH ToTien AS (
+                    SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @DonViDich
+                    UNION ALL
+                    SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+                    FROM ToTien t
+                    JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+                    WHERE t.DoSau < 16
+                )
+                SELECT @CoQuyen = 1
+                FROM ToTien tt
+                JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+                WHERE cq.MaTaiKhoan = @MaTaiKhoanThucHien
+                  AND cq.MaChucNang = 'QUAN_TRI_TAI_KHOAN'
+                  AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+            END
+            ELSE IF EXISTS (
+                SELECT 1 FROM dbo.CapQuyen
+                WHERE MaTaiKhoan = @MaTaiKhoanThucHien AND MaChucNang = 'QUAN_TRI_TAI_KHOAN'
+            )
+                SET @CoQuyen = 1;
+
+            IF @CoQuyen = 0
+                THROW 51184, N'Khong co quyen dat lai mat khau cho tai khoan nay.', 1;
+        END;
+
+        UPDATE dbo.TaiKhoan
+        SET MatKhauBam = @MatKhauBamMoi
+        WHERE MaTaiKhoan = @MaTaiKhoanDich;
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoanThucHien,
+            CASE WHEN @MaTaiKhoanDich = @MaTaiKhoanThucHien THEN 'DOI_MAT_KHAU' ELSE 'DAT_LAI_MAT_KHAU' END,
+            'TAI_KHOAN',
+            CONVERT(nvarchar(100), @MaTaiKhoanDich),
+            NULL
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE PROCEDURE dbo.spCapQuyen
+    @MaTaiKhoanDich     int,
+    @MaChucNang         varchar(30),
+    @MaDonViPhamVi      int,
+    @BaoGomCapDuoi      bit = 0,
+    @MaTaiKhoanThucHien int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoanThucHien AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51180, N'Tai khoan thuc hien khong hop le hoac da bi khoa.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoanDich AND q.HoatDong = 1
+        )
+            THROW 51189, N'Tai khoan duoc cap quyen khong ton tai hoac quan nhan da ngung hoat dong.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.ChucNang WHERE MaChucNang = @MaChucNang)
+            THROW 51190, N'Ma chuc nang khong ton tai.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.DonVi WHERE MaDonVi = @MaDonViPhamVi AND HoatDong = 1)
+            THROW 51191, N'Don vi pham vi khong ton tai hoac da ngung hoat dong.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonViPhamVi
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTien tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoanThucHien
+          AND cq.MaChucNang = 'QUAN_TRI_PHAN_QUYEN'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51192, N'Khong co quyen phan quyen trong pham vi don vi nay.', 1;
+
+        IF EXISTS (
+            SELECT 1
+            FROM dbo.CapQuyen
+            WHERE MaTaiKhoan = @MaTaiKhoanDich
+              AND MaChucNang = @MaChucNang
+              AND MaDonViPhamVi = @MaDonViPhamVi
+        )
+            UPDATE dbo.CapQuyen
+            SET BaoGomCapDuoi = CASE WHEN @BaoGomCapDuoi IS NOT NULL THEN @BaoGomCapDuoi ELSE 0 END
+            WHERE MaTaiKhoan = @MaTaiKhoanDich
+              AND MaChucNang = @MaChucNang
+              AND MaDonViPhamVi = @MaDonViPhamVi;
+        ELSE
+            INSERT INTO dbo.CapQuyen (MaTaiKhoan, MaChucNang, MaDonViPhamVi, BaoGomCapDuoi)
+            VALUES (@MaTaiKhoanDich, @MaChucNang, @MaDonViPhamVi, CASE WHEN @BaoGomCapDuoi IS NOT NULL THEN @BaoGomCapDuoi ELSE 0 END);
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoanThucHien,
+            'CAP_QUYEN',
+            'CAP_QUYEN',
+            CONVERT(nvarchar(20), @MaTaiKhoanDich) + N':' + @MaChucNang + N':' + CASE WHEN @MaDonViPhamVi IS NOT NULL THEN CONVERT(nvarchar(20), @MaDonViPhamVi) ELSE N'' END,
+            N'BaoGomCapDuoi=' + CONVERT(nvarchar(10), CASE WHEN @BaoGomCapDuoi IS NOT NULL THEN @BaoGomCapDuoi ELSE 0 END)
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE PROCEDURE dbo.spThuHoiQuyen
+    @MaTaiKhoanDich     int,
+    @MaChucNang         varchar(30),
+    @MaDonViPhamVi      int,
+    @MaTaiKhoanThucHien int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.TaiKhoan t
+            JOIN dbo.QuanNhan q ON q.MaQuanNhan = t.MaQuanNhan
+            WHERE t.MaTaiKhoan = @MaTaiKhoanThucHien AND t.Khoa = 0 AND q.HoatDong = 1
+        )
+            THROW 51180, N'Tai khoan thuc hien khong hop le hoac da bi khoa.', 1;
+
+        DECLARE @CoQuyen bit = 0;
+        ;WITH ToTien AS (
+            SELECT MaDonVi, MaDonViCha, 0 AS DoSau FROM dbo.DonVi WHERE MaDonVi = @MaDonViPhamVi
+            UNION ALL
+            SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
+            FROM ToTien t
+            JOIN dbo.DonVi d ON d.MaDonVi = t.MaDonViCha
+            WHERE t.DoSau < 16
+        )
+        SELECT @CoQuyen = 1
+        FROM ToTien tt
+        JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi
+        WHERE cq.MaTaiKhoan = @MaTaiKhoanThucHien
+          AND cq.MaChucNang = 'QUAN_TRI_PHAN_QUYEN'
+          AND (tt.DoSau = 0 OR cq.BaoGomCapDuoi = 1);
+
+        IF @CoQuyen = 0
+            THROW 51192, N'Khong co quyen thu hoi phan quyen trong pham vi don vi nay.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1
+            FROM dbo.CapQuyen
+            WHERE MaTaiKhoan = @MaTaiKhoanDich
+              AND MaChucNang = @MaChucNang
+              AND MaDonViPhamVi = @MaDonViPhamVi
+        )
+            THROW 51193, N'Ban ghi cap quyen khong ton tai.', 1;
+
+        IF @MaTaiKhoanDich = @MaTaiKhoanThucHien
+           AND @MaChucNang = 'QUAN_TRI_PHAN_QUYEN'
+           AND (
+               SELECT COUNT(*)
+               FROM dbo.CapQuyen
+               WHERE MaTaiKhoan = @MaTaiKhoanThucHien
+                 AND MaChucNang = 'QUAN_TRI_PHAN_QUYEN'
+           ) <= 1
+            THROW 51194, N'Khong duoc tu thu hoi quyen QUAN_TRI_PHAN_QUYEN cuoi cung cua chinh minh.', 1;
+
+        DELETE FROM dbo.CapQuyen
+        WHERE MaTaiKhoan = @MaTaiKhoanDich
+          AND MaChucNang = @MaChucNang
+          AND MaDonViPhamVi = @MaDonViPhamVi;
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoanThucHien,
+            'THU_HOI_QUYEN',
+            'CAP_QUYEN',
+            CONVERT(nvarchar(20), @MaTaiKhoanDich) + N':' + @MaChucNang + N':' + CASE WHEN @MaDonViPhamVi IS NOT NULL THEN CONVERT(nvarchar(20), @MaDonViPhamVi) ELSE N'' END,
+            NULL
+        );
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE PROCEDURE dbo.spTraCuuTaiKhoan
+    @TuKhoa      nvarchar(150) = NULL,
+    @Trang       int = 1,
+    @KichThuoc   int = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Trang IS NULL OR @Trang < 1 SET @Trang = 1;
+    IF @KichThuoc IS NULL OR @KichThuoc < 1 SET @KichThuoc = 20;
+
+    DECLARE @TuDong int = (@Trang - 1) * @KichThuoc + 1;
+    DECLARE @DenDong int = @Trang * @KichThuoc;
+    DECLARE @Key nvarchar(160) = CASE WHEN @TuKhoa IS NULL OR LEN(LTRIM(RTRIM(@TuKhoa))) = 0 THEN NULL ELSE N'%' + LTRIM(RTRIM(@TuKhoa)) + N'%' END;
+
+    WITH DanhSach AS (
+        SELECT
+            tk.MaTaiKhoan,
+            tk.TenDangNhap,
+            tk.Khoa,
+            qn.MaQuanNhan,
+            qn.SoHieu,
+            qn.HoTen,
+            cb.TenCapBac,
+            cv.TenChucVu,
+            dv.MaDonVi AS MaDonViHienTai,
+            dv.KyHieu AS KyHieuDonViHienTai,
+            dv.TenDonVi AS TenDonViHienTai,
+            (
+                SELECT COUNT(*)
+                FROM dbo.CapQuyen cq
+                WHERE cq.MaTaiKhoan = tk.MaTaiKhoan
+            ) AS SoQuyenDuocCap,
+            COUNT(*) OVER() AS TongBanGhi,
+            ROW_NUMBER() OVER (ORDER BY tk.MaTaiKhoan ASC) AS RowNum
+        FROM dbo.TaiKhoan tk
+        JOIN dbo.QuanNhan qn           ON qn.MaQuanNhan = tk.MaQuanNhan
+        JOIN dbo.CapBac cb             ON cb.MaCapBac = qn.MaCapBac
+        JOIN dbo.ChucVu cv             ON cv.MaChucVu = qn.MaChucVu
+        LEFT JOIN dbo.QuaTrinhDonVi qt ON qt.MaQuanNhan = qn.MaQuanNhan AND qt.DenLuc IS NULL
+        LEFT JOIN dbo.DonVi dv         ON dv.MaDonVi = qt.MaDonVi
+        WHERE @Key IS NULL
+           OR tk.TenDangNhap LIKE @Key
+           OR qn.HoTen LIKE @Key
+           OR qn.SoHieu LIKE @Key
+    )
+    SELECT
+        MaTaiKhoan,
+        TenDangNhap,
+        Khoa,
+        MaQuanNhan,
+        SoHieu,
+        HoTen,
+        TenCapBac,
+        TenChucVu,
+        MaDonViHienTai,
+        KyHieuDonViHienTai,
+        TenDonViHienTai,
+        SoQuyenDuocCap,
+        TongBanGhi
+    FROM DanhSach
+    WHERE RowNum BETWEEN @TuDong AND @DenDong
+    ORDER BY RowNum ASC;
+END;
+GO
+
+CREATE PROCEDURE dbo.spLayMaTranPhanQuyenTaiKhoan
+    @MaTaiKhoan int
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        cn.MaChucNang,
+        cn.TenChucNang,
+        CAST(CASE WHEN cq.MaTaiKhoan IS NOT NULL THEN 1 ELSE 0 END AS bit) AS DuocCap,
+        cq.MaDonViPhamVi,
+        dv.TenDonVi       AS TenDonViPhamVi,
+        dv.KyHieu         AS KyHieuDonViPhamVi,
+        CASE WHEN cq.BaoGomCapDuoi IS NOT NULL THEN cq.BaoGomCapDuoi ELSE 0 END AS BaoGomCapDuoi
+    FROM dbo.ChucNang cn
+    LEFT JOIN dbo.CapQuyen cq
+        ON cq.MaChucNang = cn.MaChucNang
+       AND cq.MaTaiKhoan = @MaTaiKhoan
+    LEFT JOIN dbo.DonVi dv
+        ON dv.MaDonVi = cq.MaDonViPhamVi
+    ORDER BY cn.MaChucNang, cq.MaDonViPhamVi;
+END;
+GO
+
+CREATE PROCEDURE dbo.spLayDanhSachQuanNhanChuaCoTaiKhoan
+    @TuKhoa nvarchar(150) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Key nvarchar(160) = CASE WHEN @TuKhoa IS NULL OR LEN(LTRIM(RTRIM(@TuKhoa))) = 0 THEN NULL ELSE N'%' + LTRIM(RTRIM(@TuKhoa)) + N'%' END;
+
+    SELECT
+        qn.MaQuanNhan,
+        qn.SoHieu,
+        qn.HoTen,
+        dv.MaDonVi,
+        dv.TenDonVi,
+        dv.KyHieu
+    FROM dbo.QuanNhan qn
+    JOIN dbo.QuaTrinhDonVi qt ON qt.MaQuanNhan = qn.MaQuanNhan AND qt.DenLuc IS NULL
+    JOIN dbo.DonVi dv ON dv.MaDonVi = qt.MaDonVi
+    WHERE qn.HoatDong = 1
+      AND NOT EXISTS (SELECT 1 FROM dbo.TaiKhoan tk WHERE tk.MaQuanNhan = qn.MaQuanNhan)
+      AND (@Key IS NULL OR qn.SoHieu LIKE @Key OR qn.HoTen LIKE @Key)
+    ORDER BY qn.SoHieu;
+END;
+GO
+
+CREATE PROCEDURE dbo.spTraCuuNhatKyThaoTac
+    @TuKhoa      nvarchar(150) = NULL,
+    @NhomThaoTac varchar(30)   = NULL, -- ALL | KE_HOACH | HO_SO | PHAN_CONG | BAO_CAO | QUAN_TRI
+    @Trang       int = 1,
+    @KichThuoc   int = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Trang IS NULL OR @Trang < 1 SET @Trang = 1;
+    IF @KichThuoc IS NULL OR @KichThuoc < 1 SET @KichThuoc = 20;
+
+    DECLARE @TuDong int = (@Trang - 1) * @KichThuoc + 1;
+    DECLARE @DenDong int = @Trang * @KichThuoc;
+    DECLARE @Key nvarchar(160) = CASE WHEN @TuKhoa IS NULL OR LEN(LTRIM(RTRIM(@TuKhoa))) = 0 THEN NULL ELSE N'%' + LTRIM(RTRIM(@TuKhoa)) + N'%' END;
+
+    WITH DanhSach AS (
+        SELECT
+            nk.MaNhatKy,
+            nk.ThoiDiem,
+            nk.MaTaiKhoan,
+            tk.TenDangNhap,
+            CASE WHEN qn.HoTen + N' (' + cv.TenChucVu + N')' IS NOT NULL THEN qn.HoTen + N' (' + cv.TenChucVu + N')' ELSE N'Hệ thống' END AS NguoiThucHien,
+            nk.LoaiThaoTac,
+            nk.DoiTuong,
+            nk.MaDoiTuong,
+            nk.ChiTiet,
+            COUNT(*) OVER() AS TongBanGhi,
+            ROW_NUMBER() OVER (ORDER BY nk.ThoiDiem DESC, nk.MaNhatKy DESC) AS RowNum
+        FROM dbo.NhatKyThaoTac nk
+        LEFT JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = nk.MaTaiKhoan
+        LEFT JOIN dbo.QuanNhan qn ON qn.MaQuanNhan = tk.MaQuanNhan
+        LEFT JOIN dbo.ChucVu cv   ON cv.MaChucVu   = qn.MaChucVu
+        WHERE (
+            @Key IS NULL
+            OR nk.DoiTuong LIKE @Key
+            OR nk.ChiTiet LIKE @Key
+            OR (CASE WHEN qn.HoTen + N' (' + cv.TenChucVu + N')' IS NOT NULL THEN qn.HoTen + N' (' + cv.TenChucVu + N')' ELSE N'Hệ thống' END) LIKE @Key
+            OR nk.LoaiThaoTac LIKE @Key
+        )
+          AND (
+              @NhomThaoTac IS NULL OR @NhomThaoTac = '' OR @NhomThaoTac = 'ALL'
+              OR (@NhomThaoTac = 'KE_HOACH'  AND nk.DoiTuong IN ('KE_HOACH', 'CONG_VIEC', 'LICH_DINH_KY'))
+              OR (@NhomThaoTac = 'HO_SO'     AND nk.DoiTuong IN ('HO_SO', 'HO_SO_DE_XUAT'))
+              OR (@NhomThaoTac = 'PHAN_CONG' AND nk.DoiTuong IN ('PHAN_CONG', 'PHAN_CONG_DON_VI', 'PHAN_CONG_CA_NHAN', 'VIEC_NHO', 'LICH_BAN'))
+              OR (@NhomThaoTac = 'BAO_CAO'   AND nk.DoiTuong IN ('BAO_CAO', 'BAO_CAO_TAP_THE', 'BAO_CAO_CA_NHAN', 'DANH_GIA', 'THAM_GIA', 'THAM_GIA_THUC_TE'))
+              OR (@NhomThaoTac = 'QUAN_TRI'  AND nk.DoiTuong IN ('TAI_KHOAN', 'CAP_QUYEN', 'SAO_LUU'))
+          )
+    )
+    SELECT
+        MaNhatKy,
+        ThoiDiem,
+        MaTaiKhoan,
+        TenDangNhap,
+        NguoiThucHien,
+        LoaiThaoTac,
+        DoiTuong,
+        MaDoiTuong,
+        ChiTiet,
+        TongBanGhi
+    FROM DanhSach
+    WHERE RowNum BETWEEN @TuDong AND @DenDong
+    ORDER BY RowNum ASC;
+END;
+GO
+
+CREATE PROCEDURE dbo.spXuatCsvNhatKyThaoTac
+    @TuKhoa      nvarchar(150) = NULL,
+    @NhomThaoTac varchar(30)   = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    EXEC dbo.spTraCuuNhatKyThaoTac
+        @TuKhoa = @TuKhoa,
+        @NhomThaoTac = @NhomThaoTac,
+        @Trang = 1,
+        @KichThuoc = 10000;
+END;
+GO
+
+CREATE PROCEDURE dbo.spTraCuuLichSuSaoLuu
+    @Loai      varchar(7) = NULL, -- NULL/ALL | FULL | DIFF | LOG | RESTORE
+    @Trang     int = 1,
+    @KichThuoc int = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Trang IS NULL OR @Trang < 1 SET @Trang = 1;
+    IF @KichThuoc IS NULL OR @KichThuoc < 1 SET @KichThuoc = 20;
+
+    DECLARE @TuDong int = (@Trang - 1) * @KichThuoc + 1;
+    DECLARE @DenDong int = @Trang * @KichThuoc;
+
+    WITH DanhSach AS (
+        SELECT
+            sl.MaLan,
+            sl.Loai,
+            sl.MaTaiKhoan,
+            tk.TenDangNhap,
+            CASE WHEN qn.HoTen + N' (' + cv.TenChucVu + N')' IS NOT NULL THEN qn.HoTen + N' (' + cv.TenChucVu + N')' ELSE N'Hệ thống' END AS NguoiThucHien,
+            sl.BatDau,
+            sl.KetThuc,
+            sl.ThanhCong,
+            sl.ViTriTep,
+            sl.MaKiemTra,
+            COUNT(*) OVER() AS TongBanGhi,
+            ROW_NUMBER() OVER (ORDER BY sl.BatDau DESC, sl.MaLan DESC) AS RowNum
+        FROM dbo.LichSuSaoLuu sl
+        LEFT JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = sl.MaTaiKhoan
+        LEFT JOIN dbo.QuanNhan qn ON qn.MaQuanNhan = tk.MaQuanNhan
+        LEFT JOIN dbo.ChucVu cv   ON cv.MaChucVu   = qn.MaChucVu
+        WHERE (@Loai IS NULL OR @Loai = '' OR @Loai = 'ALL' OR sl.Loai = @Loai)
+    )
+    SELECT
+        MaLan,
+        Loai,
+        MaTaiKhoan,
+        TenDangNhap,
+        NguoiThucHien,
+        BatDau,
+        KetThuc,
+        ThanhCong,
+        ViTriTep,
+        MaKiemTra,
+        TongBanGhi
+    FROM DanhSach
+    WHERE RowNum BETWEEN @TuDong AND @DenDong
+    ORDER BY RowNum ASC;
+END;
+GO
+
+IF DATABASE_PRINCIPAL_ID(N'app_TruyCapHoSo') IS NULL
+    EXEC(N'CREATE ROLE app_TruyCapHoSo AUTHORIZATION dbo;');
+GO
+GRANT EXECUTE ON OBJECT::dbo.spLayMaTaiKhoanHoSo TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dbo.spLayDanhSachHoSoDeXuat TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dbo.spLayLichSuDuyetChiTiet TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dbo.spLayToanBoLichSuKetQua TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dbo.spLayLichSuDuyetTheoMa TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dbo.spLayDonViHoSo TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dbo.spTimKeHoachTrinhHoSo TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dbo.spTimCongViecTrinhHoSo TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dbo.spTrinhHoSo TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dbo.spXuLyHoSo TO app_TruyCapHoSo;
+GO
+
+/* Tong hop so luong doi tuong sau khi gop day du ca 3 phan he. */
 SELECT
     (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo')) AS SoBang,
     (SELECT COUNT(*) FROM sys.triggers WHERE parent_class = 1) AS SoTrigger,
@@ -5192,7 +6258,8 @@ BEGIN TRY
     SELECT @tkD1, MaChucNang, @dvD1, 1 FROM dbo.ChucNang;
 
     INSERT INTO dbo.CapQuyen (MaTaiKhoan, MaChucNang, MaDonViPhamVi, BaoGomCapDuoi)
-    SELECT @tkKH, MaChucNang, @dvD1, 1 FROM dbo.ChucNang WHERE MaChucNang <> 'QUAN_TRI_SAO_LUU';
+    SELECT @tkKH, MaChucNang, @dvD1, 1 FROM dbo.ChucNang
+    WHERE MaChucNang NOT IN ('QUAN_TRI_SAO_LUU', 'QUAN_TRI_TAI_KHOAN', 'QUAN_TRI_PHAN_QUYEN');
 
     INSERT INTO dbo.CapQuyen (MaTaiKhoan, MaChucNang, MaDonViPhamVi, BaoGomCapDuoi)
     SELECT x.tk, c.fn, x.dv, CASE WHEN c.fn = 'XU_LY_HO_SO' THEN 0 ELSE 1 END

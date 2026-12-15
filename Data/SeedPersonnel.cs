@@ -15,6 +15,8 @@ public sealed partial class MockRepository
             new ChucNang { MaChucNang = "NOP_BAO_CAO", TenChucNang = "Nộp báo cáo tập thể, tham gia thực tế và cá nhân" },
             new ChucNang { MaChucNang = "DANH_GIA", TenChucNang = "Đánh giá kết quả công việc tập thể và cá nhân" },
             new ChucNang { MaChucNang = "QUAN_TRI_SAO_LUU", TenChucNang = "Ghi nhận và theo dõi lịch sử sao lưu phục hồi" },
+            new ChucNang { MaChucNang = "QUAN_TRI_TAI_KHOAN", TenChucNang = "Tạo, khóa/mở khóa và đặt lại mật khẩu tài khoản" },
+            new ChucNang { MaChucNang = "QUAN_TRI_PHAN_QUYEN", TenChucNang = "Cấp và thu hồi quyền chức năng theo phạm vi đơn vị" },
             new ChucNang { MaChucNang = "QUAN_LY_DON_VI", TenChucNang = "Quản lý cây đơn vị và trạng thái hoạt động đơn vị" },
             new ChucNang { MaChucNang = "QUAN_LY_QUAN_SO", TenChucNang = "Quản lý quân nhân, quá trình công tác và nhân sự đơn vị" }
         ]);

@@ -393,6 +393,7 @@ public static class DomainFormatters
     public static string FormatHanhDongDuyet(string hd) => hd switch
     {
         "MOI" => "Chờ tiếp nhận",
+        "TRINH" => "Trình hồ sơ",
         "TIEPNHAN" => "Tiếp nhận",
         "CHUYEN" => "Chuyển cấp trên",
         "DUYET" => "Phê duyệt",

@@ -295,26 +295,16 @@ public sealed partial class MockRepository
         if (matKhauMoi.Trim().Length < 4)
             return OpResult.Fail("Mật khẩu mới phải có ít nhất 4 ký tự.");
 
-        return RunSqlTx((conn, tx) =>
+        var tk = FindTaiKhoan(CurrentTaiKhoanId);
+        if (tk == null) return OpResult.Fail("Tài khoản không hợp lệ.");
+        if (tk.MatKhauBam != matKhauCu)
+            return OpResult.Fail("Mật khẩu hiện tại không đúng.");
+
+        return RunSqlProc("dbo.spDoiMatKhauTaiKhoan", cmd =>
         {
-            using var chk = new SqlCommand("SELECT MatKhauBam, TenDangNhap FROM dbo.TaiKhoan WHERE MaTaiKhoan = @id;", conn, tx);
-            chk.Parameters.AddWithValue("@id", CurrentTaiKhoanId);
-            using var rd = chk.ExecuteReader();
-            if (!rd.Read()) throw new InvalidOperationException("Tài khoản không hợp lệ.");
-            string current = rd.GetString(0);
-            string username = rd.GetString(1);
-            rd.Close();
-
-            if (current != matKhauCu)
-                throw new InvalidOperationException("Mật khẩu hiện tại không đúng.");
-
-            using var upd = new SqlCommand("UPDATE dbo.TaiKhoan SET MatKhauBam = @m WHERE MaTaiKhoan = @id;", conn, tx);
-            upd.Parameters.AddWithValue("@m", matKhauMoi);
-            upd.Parameters.AddWithValue("@id", CurrentTaiKhoanId);
-            upd.ExecuteNonQuery();
-
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "DOI_MAT_KHAU", "TAI_KHOAN", CurrentTaiKhoanId.ToString(), username);
-            return CurrentTaiKhoanId;
+            cmd.Parameters.AddWithValue("@MaTaiKhoanDich", CurrentTaiKhoanId);
+            cmd.Parameters.AddWithValue("@MatKhauBamMoi", matKhauMoi);
+            cmd.Parameters.AddWithValue("@MaTaiKhoanThucHien", CurrentTaiKhoanId);
         }, "Đã cập nhật mật khẩu thành công trên SQL Server.");
     }
 
@@ -990,19 +980,14 @@ public sealed partial class MockRepository
         if (u.Length == 0 || matKhau.Length == 0)
             return OpResult.Fail("Tên đăng nhập và mật khẩu không được để trống.");
 
-        return RunSqlTx((conn, tx) =>
+        return RunSqlProc("dbo.spTaoTaiKhoan", cmd =>
         {
-            using var cmd = new SqlCommand(
-                @"INSERT INTO dbo.TaiKhoan (MaQuanNhan, TenDangNhap, MatKhauBam, Khoa) VALUES (@qn, @u, @p, 0);
-                  SELECT CONVERT(int, SCOPE_IDENTITY());",
-                conn, tx);
-            cmd.Parameters.AddWithValue("@qn", maQuanNhan);
-            cmd.Parameters.AddWithValue("@u", u);
-            cmd.Parameters.AddWithValue("@p", matKhau);
-            int id = Convert.ToInt32(cmd.ExecuteScalar());
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "THEM_TAI_KHOAN", "TAI_KHOAN", id.ToString(), u);
-            return id;
-        }, "Đã tạo tài khoản mới.");
+            cmd.Parameters.AddWithValue("@MaQuanNhan", maQuanNhan);
+            cmd.Parameters.AddWithValue("@TenDangNhap", u);
+            cmd.Parameters.AddWithValue("@MatKhauBam", matKhau);
+            cmd.Parameters.AddWithValue("@MaTaiKhoanThucHien", CurrentTaiKhoanId);
+            cmd.Parameters.Add("@MaTaiKhoanOut", SqlDbType.Int).Direction = ParameterDirection.Output;
+        }, "Đã tạo tài khoản mới.", "@MaTaiKhoanOut");
     }
 
     private OpResult SqlDaoKhoaTaiKhoan(int maTaiKhoan)
@@ -1010,51 +995,38 @@ public sealed partial class MockRepository
         if (maTaiKhoan == CurrentTaiKhoanId)
             return OpResult.Fail("Không thể tự khóa tài khoản đang đăng nhập.");
 
-        return RunSqlTx((conn, tx) =>
+        var tk = FindTaiKhoan(maTaiKhoan);
+        if (tk == null) return OpResult.Fail("Không tìm thấy tài khoản.");
+
+        return RunSqlProc("dbo.spCapNhatTrangThaiTaiKhoan", cmd =>
         {
-            using var cmd = new SqlCommand(
-                "UPDATE dbo.TaiKhoan SET Khoa = CASE WHEN Khoa = 1 THEN 0 ELSE 1 END OUTPUT inserted.Khoa WHERE MaTaiKhoan = @id;",
-                conn, tx);
-            cmd.Parameters.AddWithValue("@id", maTaiKhoan);
-            object? res = cmd.ExecuteScalar();
-            if (res == null || res == DBNull.Value) throw new InvalidOperationException("Không tìm thấy tài khoản.");
-            bool locked = Convert.ToBoolean(res);
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "KHOA_TAI_KHOAN", "TAI_KHOAN", maTaiKhoan.ToString(), locked ? "Khóa" : "Mở khóa");
-            return maTaiKhoan;
-        }, "");
+            cmd.Parameters.AddWithValue("@MaTaiKhoanDich", maTaiKhoan);
+            cmd.Parameters.AddWithValue("@Khoa", !tk.Khoa);
+            cmd.Parameters.AddWithValue("@MaTaiKhoanThucHien", CurrentTaiKhoanId);
+        }, !tk.Khoa ? "Đã khóa tài khoản." : "Đã mở khóa tài khoản.");
     }
 
     private OpResult SqlCapQuyen(CapQuyen cq)
     {
-        return RunSqlTx((conn, tx) =>
+        return RunSqlProc("dbo.spCapQuyen", cmd =>
         {
-            using var cmd = new SqlCommand(
-                "INSERT INTO dbo.CapQuyen (MaTaiKhoan, MaChucNang, MaDonViPhamVi, BaoGomCapDuoi) VALUES (@tk, @cn, @dv, @bd);",
-                conn, tx);
-            cmd.Parameters.AddWithValue("@tk", cq.MaTaiKhoan);
-            cmd.Parameters.AddWithValue("@cn", cq.MaChucNang);
-            cmd.Parameters.AddWithValue("@dv", cq.MaDonViPhamVi);
-            cmd.Parameters.AddWithValue("@bd", cq.BaoGomCapDuoi);
-            cmd.ExecuteNonQuery();
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "CAP_QUYEN", "CAP_QUYEN", $"{cq.MaTaiKhoan}:{cq.MaChucNang}:{cq.MaDonViPhamVi}", cq.BaoGomCapDuoi ? "Bao gồm cấp dưới" : "Chỉ đơn vị này");
-            return 0;
+            cmd.Parameters.AddWithValue("@MaTaiKhoanDich", cq.MaTaiKhoan);
+            cmd.Parameters.AddWithValue("@MaChucNang", cq.MaChucNang);
+            cmd.Parameters.AddWithValue("@MaDonViPhamVi", cq.MaDonViPhamVi);
+            cmd.Parameters.AddWithValue("@BaoGomCapDuoi", cq.BaoGomCapDuoi);
+            cmd.Parameters.AddWithValue("@MaTaiKhoanThucHien", CurrentTaiKhoanId);
         }, "Đã cấp quyền thành công.");
     }
 
     private OpResult SqlThuHoiQuyen(int maTaiKhoan, string maChucNang, int maDonViPhamVi)
     {
-        return RunSqlTx((conn, tx) =>
+        return RunSqlProc("dbo.spThuHoiQuyen", cmd =>
         {
-            using var cmd = new SqlCommand(
-                "DELETE FROM dbo.CapQuyen WHERE MaTaiKhoan = @tk AND MaChucNang = @cn AND MaDonViPhamVi = @dv;",
-                conn, tx);
-            cmd.Parameters.AddWithValue("@tk", maTaiKhoan);
-            cmd.Parameters.AddWithValue("@cn", maChucNang);
-            cmd.Parameters.AddWithValue("@dv", maDonViPhamVi);
-            if (cmd.ExecuteNonQuery() == 0) throw new InvalidOperationException("Không tìm thấy phân quyền cần thu hồi.");
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "THU_HOI_QUYEN", "CAP_QUYEN", $"{maTaiKhoan}:{maChucNang}:{maDonViPhamVi}", "Thu hồi quyền");
-            return 0;
-        }, "");
+            cmd.Parameters.AddWithValue("@MaTaiKhoanDich", maTaiKhoan);
+            cmd.Parameters.AddWithValue("@MaChucNang", maChucNang);
+            cmd.Parameters.AddWithValue("@MaDonViPhamVi", maDonViPhamVi);
+            cmd.Parameters.AddWithValue("@MaTaiKhoanThucHien", CurrentTaiKhoanId);
+        }, "Đã thu hồi quyền.");
     }
 
     private OpResult SqlGhiNhanSaoLuu(string loai, DateTime batDau, DateTime ketThuc, bool thanhCong, string viTriTep, string maKiemTra)
