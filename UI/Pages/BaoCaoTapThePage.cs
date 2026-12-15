@@ -100,7 +100,12 @@ public partial class BaoCaoTapThePage : UserControl, IAppPage
 
         var latestByPair = new List<BaoCaoTapThe>();
         var grouped = repo.BaoCaoTapThes
-            .Where(b => (cvFilter == 0 || b.MaCongViec == cvFilter) && (dvFilter == 0 || b.MaDonVi == dvFilter))
+            .Where(b =>
+            {
+                var cv = repo.FindCongViec(b.MaCongViec);
+                if (!repo.IsDonViVisible(b.MaDonVi) && !(cv != null && repo.IsDonViVisible(cv.MaDonViQuanLy))) return false;
+                return (cvFilter == 0 || b.MaCongViec == cvFilter) && (dvFilter == 0 || b.MaDonVi == dvFilter);
+            })
             .GroupBy(b => (b.MaCongViec, b.MaDonVi));
         foreach (var grp in grouped)
         {

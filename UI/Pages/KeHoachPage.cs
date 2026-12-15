@@ -27,6 +27,7 @@ public partial class KeHoachPage : UserControl, IAppPage
         cmbDonVi.SelectedIndexChanged += OnFilterChanged;
         cmbTrangThai.SelectedIndexChanged += OnFilterChanged;
         txtTen.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OnFilterChanged(null, EventArgs.Empty); } };
+        grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0 && grid.Rows[e.RowIndex].Tag is int id) ChiTietNoiDungDialog.ShowKeHoach(this, id); };
 
         RefreshData();
     }
@@ -47,6 +48,20 @@ public partial class KeHoachPage : UserControl, IAppPage
         Setup(btnEdit, "edit");
         Setup(btnDelete, "delete");
         Setup(btnSubmit, "send");
+
+        if (btnAdd.Parent is FlowLayoutPanel flp)
+        {
+            var btnView = new Button { Text = "Xem nội dung" };
+            Setup(btnView, "page_plan");
+            btnView.Click += (_, _) =>
+            {
+                int id = DataGridViewHelper.GetSelectedTag<int>(grid);
+                if (id <= 0) { DialogUiHelper.Warn(this, "Vui lòng chọn một kế hoạch để xem nội dung."); return; }
+                ChiTietNoiDungDialog.ShowKeHoach(this, id);
+            };
+            flp.Controls.Add(btnView);
+            flp.Controls.SetChildIndex(btnView, flp.Controls.GetChildIndex(btnAdd) + 1);
+        }
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
         btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -89,6 +104,7 @@ public partial class KeHoachPage : UserControl, IAppPage
         var filtered = new List<KeHoach>();
         foreach (var kh in repo.KeHoachs)
         {
+            if (!repo.IsKeHoachVisible(kh)) continue;
             if (!string.IsNullOrEmpty(kw)
                 && !kh.TenKeHoach.Contains(kw, StringComparison.OrdinalIgnoreCase)
                 && !kh.SoKeHoach.Contains(kw, StringComparison.OrdinalIgnoreCase))

@@ -72,6 +72,7 @@ public partial class TaiKhoanPage : UserControl, IAppPage
         var filtered = new List<TaiKhoan>();
         foreach (var tk in repo.TaiKhoans)
         {
+            if (!repo.IsTaiKhoanVisible(tk)) continue;
             string display = repo.TenNguoiDungTaiKhoan(tk.MaTaiKhoan);
             if (!string.IsNullOrEmpty(kw)
                 && !tk.TenDangNhap.Contains(kw, StringComparison.OrdinalIgnoreCase)

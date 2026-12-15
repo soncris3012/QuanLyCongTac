@@ -85,7 +85,12 @@ public partial class BaoCaoCaNhanPage : UserControl, IAppPage
 
         var latestByPair = new List<BaoCaoCaNhan>();
         var grouped = repo.BaoCaoCaNhans
-            .Where(b => qnFilter == 0 || b.MaQuanNhan == qnFilter)
+            .Where(b =>
+            {
+                var vn = repo.FindViecNho(b.MaViecNho);
+                if (!(vn != null && repo.IsDonViVisible(vn.MaDonVi)) && !repo.IsQuanNhanVisible(b.MaQuanNhan)) return false;
+                return qnFilter == 0 || b.MaQuanNhan == qnFilter;
+            })
             .GroupBy(b => (b.MaViecNho, b.MaQuanNhan));
         foreach (var grp in grouped)
         {

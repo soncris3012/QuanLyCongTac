@@ -34,6 +34,7 @@ public partial class HoSoDuyetPage : UserControl, IAppPage
             new GridCol("Ý kiến", 200, true));
 
         cmbTrangThai.SelectedIndexChanged += OnFilterChanged;
+        grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0 && grid.Rows[e.RowIndex].Tag is long id) ChiTietNoiDungDialog.ShowHoSo(this, id); };
         RefreshData();
     }
 
@@ -53,6 +54,20 @@ public partial class HoSoDuyetPage : UserControl, IAppPage
         Setup(btnForward, "send");
         Setup(btnApprove, "check_green");
         Setup(btnReject, "delete");
+
+        if (btnReceive.Parent is FlowLayoutPanel flp)
+        {
+            var btnView = new Button { Text = "Xem nội dung" };
+            Setup(btnView, "page_plan");
+            btnView.Click += (_, _) =>
+            {
+                long id = DataGridViewHelper.GetSelectedTag<long>(grid);
+                if (id <= 0) { DialogUiHelper.Warn(this, "Vui lòng chọn một hồ sơ để xem nội dung."); return; }
+                ChiTietNoiDungDialog.ShowHoSo(this, id);
+            };
+            flp.Controls.Add(btnView);
+            flp.Controls.SetChildIndex(btnView, 0);
+        }
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
         btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -91,6 +106,7 @@ public partial class HoSoDuyetPage : UserControl, IAppPage
         var filtered = new List<HoSoDeXuat>();
         foreach (var hs in repo.HoSoDeXuats)
         {
+            if (!repo.IsHoSoVisible(hs)) continue;
             var st = repo.TrangThaiHoSoCuaHoSo(hs.MaHoSo);
             if (stFilter == "PENDING")
             {

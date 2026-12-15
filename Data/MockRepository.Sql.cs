@@ -11,6 +11,41 @@ public sealed partial class MockRepository
     public string SqlStatusMessage { get; private set; } = "Chưa kết nối SQL Server (chế độ dữ liệu cục bộ).";
     public event Action? SqlStatusChanged;
 
+    public HashSet<int> VisibleDonViIds()
+    {
+        int dvId = CurrentDonViId;
+        if (dvId <= 0) return DonVis.Select(d => d.MaDonVi).ToHashSet();
+        return LayConChauDonVi(dvId, baoGomChinhNo: true).ToHashSet();
+    }
+
+    public bool IsDonViVisible(int maDonVi) => maDonVi > 0 && VisibleDonViIds().Contains(maDonVi);
+
+    public bool IsKeHoachVisible(KeHoach? kh) => kh != null && IsDonViVisible(kh.MaDonViLap);
+
+    public bool IsCongViecVisible(CongViec? cv)
+    {
+        if (cv == null) return false;
+        var scope = VisibleDonViIds();
+        if (scope.Contains(cv.MaDonViQuanLy)) return true;
+        return PhanCongDonVis.Any(p => p.MaCongViec == cv.MaCongViec && scope.Contains(p.MaDonVi));
+    }
+
+    public bool IsHoSoVisible(HoSoDeXuat? hs)
+    {
+        if (hs == null) return false;
+        var scope = VisibleDonViIds();
+        if (scope.Contains(hs.MaDonViNhanDau)) return true;
+        var st = TrangThaiHoSoCuaHoSo(hs.MaHoSo);
+        if (st.MaDonViDangCho > 0 && scope.Contains(st.MaDonViDangCho)) return true;
+        if (hs.MaKeHoach is int khId && FindKeHoach(khId) is { } kh && scope.Contains(kh.MaDonViLap)) return true;
+        if (hs.MaCongViec is int cvId && FindCongViec(cvId) is { } cv && scope.Contains(cv.MaDonViQuanLy)) return true;
+        return false;
+    }
+
+    public bool IsQuanNhanVisible(int maQuanNhan) => IsDonViVisible(DonViHienTaiCuaQuanNhan(maQuanNhan));
+
+    public bool IsTaiKhoanVisible(TaiKhoan? tk) => tk != null && IsQuanNhanVisible(tk.MaQuanNhan);
+
     private DateTime CurrentSqlTimestamp() => SystemDate.Date + DateTime.Now.TimeOfDay;
 
     public OpResult TryConnectSql(SqlConfig? overrideConfig = null, bool autoInitIfMissing = false)

@@ -82,6 +82,7 @@ public partial class LichBanPage : UserControl, IAppPage
         var filtered = new List<LichBan>();
         foreach (var lb in repo.LichBans)
         {
+            if (!repo.IsQuanNhanVisible(lb.MaQuanNhan)) continue;
             if (qnFilter > 0 && lb.MaQuanNhan != qnFilter) continue;
             if (loaiFilter != "ALL" && lb.LoaiBan != loaiFilter) continue;
             filtered.Add(lb);

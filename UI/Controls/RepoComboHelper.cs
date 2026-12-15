@@ -6,9 +6,10 @@ namespace QuanLyCongTac.UI.Controls;
 public static class RepoComboHelper
 {
     public static void FillDonVi(ComboBox combo, bool includeAll = false, string allLabel = "-- Tất cả --",
-        int? selectedId = null, bool activeOnly = false, bool topTwoLevelsOnly = false)
+        int? selectedId = null, bool activeOnly = false, bool topTwoLevelsOnly = false, bool scoped = true)
     {
         var repo = MockRepository.Instance;
+        var scope = scoped ? repo.VisibleDonViIds() : null;
         var items = new List<(int Value, string Display)>();
         if (includeAll)
             items.Add((0, allLabel));
@@ -16,6 +17,7 @@ public static class RepoComboHelper
         foreach (var dv in repo.DonVis)
         {
             if (activeOnly && !dv.HoatDong) continue;
+            if (scope != null && !scope.Contains(dv.MaDonVi)) continue;
             if (topTwoLevelsOnly && dv.CapDonVi != "TIEUDOAN" && dv.CapDonVi != "DAIDOI") continue;
             string prefix = dv.CapDonVi switch
             {
@@ -30,13 +32,15 @@ public static class RepoComboHelper
     }
 
     public static void FillNullableDonVi(ComboBox combo, string noneLabel = "-- Tất cả --", int? selectedId = null,
-        int? excludeId = null)
+        int? excludeId = null, bool scoped = true)
     {
         var repo = MockRepository.Instance;
+        var scope = scoped ? repo.VisibleDonViIds() : null;
         var items = new List<(int? Value, string Display)> { (null, noneLabel) };
         foreach (var dv in repo.DonVis)
         {
             if (excludeId.HasValue && dv.MaDonVi == excludeId.Value) continue;
+            if (scope != null && !scope.Contains(dv.MaDonVi)) continue;
             items.Add((dv.MaDonVi, $"{dv.TenDonVi} ({dv.KyHieu})"));
         }
         ComboBoxHelper.SetChoices(combo, items, selectedId);
@@ -48,7 +52,7 @@ public static class RepoComboHelper
         var repo = MockRepository.Instance;
         var allowedUnits = filterDonViId > 0
             ? repo.LayConChauDonVi(filterDonViId, includeDescendants).ToHashSet()
-            : null;
+            : repo.VisibleDonViIds();
 
         var items = new List<(int Value, string Display)>();
         if (includeAll)
@@ -57,7 +61,7 @@ public static class RepoComboHelper
         foreach (var qn in repo.QuanNhans.Where(q => q.HoatDong))
         {
             int dvId = repo.DonViHienTaiCuaQuanNhan(qn.MaQuanNhan);
-            if (allowedUnits != null && !allowedUnits.Contains(dvId)) continue;
+            if (!allowedUnits.Contains(dvId)) continue;
             var cb = repo.FindCapBac(qn.MaCapBac)?.TenCapBac ?? string.Empty;
             var dv = repo.FindDonVi(dvId)?.KyHieu ?? string.Empty;
             items.Add((qn.MaQuanNhan, $"{qn.SoHieu} - {cb} {qn.HoTen} ({dv})"));
@@ -73,7 +77,10 @@ public static class RepoComboHelper
         if (includeAll)
             items.Add((0, allLabel));
         foreach (var kh in repo.KeHoachs)
+        {
+            if (!repo.IsKeHoachVisible(kh)) continue;
             items.Add((kh.MaKeHoach, $"{kh.SoKeHoach} - {kh.TenKeHoach}"));
+        }
         ComboBoxHelper.SetChoices(combo, items, selectedId ?? (items.Count > 0 ? items[0].Value : 0));
     }
 
@@ -84,7 +91,10 @@ public static class RepoComboHelper
         if (includeAll)
             items.Add((0, allLabel));
         foreach (var cv in repo.CongViecs)
+        {
+            if (!repo.IsCongViecVisible(cv)) continue;
             items.Add((cv.MaCongViec, $"{cv.SoCongViec} - {cv.TenCongViec}"));
+        }
         ComboBoxHelper.SetChoices(combo, items, selectedId ?? (items.Count > 0 ? items[0].Value : 0));
     }
 

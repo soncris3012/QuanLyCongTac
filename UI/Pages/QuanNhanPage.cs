@@ -83,7 +83,7 @@ public partial class QuanNhanPage : UserControl, IAppPage
         string kw = txtSearch.Text.Trim();
         int dvFilter = ComboBoxHelper.GetValue(cmbDonVi, 0);
         int cbFilter = ComboBoxHelper.GetValue(cmbCapBac, 0);
-        var allowedUnits = dvFilter > 0 ? repo.LayConChauDonVi(dvFilter, true).ToHashSet() : null;
+        var allowedUnits = dvFilter > 0 ? repo.LayConChauDonVi(dvFilter, true).ToHashSet() : repo.VisibleDonViIds();
 
         var filtered = new List<QuanNhan>();
         foreach (var qn in repo.QuanNhans)

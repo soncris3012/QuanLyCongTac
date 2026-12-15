@@ -112,8 +112,7 @@ public partial class MainForm : Form
 
         AddGroup("Tổ chức", "org_tree",
             ("don_vi", "Đơn vị", "org_tree"),
-            ("quan_nhan", "Quân nhân & quá trình CT", "users"),
-            ("danh_muc", "Danh mục hệ thống", "catalog"));
+            ("quan_nhan", "Quân nhân & quá trình CT", "users"));
 
         AddGroup("Quản trị", "shield_key",
             ("tai_khoan", "Tài khoản & phân quyền", "shield_key"),
@@ -167,7 +166,6 @@ public partial class MainForm : Form
         "danh_gia_cn" => new DanhGiaCaNhanPage(),
         "don_vi" => new DonViPage(),
         "quan_nhan" => new QuanNhanPage(),
-        "danh_muc" => new DanhMucPage(),
         "tai_khoan" => new TaiKhoanPage(),
         "nhat_ky" => new NhatKyPage(),
         "sao_luu" => new SaoLuuPage(),

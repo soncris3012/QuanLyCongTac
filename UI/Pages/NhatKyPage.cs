@@ -44,7 +44,9 @@ public partial class NhatKyPage : UserControl, IAppPage
         var repo = MockRepository.Instance;
         int prev = ComboBoxHelper.GetValue(cmbTaiKhoan, 0);
         var items = new List<(int Value, string Display)> { (0, "-- Tất cả tài khoản --") };
-        items.AddRange(repo.TaiKhoans.Select(t => (t.MaTaiKhoan, $"{t.TenDangNhap} ({repo.TenNguoiDungTaiKhoan(t.MaTaiKhoan)})")));
+        items.AddRange(repo.TaiKhoans
+            .Where(t => repo.IsTaiKhoanVisible(t))
+            .Select(t => (t.MaTaiKhoan, $"{t.TenDangNhap} ({repo.TenNguoiDungTaiKhoan(t.MaTaiKhoan)})")));
         ComboBoxHelper.SetChoices(cmbTaiKhoan, items, prev);
         RefreshGrid();
     }
@@ -64,6 +66,7 @@ public partial class NhatKyPage : UserControl, IAppPage
         var filtered = new List<NhatKyThaoTac>();
         foreach (var nk in repo.NhatKys)
         {
+            if (nk.MaTaiKhoan is int nkTk && repo.FindTaiKhoan(nkTk) is { } tkObj && !repo.IsTaiKhoanVisible(tkObj)) continue;
             if (tkFilter > 0 && nk.MaTaiKhoan != tkFilter) continue;
             if (!string.IsNullOrEmpty(kw)
                 && !nk.LoaiThaoTac.Contains(kw, StringComparison.OrdinalIgnoreCase)

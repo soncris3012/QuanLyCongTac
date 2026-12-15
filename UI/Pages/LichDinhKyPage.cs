@@ -87,6 +87,7 @@ public partial class LichDinhKyPage : UserControl, IAppPage
         var filtered = new List<LichDinhKy>();
         foreach (var l in repo.LichDinhKys)
         {
+            if (!repo.IsDonViVisible(l.MaDonVi)) continue;
             if (dvFilter > 0 && l.MaDonVi != dvFilter) continue;
             if (hdFilter == "ACTIVE" && !l.HoatDong) continue;
             if (hdFilter == "INACTIVE" && l.HoatDong) continue;

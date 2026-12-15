@@ -80,21 +80,22 @@ public partial class DonViPage : UserControl, IAppPage
         string kw = txtSearch.Text.Trim();
         string capFilter = ComboBoxHelper.GetValue(cmbCap, "ALL");
 
+        var scope = repo.VisibleDonViIds();
+        var scopedDvs = repo.DonVis.Where(d => scope.Contains(d.MaDonVi)).ToList();
         var ordered = new List<(DonVi Dv, int Depth)>();
-        void Traverse(int? parentId, int depth)
+        void TraverseNode(DonVi dv, int depth)
         {
-            foreach (var dv in repo.DonVis.Where(d => d.MaDonViCha == parentId))
-            {
-                bool matchKw = string.IsNullOrEmpty(kw)
-                    || dv.TenDonVi.Contains(kw, StringComparison.OrdinalIgnoreCase)
-                    || dv.KyHieu.Contains(kw, StringComparison.OrdinalIgnoreCase);
-                bool matchCap = capFilter == "ALL" || dv.CapDonVi == capFilter;
-                if (matchKw && matchCap)
-                    ordered.Add((dv, depth));
-                Traverse(dv.MaDonVi, depth + 1);
-            }
+            bool matchKw = string.IsNullOrEmpty(kw)
+                || dv.TenDonVi.Contains(kw, StringComparison.OrdinalIgnoreCase)
+                || dv.KyHieu.Contains(kw, StringComparison.OrdinalIgnoreCase);
+            bool matchCap = capFilter == "ALL" || dv.CapDonVi == capFilter;
+            if (matchKw && matchCap)
+                ordered.Add((dv, depth));
+            foreach (var child in scopedDvs.Where(d => d.MaDonViCha == dv.MaDonVi))
+                TraverseNode(child, depth + 1);
         }
-        Traverse(null, 0);
+        foreach (var root in scopedDvs.Where(d => !d.MaDonViCha.HasValue || !scope.Contains(d.MaDonViCha.Value)))
+            TraverseNode(root, 0);
 
         var pageRows = pagination.Slice(ordered);
         grid.Rows.Clear();

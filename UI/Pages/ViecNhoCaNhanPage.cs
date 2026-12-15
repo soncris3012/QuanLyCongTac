@@ -85,6 +85,7 @@ public partial class ViecNhoCaNhanPage : UserControl, IAppPage
         var filtered = new List<ViecNho>();
         foreach (var vn in repo.ViecNhos)
         {
+            if (!repo.IsDonViVisible(vn.MaDonVi)) continue;
             if (cvFilter > 0 && vn.MaCongViec != cvFilter) continue;
             if (dvFilter > 0 && vn.MaDonVi != dvFilter) continue;
             filtered.Add(vn);

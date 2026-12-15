@@ -78,6 +78,8 @@ public partial class PhanCongDonViPage : UserControl, IAppPage
         var filtered = new List<PhanCongDonVi>();
         foreach (var pc in repo.PhanCongDonVis)
         {
+            var cvCheck = repo.FindCongViec(pc.MaCongViec);
+            if (!repo.IsDonViVisible(pc.MaDonVi) && !(cvCheck != null && repo.IsDonViVisible(cvCheck.MaDonViQuanLy))) continue;
             if (cvFilter > 0 && pc.MaCongViec != cvFilter) continue;
             if (dvFilter > 0 && pc.MaDonVi != dvFilter) continue;
             filtered.Add(pc);

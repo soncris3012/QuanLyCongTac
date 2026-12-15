@@ -19,6 +19,14 @@ public partial class XuLyHoSoDialog : Form
         ActionButtonFactory.StyleToolbarButton(btnConfirm, hanhDong == "TUCHOI" ? "delete" : "check_green");
         ActionButtonFactory.StyleToolbarButton(btnCancel);
 
+        if (btnConfirm.Parent is FlowLayoutPanel flp)
+        {
+            var btnView = new Button { Text = "Xem nội dung", Height = 28, AutoSize = true, Padding = new Padding(6, 0, 8, 0) };
+            ActionButtonFactory.StyleToolbarButton(btnView, "page_plan");
+            btnView.Click += (_, _) => ChiTietNoiDungDialog.ShowHoSo(this, _maHoSo);
+            flp.Controls.Add(btnView);
+        }
+
         var repo = MockRepository.Instance;
         var hs = repo.FindHoSoById(maHoSo);
         var st = repo.TrangThaiHoSoCuaHoSo(maHoSo);
@@ -48,7 +56,7 @@ public partial class XuLyHoSoDialog : Form
         int xuLyId = ComboBoxHelper.GetValue(cmbDonViXuLy, 1);
         var dv = MockRepository.Instance.FindDonVi(xuLyId);
         int defaultParent = dv?.MaDonViCha ?? xuLyId;
-        RepoComboHelper.FillDonVi(cmbDonViNhan, includeAll: false, selectedId: defaultParent, activeOnly: true, topTwoLevelsOnly: true);
+        RepoComboHelper.FillDonVi(cmbDonViNhan, includeAll: false, selectedId: defaultParent, activeOnly: true, topTwoLevelsOnly: true, scoped: false);
     }
 
     private void OnConfirmClick(object? sender, EventArgs e)

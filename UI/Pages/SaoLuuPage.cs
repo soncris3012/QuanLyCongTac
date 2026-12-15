@@ -62,11 +62,13 @@ public partial class SaoLuuPage : UserControl, IAppPage
     private void RefreshGrid()
     {
         var repo = MockRepository.Instance;
+        bool canBackup = repo.CoQuyen(repo.CurrentTaiKhoanId, "QUAN_TRI_SAO_LUU", repo.CurrentDonViId);
+        btnBackup.Enabled = canBackup;
         string loai = ComboBoxHelper.GetValue(cmbLoai, "ALL");
 
-        var filtered = repo.LichSuSaoLuus
-            .Where(s => loai == "ALL" || s.Loai == loai)
-            .ToList();
+        var filtered = canBackup
+            ? repo.LichSuSaoLuus.Where(s => loai == "ALL" || s.Loai == loai).ToList()
+            : new List<LichSuSaoLuu>();
 
         var pageRows = pagination.Slice(filtered);
         grid.Rows.Clear();

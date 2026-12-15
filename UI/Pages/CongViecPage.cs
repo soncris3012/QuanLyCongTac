@@ -64,6 +64,7 @@ public partial class CongViecPage : UserControl, IAppPage
         rdoKeHoach.CheckedChanged += OnRadioFilterChanged;
         rdoThuongXuyen.CheckedChanged += OnRadioFilterChanged;
         rdoDotXuat.CheckedChanged += OnRadioFilterChanged;
+        grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0 && grid.Rows[e.RowIndex].Tag is int id) ChiTietNoiDungDialog.ShowCongViec(this, id); };
 
         RefreshData();
     }
@@ -86,6 +87,20 @@ public partial class CongViecPage : UserControl, IAppPage
         Setup(btnAssign, "dept_task");
         Setup(btnSubmit, "send");
         Setup(btnExport, "csv");
+
+        if (btnAdd.Parent is FlowLayoutPanel flp)
+        {
+            var btnView = new Button { Text = "Xem nội dung" };
+            Setup(btnView, "page_plan");
+            btnView.Click += (_, _) =>
+            {
+                int id = DataGridViewHelper.GetSelectedTag<int>(grid);
+                if (id <= 0) { DialogUiHelper.Warn(this, "Vui lòng chọn một công việc để xem nội dung."); return; }
+                ChiTietNoiDungDialog.ShowCongViec(this, id);
+            };
+            flp.Controls.Add(btnView);
+            flp.Controls.SetChildIndex(btnView, flp.Controls.GetChildIndex(btnAdd) + 1);
+        }
         btnSearch.Height = 25;
         btnSearch.AutoSize = true;
         btnSearch.AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -130,6 +145,7 @@ public partial class CongViecPage : UserControl, IAppPage
         _lastFiltered.Clear();
         foreach (var cv in repo.CongViecs)
         {
+            if (!repo.IsCongViecVisible(cv)) continue;
             if (khFilter > 0 && cv.MaKeHoach != khFilter) continue;
             if (loaiFilter != "ALL" && cv.Loai != loaiFilter) continue;
             _lastFiltered.Add(cv);
