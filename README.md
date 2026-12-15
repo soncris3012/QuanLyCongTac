@@ -1,46 +1,25 @@
-# Quản lý Công tác - Tiểu đoàn 1, Học viện Kỹ thuật Quân sự
+# HỆ THỐNG QUẢN LÝ CÔNG TÁC — TIỂU ĐOÀN 1, HỌC VIỆN KỸ THUẬT QUÂN SỰ
 
-Ứng dụng Desktop viết bằng **C++17 + Qt Widgets** (hỗ trợ tự động cả **Qt 6** và **Qt 5** qua CMake) phục vụ nghiệp vụ lập kế hoạch, điều phối công việc, phân công đơn vị/cá nhân, trình duyệt hồ sơ, báo cáo, đánh giá và quản trị nhân sự cho Tiểu đoàn 1.
+Kho lưu trữ sản phẩm nộp bài học phần **Thực tập Cơ sở dữ liệu** (Viện CNTT&TT — Bộ môn HTTT).
 
-## Kiến trúc mã nguồn
+## Cấu trúc 03 sản phẩm nộp bài
 
-```text
-├── CMakeLists.txt
-├── resources/
-│   ├── app.qrc
-│   └── logo.png
-├── src/
-│   ├── main.cpp
-│   ├── models/DomainModels.h       # Ánh xạ 1-1 cấu trúc 28 bảng dữ liệu
-│   ├── data/
-│   │   ├── MockRepository.h/.cpp   # Tầng dữ liệu & kiểm tra quy tắc nghiệp vụ
-│   │   └── SeedPersonnel.cpp       # Cây đơn vị 3 tầng (37 đơn vị) & 401 học viên
-│   └── ui/
-│       ├── Theme.h                 # Bảng màu Fusion sáng & QSS tập trung
-│       ├── MainWindow.h/.cpp       # Banner, MenuBar, Sidebar 7 nhóm, StatusBar
-│       ├── widgets/                # BannerHeader, PaginationBar, TableHelpers
-│       ├── dialogs/                # Hộp thoại nghiệp vụ theo từng phân hệ
-│       └── pages/                  # Các màn hình độc lập theo 7 nhóm chức năng
-└── tests/
-    └── TestRepository.cpp          # Kiểm thử ràng buộc nghiệp vụ & lưu trữ
-```
+1. **Báo cáo (`1_BaoCao/`)**
+   - 6 báo cáo thực hành riêng từng tuần (`Tuan1` → `Tuan6`, `.docx`) theo đúng mẫu Viện CNTT&TT — Bộ môn HTTT.
+   - Bản tổng hợp cả 6 tuần: `TongHop_BaoCao_6Tuan_ThucTapCSDL.docx` và `.pdf`.
+   - Tài liệu mô tả chức năng phần mềm: `MoTaChucNang_QuanLyCongTac_TieuDoan1.docx` và `.pdf`.
 
-## Biên dịch & Chạy
+2. **File `*.sql` (`2_FileSQL/`)**
+   - `QLKeHoachCongTac_Full.sql`: File gộp 1-click chạy trên SSMS (khởi tạo CSDL `QLKeHoachCongTac`, 28 bảng, 5 View, 1 Function, 19 Trigger, 13 Stored Procedures và dữ liệu mẫu).
+   - `DB_QLYCONGTAC.sql` & `SeedWorkflow.sql`: 2 tệp tách riêng lược đồ và dữ liệu nghiệp vụ mẫu.
 
-### macOS (Apple Silicon / Intel)
+3. **Phần mềm, giới thiệu công cụ & ứng dụng AI (`3_PhanMem/`)**
+   - `GioiThieu_CongCu_Va_UngDungAI.docx` & `.pdf`: Giới thiệu các công cụ, công nghệ và trình bày minh bạch phạm vi/cách sử dụng AI.
+   - `README_HuongDanChay.txt`: Hướng dẫn chạy nhanh và danh sách tài khoản kiểm thử.
+   - **Phiên bản Web trực tuyến (ReactJS + Firebase Firestore):** https://quanlycongtac.vercel.app (mã nguồn tại nhánh [`web`](https://github.com/soncris3012/QuanLyCongTac/tree/web)).
+   - **Phiên bản Desktop (C# WinForms .NET 8 + MS SQL Server):** mã nguồn tại nhánh [`winform`](https://github.com/soncris3012/QuanLyCongTac/tree/winform).
 
-```bash
-cmake -B build -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/qt
-cmake --build build -j8
-ctest --test-dir build --output-on-failure
-./build/QLYCONGTAC
-```
-
-### Windows (Qt 5 / Qt 6 + CMake)
-
-```powershell
-cmake -B build -DCMAKE_PREFIX_PATH="C:\Qt\6.x.x\msvc2019_64"
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
-.\build\Release\QLYCONGTAC.exe
-```
+## Tài khoản kiểm thử (Mật khẩu chung: `123456`)
+- **Tiểu đoàn trưởng (toàn quyền Tiểu đoàn + duyệt hồ sơ):** `tieudoan1`
+- **Phó Tiểu đoàn trưởng / Cán bộ kế hoạch:** `canbo.d1`
+- **Chỉ huy Đại đội (phạm vi từng Đại đội + các Lớp):** `daidoi157`, `daidoi158`, `daidoi159`, `daidoi160`, `daidoiclc`
