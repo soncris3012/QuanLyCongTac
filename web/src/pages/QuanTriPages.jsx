@@ -133,8 +133,7 @@ export function TaiKhoanPage({ state, runAction, showAlert }) {
               selectedKey={selectedPermKey}
               onSelectRow={(_, k) => setSelectedPermKey(k)}
               columns={[
-                { label: "Mã chức năng", className: "td-bold", key: "maChucNang" },
-                { label: "Tên chức năng", render: (r) => state.chucNangs.find((c) => c.maChucNang === r.maChucNang)?.tenChucNang || "" },
+                { label: "Tên chức năng", className: "td-bold", render: (r) => state.chucNangs.find((c) => c.maChucNang === r.maChucNang)?.tenChucNang || r.maChucNang },
                 { label: "Đơn vị phạm vi", render: (r) => tenDonViDayDu(state, r.maDonViPhamVi) },
                 { label: "Bao gồm cấp dưới", align: "center", render: (r) => (r.baoGomCapDuoi ? "Có" : "Không") },
               ]}

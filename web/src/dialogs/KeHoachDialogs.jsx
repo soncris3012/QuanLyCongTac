@@ -398,7 +398,7 @@ export function TrinhHoSoModal({ state, maKeHoach = null, maCongViec = null, onS
   );
 }
 
-export function ChiTietKeHoachModal({ state, kh, onTrinh, onClose }) {
+export function ChiTietKeHoachModal({ state, kh, hoSo = null, canProcess = false, onTrinh, onXuLy, onClose }) {
   if (!kh) return null;
   const st = trangThaiHoSoCuaKeHoach(state, kh.maKeHoach);
   const frozen = isKeHoachFrozen(state, kh.maKeHoach);
@@ -414,6 +414,11 @@ export function ChiTietKeHoachModal({ state, kh, onTrinh, onClose }) {
           {!frozen && onTrinh && (
             <ActionButton icon="/icons/send.png" variant="primary" onClick={() => onTrinh(kh.maKeHoach)}>
               Trình hồ sơ phê duyệt
+            </ActionButton>
+          )}
+          {canProcess && hoSo && onXuLy && (
+            <ActionButton icon="/icons/check_green.png" variant="primary" onClick={() => onXuLy(hoSo.maHoSo)}>
+              Phê duyệt / Xử lý
             </ActionButton>
           )}
           <ActionButton onClick={onClose}>Đóng</ActionButton>

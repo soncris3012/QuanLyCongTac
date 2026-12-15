@@ -23,14 +23,6 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    id: "hosoduyet",
-    label: "Hồ sơ duyệt",
-    icon: "/icons/dossier.png",
-    items: [
-      { key: "hosoduyet", label: "Hồ sơ đề xuất & phê duyệt", icon: "/icons/send.png" },
-    ],
-  },
-  {
     id: "baocao",
     label: "Báo cáo",
     icon: "/icons/report_group.png",

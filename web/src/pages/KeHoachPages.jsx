@@ -33,6 +33,7 @@ import {
   phanCongCuaCongViec,
   tenDonViDayDu,
   tenNguoiDungTaiKhoan,
+  trangThaiHoSoCuaHoSo,
   trangThaiHoSoCuaKeHoach,
   viecNhoCuaCongViec,
 } from "../data/mockRepository.js";
@@ -45,7 +46,7 @@ import {
   SinhLichModal,
   TrinhHoSoModal,
 } from "../dialogs/KeHoachDialogs.jsx";
-import { PhanCongDonViModal } from "../dialogs/NghiepVuDialogs.jsx";
+import { PhanCongDonViModal, XuLyHoSoModal } from "../dialogs/NghiepVuDialogs.jsx";
 
 function toggleInList(arr, id) {
   return arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id];
@@ -82,6 +83,14 @@ export function KeHoachPage({ state, runAction, showAlert }) {
   const activeKH = activeId ? findKeHoach(state, activeId) : null;
   const frozen = activeKH ? isKeHoachFrozen(state, activeKH.maKeHoach) : false;
   const activeTasks = activeKH ? congViecsCuaKeHoach(state, activeKH.maKeHoach) : [];
+  const activeHoSo = activeKH
+    ? state.hoSoDeXuats.find((h) => h.loaiDoiTuong === "KEHOACH" && h.maKeHoach === activeKH.maKeHoach) || null
+    : null;
+  const activeHoSoSt = activeHoSo ? trangThaiHoSoCuaHoSo(state, activeHoSo.maHoSo) : null;
+  const canProcessHoSo = Boolean(
+    activeHoSo && activeHoSoSt && activeHoSoSt.hanhDongCuoi !== "DUYET" && activeHoSoSt.hanhDongCuoi !== "TUCHOI"
+  );
+  const activeDuyetRows = activeHoSo ? lichSuCuaHoSo(state, activeHoSo.maHoSo) : [];
 
   const columns = [
     { label: "Số kế hoạch", key: "soKeHoach", className: "td-bold" },
@@ -148,6 +157,13 @@ export function KeHoachPage({ state, runAction, showAlert }) {
           >
             Trình hồ sơ
           </ActionButton>
+          <ActionButton
+            icon="/icons/check_green.png"
+            disabled={!canProcessHoSo}
+            onClick={() => activeHoSo && setModal({ type: "xuly", maHoSo: activeHoSo.maHoSo })}
+          >
+            Phê duyệt / Xử lý
+          </ActionButton>
         </div>
       </div>
 
@@ -212,6 +228,9 @@ export function KeHoachPage({ state, runAction, showAlert }) {
             <button type="button" className={`tab-btn ${detailTab === "cv" ? "active" : ""}`} onClick={() => setDetailTab("cv")}>
               Công việc thuộc kế hoạch ({activeTasks.length})
             </button>
+            <button type="button" className={`tab-btn ${detailTab === "duyet" ? "active" : ""}`} onClick={() => setDetailTab("duyet")}>
+              Lịch sử duyệt ({activeDuyetRows.length})
+            </button>
           </div>
           <div className="tab-body" style={{ padding: detailTab === "noidung" ? "8px 10px" : 0, overflowY: "auto" }}>
             {detailTab === "noidung" && (
@@ -257,6 +276,23 @@ export function KeHoachPage({ state, runAction, showAlert }) {
                 ]}
               />
             )}
+            {detailTab === "duyet" && (
+              <DataTable
+                hasCheckbox={false}
+                rows={activeDuyetRows}
+                rowKey={(r) => r.soBuoc}
+                emptyText="Kế hoạch này chưa có lịch sử trình / phê duyệt."
+                columns={[
+                  { label: "Bước", align: "center", key: "soBuoc" },
+                  { label: "Đơn vị xử lý", render: (r) => tenDonViDayDu(state, r.maDonViXuLy) },
+                  { label: "Người xử lý", render: (r) => tenNguoiDungTaiKhoan(state, r.maNguoiXuLy) },
+                  { label: "Hành động", align: "center", render: (r) => formatHanhDongDuyet(r.hanhDong) },
+                  { label: "Đơn vị nhận", render: (r) => tenDonViDayDu(state, r.maDonViNhan || 0) },
+                  { label: "Thời điểm", align: "center", render: (r) => fmtDateTime(r.thoiDiem) },
+                  { label: "Ý kiến", key: "yKien" },
+                ]}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -265,8 +301,16 @@ export function KeHoachPage({ state, runAction, showAlert }) {
         <ChiTietKeHoachModal
           state={state}
           kh={modal.item}
+          hoSo={state.hoSoDeXuats.find((h) => h.loaiDoiTuong === "KEHOACH" && h.maKeHoach === modal.item.maKeHoach) || null}
+          canProcess={(() => {
+            const hs = state.hoSoDeXuats.find((h) => h.loaiDoiTuong === "KEHOACH" && h.maKeHoach === modal.item.maKeHoach);
+            if (!hs) return false;
+            const st = trangThaiHoSoCuaHoSo(state, hs.maHoSo);
+            return st.hanhDongCuoi !== "DUYET" && st.hanhDongCuoi !== "TUCHOI";
+          })()}
           onClose={() => setModal(null)}
           onTrinh={(maKH) => setModal({ type: "trinh", maKeHoach: maKH })}
+          onXuLy={(maHS) => setModal({ type: "xuly", maHoSo: maHS })}
         />
       )}
 
@@ -308,6 +352,22 @@ export function KeHoachPage({ state, runAction, showAlert }) {
           }}
         />
       )}
+      {modal?.type === "xuly" && (
+        <XuLyHoSoModal
+          state={state}
+          maHoSo={modal.maHoSo}
+          initialAction="DUYET"
+          onClose={() => setModal(null)}
+          onSubmit={async (maHS, dvXL, hd, dvNhan, yKien) => {
+            const res = await runAction("xuLyHoSo", maHS, dvXL, hd, dvNhan, yKien);
+            if (res.ok) {
+              setModal(null);
+              showAlert("info", "Xử lý hồ sơ thành công", res.message);
+            }
+            return res;
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -344,6 +404,10 @@ export function CongViecPage({ state, runAction, showAlert }) {
   const bcRows = activeCV ? baoCaoCuaCongViec(state, activeCV.maCongViec) : [];
   const effectiveHs = activeCV ? findEffectiveHoSoForCongViec(state, activeCV.maCongViec) : null;
   const duyetRows = effectiveHs ? lichSuCuaHoSo(state, effectiveHs.maHoSo) : [];
+  const effectiveHsSt = effectiveHs ? trangThaiHoSoCuaHoSo(state, effectiveHs.maHoSo) : null;
+  const canProcessCvHs = Boolean(
+    effectiveHs && effectiveHsSt && effectiveHsSt.hanhDongCuoi !== "DUYET" && effectiveHsSt.hanhDongCuoi !== "TUCHOI"
+  );
 
   const mainCols = [
     { label: "Số công việc", key: "soCongViec", className: "td-bold" },
@@ -394,6 +458,13 @@ export function CongViecPage({ state, runAction, showAlert }) {
             onClick={() => activeCV && setModal({ type: "trinh", cvId: activeCV.maCongViec })}
           >
             Trình hồ sơ
+          </ActionButton>
+          <ActionButton
+            icon="/icons/check_green.png"
+            disabled={!canProcessCvHs}
+            onClick={() => effectiveHs && setModal({ type: "xuly", maHoSo: effectiveHs.maHoSo })}
+          >
+            Phê duyệt / Xử lý
           </ActionButton>
           <ActionButton icon="/icons/csv.png" onClick={handleExportCsv}>Xuất CSV</ActionButton>
         </div>
@@ -624,6 +695,22 @@ export function CongViecPage({ state, runAction, showAlert }) {
             if (res.ok) {
               setModal(null);
               showAlert("info", "Trình hồ sơ thành công", res.message);
+            }
+            return res;
+          }}
+        />
+      )}
+      {modal?.type === "xuly" && (
+        <XuLyHoSoModal
+          state={state}
+          maHoSo={modal.maHoSo}
+          initialAction="DUYET"
+          onClose={() => setModal(null)}
+          onSubmit={async (maHS, dvXL, hd, dvNhan, yKien) => {
+            const res = await runAction("xuLyHoSo", maHS, dvXL, hd, dvNhan, yKien);
+            if (res.ok) {
+              setModal(null);
+              showAlert("info", "Xử lý hồ sơ thành công", res.message);
             }
             return res;
           }}
