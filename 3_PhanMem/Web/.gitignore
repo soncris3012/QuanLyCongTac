@@ -1,0 +1,24 @@
+# Build outputs
+build/
+cmake-build-*/
+out/
+
+# Qt / IDE / OS
+*.user
+*.autosave
+.qtcreator/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Web / Node / Vercel
+node_modules/
+dist/
+.vercel
+.env
+.env*.local
+.env*
+sqlconfig.json

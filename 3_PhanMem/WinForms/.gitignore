@@ -1,0 +1,19 @@
+# Build / IDE / .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Tt]est[Rr]esult*/
+.DS_Store
+Thumbs.db
+
+# Local web / Vercel leftovers on disk
+.vercel/
+.env
+.env*.local
+sqlconfig.json
+build/
+server/node_modules/
