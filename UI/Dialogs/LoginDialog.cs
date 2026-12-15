@@ -15,20 +15,15 @@ public partial class LoginDialog : Form
         picPadlock.Image = AppAssets.LoadIcon("padlock", 68);
         ActionButtonFactory.StyleToolbarButton(btnLogin, "check_green");
         ActionButtonFactory.StyleToolbarButton(btnExit);
-        ActionButtonFactory.StyleToolbarButton(btnSqlConfig, "info");
+        btnSqlConfig.Visible = false;
         UpdateSqlBadge();
         LoadAccounts();
     }
 
     private void UpdateSqlBadge()
     {
-        var repo = MockRepository.Instance;
-        lblFooter.Text = repo.IsSqlConnected
-            ? $"Học viện KTQS  |  SQL Server: {repo.CurrentSqlConfig.DisplayEndpoint}"
-            : "Học viện KTQS  |  Chế độ dữ liệu cục bộ (nhấn Cấu hình SQL để kết nối DB)";
-        lblFooter.ForeColor = repo.IsSqlConnected
-            ? Color.FromArgb(21, 101, 52)
-            : Color.FromArgb(146, 64, 14);
+        lblFooter.Text = "© Học viện Kỹ thuật Quân sự — Tiểu đoàn 1";
+        lblFooter.ForeColor = Color.FromArgb(75, 85, 99);
     }
 
     private void OnSqlConfigClick(object? sender, EventArgs e)

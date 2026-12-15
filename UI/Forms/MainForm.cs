@@ -189,18 +189,8 @@ public partial class MainForm : Form
     private void UpdateSqlStatusLabel()
     {
         if (InvokeRequired) { BeginInvoke(UpdateSqlStatusLabel); return; }
-        var repo = MockRepository.Instance;
-        if (repo.IsSqlConnected)
-        {
-            lblStatusSql.Text = $"|  SQL Server: {repo.CurrentSqlConfig.DisplayEndpoint}";
-            lblStatusSql.ForeColor = Color.FromArgb(209, 250, 229);
-        }
-        else
-        {
-            lblStatusSql.Text = "|  Chế độ cục bộ (Cấu hình SQL...)";
-            lblStatusSql.ForeColor = Color.FromArgb(254, 243, 199);
-        }
-        mnuSyncSql.Enabled = repo.IsSqlConnected;
+        lblStatusSql.Visible = false;
+        lblStatusSql.Text = string.Empty;
     }
 
     private void OpenSqlConfig()

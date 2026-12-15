@@ -170,12 +170,7 @@ partial class MainForm
             mnuSwitchAccount,
             mnuChangePassword,
             new ToolStripSeparator(),
-            mnuSqlConfig,
-            mnuSyncSql,
-            new ToolStripSeparator(),
             mnuLogout,
-            new ToolStripSeparator(),
-            mnuResetData,
             new ToolStripSeparator(),
             mnuExit
         ]);
