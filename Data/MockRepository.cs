@@ -1306,11 +1306,16 @@ public sealed partial class MockRepository
             return OpResult.Fail("Đơn vị chưa được phân công công việc này để chia việc nhỏ.");
         if (!IsCongViecDuocPhanCong(vn.MaCongViec))
             return OpResult.Fail("Công việc gốc chưa được phê duyệt hoặc lịch không còn hiệu lực.");
+        var cvGoc = FindCongViec(vn.MaCongViec);
+        if (cvGoc != null && (vn.BatDau < cvGoc.BatDau || vn.KetThuc > cvGoc.KetThuc))
+            return OpResult.Fail("Thời gian việc nhỏ phải nằm trong khung thời gian của công việc gốc.");
         if (vn.MaViecNhoCha is int chaId)
         {
             var cha = FindViecNho(chaId);
             if (cha == null || cha.MaCongViec != vn.MaCongViec || cha.MaDonVi != vn.MaDonVi)
                 return OpResult.Fail("Việc nhỏ cha phải thuộc cùng phân công đơn vị.");
+            if (vn.BatDau < cha.BatDau || vn.KetThuc > cha.KetThuc)
+                return OpResult.Fail("Thời gian việc nhỏ con phải nằm trong khung thời gian của việc nhỏ cha.");
         }
 
         var item = new ViecNho
@@ -1778,6 +1783,13 @@ public sealed partial class MockRepository
         if (IsSqlConnected) return SqlDaoTrangThaiDonVi(maDonVi);
         var dv = FindDonVi(maDonVi);
         if (dv == null) return OpResult.Fail("Không tìm thấy đơn vị.");
+        if (dv.HoatDong)
+        {
+            if (DonVis.Any(c => c.MaDonViCha == maDonVi && c.HoatDong))
+                return OpResult.Fail("Không thể ngừng hoạt động đơn vị khi vẫn còn đơn vị con đang hoạt động.");
+            if (QuaTrinhDonVis.Any(q => q.MaDonVi == maDonVi && q.DenLuc == null && (FindQuanNhan(q.MaQuanNhan)?.HoatDong ?? false)))
+                return OpResult.Fail("Không thể ngừng hoạt động đơn vị khi vẫn còn quân nhân đang công tác tại đơn vị.");
+        }
         dv.HoatDong = !dv.HoatDong;
         AppendLog("TRANG_THAI_DV", "DON_VI", maDonVi.ToString(), dv.HoatDong ? "Hoạt động" : "Ngừng hoạt động");
         DataChanged?.Invoke();

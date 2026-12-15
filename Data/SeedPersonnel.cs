@@ -14,7 +14,9 @@ public sealed partial class MockRepository
             new ChucNang { MaChucNang = "PHAN_CONG", TenChucNang = "Phân công đơn vị, cá nhân và cập nhật lịch bận" },
             new ChucNang { MaChucNang = "NOP_BAO_CAO", TenChucNang = "Nộp báo cáo tập thể, tham gia thực tế và cá nhân" },
             new ChucNang { MaChucNang = "DANH_GIA", TenChucNang = "Đánh giá kết quả công việc tập thể và cá nhân" },
-            new ChucNang { MaChucNang = "QUAN_TRI_SAO_LUU", TenChucNang = "Ghi nhận và theo dõi lịch sử sao lưu phục hồi" }
+            new ChucNang { MaChucNang = "QUAN_TRI_SAO_LUU", TenChucNang = "Ghi nhận và theo dõi lịch sử sao lưu phục hồi" },
+            new ChucNang { MaChucNang = "QUAN_LY_DON_VI", TenChucNang = "Quản lý cây đơn vị và trạng thái hoạt động đơn vị" },
+            new ChucNang { MaChucNang = "QUAN_LY_QUAN_SO", TenChucNang = "Quản lý quân nhân, quá trình công tác và nhân sự đơn vị" }
         ]);
 
         foreach (var name in new[] { "Chưa cập nhật", "Binh nhì", "Binh nhất", "Hạ sĩ", "Trung sĩ", "Thượng sĩ", "Thiếu úy", "Trung úy", "Đại úy", "Thiếu tá", "Trung tá", "Thượng tá" })
@@ -107,7 +109,7 @@ public sealed partial class MockRepository
         foreach (var cn in ChucNangs)
             CapQuyens.Add(new CapQuyen { MaTaiKhoan = tkD1, MaChucNang = cn.MaChucNang, MaDonViPhamVi = dvD1, BaoGomCapDuoi = true });
 
-        foreach (var fn in new[] { "TRINH_HO_SO", "XU_LY_HO_SO", "SINH_LICH_DINH_KY", "PHAN_CONG", "NOP_BAO_CAO", "DANH_GIA" })
+        foreach (var fn in new[] { "TRINH_HO_SO", "XU_LY_HO_SO", "SINH_LICH_DINH_KY", "PHAN_CONG", "NOP_BAO_CAO", "DANH_GIA", "QUAN_LY_DON_VI", "QUAN_LY_QUAN_SO" })
             CapQuyens.Add(new CapQuyen { MaTaiKhoan = tkKH, MaChucNang = fn, MaDonViPhamVi = dvD1, BaoGomCapDuoi = true });
 
         foreach (var (tk, dv) in new[] { (tkC157, dvC157), (tkC158, dvC158), (tkC159, dvC159), (tkC160, dvC160), (tkCCLC, dvCCLC) })
@@ -117,6 +119,8 @@ public sealed partial class MockRepository
             CapQuyens.Add(new CapQuyen { MaTaiKhoan = tk, MaChucNang = "PHAN_CONG",   MaDonViPhamVi = dv, BaoGomCapDuoi = true });
             CapQuyens.Add(new CapQuyen { MaTaiKhoan = tk, MaChucNang = "NOP_BAO_CAO", MaDonViPhamVi = dv, BaoGomCapDuoi = true });
             CapQuyens.Add(new CapQuyen { MaTaiKhoan = tk, MaChucNang = "DANH_GIA",    MaDonViPhamVi = dv, BaoGomCapDuoi = true });
+            CapQuyens.Add(new CapQuyen { MaTaiKhoan = tk, MaChucNang = "QUAN_LY_DON_VI",  MaDonViPhamVi = dv, BaoGomCapDuoi = true });
+            CapQuyens.Add(new CapQuyen { MaTaiKhoan = tk, MaChucNang = "QUAN_LY_QUAN_SO", MaDonViPhamVi = dv, BaoGomCapDuoi = true });
         }
 
         (string SoHieu, string HoTen, string Lop, string TuLuc)[] cadets =

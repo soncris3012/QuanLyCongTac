@@ -897,22 +897,15 @@ public sealed partial class MockRepository
         if (string.IsNullOrWhiteSpace(dv.KyHieu) || string.IsNullOrWhiteSpace(dv.TenDonVi))
             return OpResult.Fail("Ký hiệu và tên đơn vị không được để trống.");
 
-        return RunSqlTx((conn, tx) =>
+        return RunSqlProc("dbo.spThemDonVi", cmd =>
         {
-            using var cmd = new SqlCommand(
-                @"INSERT INTO dbo.DonVi (KyHieu, TenDonVi, CapDonVi, MaDonViCha, HoatDong)
-                  VALUES (@kh, @ten, @cap, @cha, @hd);
-                  SELECT CONVERT(int, SCOPE_IDENTITY());",
-                conn, tx);
-            cmd.Parameters.AddWithValue("@kh", dv.KyHieu.Trim());
-            cmd.Parameters.AddWithValue("@ten", dv.TenDonVi.Trim());
-            cmd.Parameters.AddWithValue("@cap", dv.CapDonVi);
-            cmd.Parameters.AddWithValue("@cha", dv.MaDonViCha.HasValue ? dv.MaDonViCha.Value : DBNull.Value);
-            cmd.Parameters.AddWithValue("@hd", dv.HoatDong);
-            int id = Convert.ToInt32(cmd.ExecuteScalar());
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "THEM_DON_VI", "DON_VI", id.ToString(), dv.KyHieu.Trim());
-            return id;
-        }, "Đã thêm đơn vị mới.");
+            cmd.Parameters.AddWithValue("@KyHieu", dv.KyHieu.Trim());
+            cmd.Parameters.AddWithValue("@TenDonVi", dv.TenDonVi.Trim());
+            cmd.Parameters.AddWithValue("@CapDonVi", dv.CapDonVi);
+            cmd.Parameters.AddWithValue("@MaDonViCha", dv.MaDonViCha.HasValue ? dv.MaDonViCha.Value : DBNull.Value);
+            cmd.Parameters.AddWithValue("@MaTaiKhoan", CurrentTaiKhoanId);
+            cmd.Parameters.Add("@MaDonViOut", SqlDbType.Int).Direction = ParameterDirection.Output;
+        }, "Đã thêm đơn vị mới.", "@MaDonViOut");
     }
 
     private OpResult SqlSuaDonVi(DonVi dv)
@@ -925,37 +918,24 @@ public sealed partial class MockRepository
             if (LayConChauDonVi(dv.MaDonVi, true).Contains(chaId)) return OpResult.Fail("Cây đơn vị không được tạo chu trình.");
         }
 
-        return RunSqlTx((conn, tx) =>
+        return RunSqlProc("dbo.spSuaDonVi", cmd =>
         {
-            using var cmd = new SqlCommand(
-                "UPDATE dbo.DonVi SET KyHieu = @kh, TenDonVi = @ten, CapDonVi = @cap, MaDonViCha = @cha, HoatDong = @hd WHERE MaDonVi = @id;",
-                conn, tx);
-            cmd.Parameters.AddWithValue("@id", dv.MaDonVi);
-            cmd.Parameters.AddWithValue("@kh", dv.KyHieu.Trim());
-            cmd.Parameters.AddWithValue("@ten", dv.TenDonVi.Trim());
-            cmd.Parameters.AddWithValue("@cap", dv.CapDonVi);
-            cmd.Parameters.AddWithValue("@cha", dv.MaDonViCha.HasValue ? dv.MaDonViCha.Value : DBNull.Value);
-            cmd.Parameters.AddWithValue("@hd", dv.HoatDong);
-            if (cmd.ExecuteNonQuery() == 0) throw new InvalidOperationException("Không tìm thấy đơn vị.");
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "SUA_DON_VI", "DON_VI", dv.MaDonVi.ToString(), dv.KyHieu.Trim());
-            return dv.MaDonVi;
+            cmd.Parameters.AddWithValue("@MaDonVi", dv.MaDonVi);
+            cmd.Parameters.AddWithValue("@KyHieu", dv.KyHieu.Trim());
+            cmd.Parameters.AddWithValue("@TenDonVi", dv.TenDonVi.Trim());
+            cmd.Parameters.AddWithValue("@CapDonVi", dv.CapDonVi);
+            cmd.Parameters.AddWithValue("@MaDonViCha", dv.MaDonViCha.HasValue ? dv.MaDonViCha.Value : DBNull.Value);
+            cmd.Parameters.AddWithValue("@MaTaiKhoan", CurrentTaiKhoanId);
         }, "Đã cập nhật thông tin đơn vị.");
     }
 
     private OpResult SqlDaoTrangThaiDonVi(int maDonVi)
     {
-        return RunSqlTx((conn, tx) =>
+        return RunSqlProc("dbo.spDaoTrangThaiDonVi", cmd =>
         {
-            using var cmd = new SqlCommand(
-                "UPDATE dbo.DonVi SET HoatDong = CASE WHEN HoatDong = 1 THEN 0 ELSE 1 END OUTPUT inserted.HoatDong WHERE MaDonVi = @id;",
-                conn, tx);
-            cmd.Parameters.AddWithValue("@id", maDonVi);
-            object? res = cmd.ExecuteScalar();
-            if (res == null || res == DBNull.Value) throw new InvalidOperationException("Không tìm thấy đơn vị.");
-            bool active = Convert.ToBoolean(res);
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "TRANG_THAI_DV", "DON_VI", maDonVi.ToString(), active ? "Hoạt động" : "Ngừng hoạt động");
-            return maDonVi;
-        }, "");
+            cmd.Parameters.AddWithValue("@MaDonVi", maDonVi);
+            cmd.Parameters.AddWithValue("@MaTaiKhoan", CurrentTaiKhoanId);
+        }, "Đã cập nhật trạng thái hoạt động đơn vị.");
     }
 
     private OpResult SqlThemQuanNhan(QuanNhan qn, int maDonViBanDau, DateTime tuLuc)
@@ -963,74 +943,27 @@ public sealed partial class MockRepository
         if (string.IsNullOrWhiteSpace(qn.SoHieu) || string.IsNullOrWhiteSpace(qn.HoTen))
             return OpResult.Fail("Số hiệu và họ tên quân nhân không được để trống.");
 
-        return RunSqlTx((conn, tx) =>
+        return RunSqlProc("dbo.spThemQuanNhan", cmd =>
         {
-            using var cmd = new SqlCommand(
-                @"INSERT INTO dbo.QuanNhan (SoHieu, HoTen, MaCapBac, MaChucVu, HoatDong)
-                  VALUES (@sh, @ht, @cb, @cv, 1);
-                  SELECT CONVERT(int, SCOPE_IDENTITY());",
-                conn, tx);
-            cmd.Parameters.AddWithValue("@sh", qn.SoHieu.Trim());
-            cmd.Parameters.AddWithValue("@ht", qn.HoTen.Trim());
-            cmd.Parameters.AddWithValue("@cb", qn.MaCapBac);
-            cmd.Parameters.AddWithValue("@cv", qn.MaChucVu);
-            int qnId = Convert.ToInt32(cmd.ExecuteScalar());
-
-            using var qtCmd = new SqlCommand(
-                "INSERT INTO dbo.QuaTrinhDonVi (MaQuanNhan, TuLuc, MaDonVi, DenLuc) VALUES (@qn, @tu, @dv, NULL);",
-                conn, tx);
-            qtCmd.Parameters.AddWithValue("@qn", qnId);
-            qtCmd.Parameters.AddWithValue("@tu", tuLuc);
-            qtCmd.Parameters.AddWithValue("@dv", maDonViBanDau);
-            qtCmd.ExecuteNonQuery();
-
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "THEM_QUAN_NHAN", "QUAN_NHAN", qnId.ToString(), qn.SoHieu.Trim());
-            return qnId;
-        }, "Đã thêm quân nhân mới.");
+            cmd.Parameters.AddWithValue("@SoHieu", qn.SoHieu.Trim());
+            cmd.Parameters.AddWithValue("@HoTen", qn.HoTen.Trim());
+            cmd.Parameters.AddWithValue("@MaCapBac", qn.MaCapBac);
+            cmd.Parameters.AddWithValue("@MaChucVu", qn.MaChucVu);
+            cmd.Parameters.AddWithValue("@MaDonVi", maDonViBanDau);
+            cmd.Parameters.AddWithValue("@TuLuc", tuLuc);
+            cmd.Parameters.AddWithValue("@MaTaiKhoan", CurrentTaiKhoanId);
+            cmd.Parameters.Add("@MaQuanNhanOut", SqlDbType.Int).Direction = ParameterDirection.Output;
+        }, "Đã thêm quân nhân mới.", "@MaQuanNhanOut");
     }
 
     private OpResult SqlDieuChuyenQuanNhan(int maQuanNhan, int maDonViMoi, DateTime thoiDiem)
     {
-        return RunSqlTx((conn, tx) =>
+        return RunSqlProc("dbo.spDieuChuyenQuanNhan", cmd =>
         {
-            using var curCmd = new SqlCommand(
-                "SELECT MaDonVi, TuLuc FROM dbo.QuaTrinhDonVi WHERE MaQuanNhan = @qn AND DenLuc IS NULL;",
-                conn, tx);
-            curCmd.Parameters.AddWithValue("@qn", maQuanNhan);
-            using var rd = curCmd.ExecuteReader();
-            if (rd.Read())
-            {
-                int curDv = rd.GetInt32(0);
-                DateTime tuLuc = rd.GetDateTime(1);
-                rd.Close();
-
-                if (tuLuc >= thoiDiem)
-                    throw new InvalidOperationException($"Thời điểm điều chuyển phải lớn hơn thời điểm bắt đầu ở đơn vị cũ ({tuLuc:dd/MM/yyyy HH:mm}).");
-                if (curDv == maDonViMoi)
-                    throw new InvalidOperationException("Quân nhân hiện đang thuộc đơn vị này.");
-
-                using var closeCmd = new SqlCommand(
-                    "UPDATE dbo.QuaTrinhDonVi SET DenLuc = @den WHERE MaQuanNhan = @qn AND DenLuc IS NULL;",
-                    conn, tx);
-                closeCmd.Parameters.AddWithValue("@den", thoiDiem);
-                closeCmd.Parameters.AddWithValue("@qn", maQuanNhan);
-                closeCmd.ExecuteNonQuery();
-            }
-            else
-            {
-                rd.Close();
-            }
-
-            using var insCmd = new SqlCommand(
-                "INSERT INTO dbo.QuaTrinhDonVi (MaQuanNhan, TuLuc, MaDonVi, DenLuc) VALUES (@qn, @tu, @dv, NULL);",
-                conn, tx);
-            insCmd.Parameters.AddWithValue("@qn", maQuanNhan);
-            insCmd.Parameters.AddWithValue("@tu", thoiDiem);
-            insCmd.Parameters.AddWithValue("@dv", maDonViMoi);
-            insCmd.ExecuteNonQuery();
-
-            SqlDatabaseService.InsertAuditLog(conn, tx, CurrentTaiKhoanId, CurrentSqlTimestamp(), "DIEU_CHUYEN_DV", "QUAN_NHAN", maQuanNhan.ToString(), TenDonViDayDu(maDonViMoi));
-            return maQuanNhan;
+            cmd.Parameters.AddWithValue("@MaQuanNhan", maQuanNhan);
+            cmd.Parameters.AddWithValue("@MaDonViMoi", maDonViMoi);
+            cmd.Parameters.AddWithValue("@ThoiDiem", thoiDiem);
+            cmd.Parameters.AddWithValue("@MaTaiKhoan", CurrentTaiKhoanId);
         }, "Đã cập nhật quá trình công tác đơn vị.");
     }
 
