@@ -205,6 +205,8 @@ export function createInitialStore() {
       { maChucNang: "NOP_BAO_CAO", tenChucNang: "Nộp báo cáo tập thể, tham gia thực tế và cá nhân" },
       { maChucNang: "DANH_GIA", tenChucNang: "Đánh giá kết quả công việc tập thể và cá nhân" },
       { maChucNang: "QUAN_TRI_SAO_LUU", tenChucNang: "Ghi nhận và theo dõi lịch sử sao lưu phục hồi" },
+      { maChucNang: "QUAN_LY_DON_VI", tenChucNang: "Quản lý cây đơn vị và trạng thái hoạt động đơn vị" },
+      { maChucNang: "QUAN_LY_QUAN_SO", tenChucNang: "Quản lý quân nhân, quá trình công tác và nhân sự đơn vị" },
     ],
     donVis: [],
     quanNhans: [],
@@ -301,7 +303,7 @@ export function createInitialStore() {
   for (const cn of s.chucNangs) {
     s.capQuyens.push({ maTaiKhoan: tkD1, maChucNang: cn.maChucNang, maDonViPhamVi: dvD1, baoGomCapDuoi: true });
   }
-  for (const fn of ["TRINH_HO_SO", "XU_LY_HO_SO", "SINH_LICH_DINH_KY", "PHAN_CONG", "NOP_BAO_CAO", "DANH_GIA"]) {
+  for (const fn of ["TRINH_HO_SO", "XU_LY_HO_SO", "SINH_LICH_DINH_KY", "PHAN_CONG", "NOP_BAO_CAO", "DANH_GIA", "QUAN_LY_DON_VI", "QUAN_LY_QUAN_SO"]) {
     s.capQuyens.push({ maTaiKhoan: tkKH, maChucNang: fn, maDonViPhamVi: dvD1, baoGomCapDuoi: true });
   }
   for (const [tk, dv] of [[tkC157, dvC157], [tkC158, dvC158], [tkC159, dvC159], [tkC160, dvC160], [tkCCLC, dvCCLC]]) {
@@ -310,6 +312,8 @@ export function createInitialStore() {
     s.capQuyens.push({ maTaiKhoan: tk, maChucNang: "PHAN_CONG", maDonViPhamVi: dv, baoGomCapDuoi: true });
     s.capQuyens.push({ maTaiKhoan: tk, maChucNang: "NOP_BAO_CAO", maDonViPhamVi: dv, baoGomCapDuoi: true });
     s.capQuyens.push({ maTaiKhoan: tk, maChucNang: "DANH_GIA", maDonViPhamVi: dv, baoGomCapDuoi: true });
+    s.capQuyens.push({ maTaiKhoan: tk, maChucNang: "QUAN_LY_DON_VI", maDonViPhamVi: dv, baoGomCapDuoi: true });
+    s.capQuyens.push({ maTaiKhoan: tk, maChucNang: "QUAN_LY_QUAN_SO", maDonViPhamVi: dv, baoGomCapDuoi: true });
   }
 
   const dvByKyHieu = new Map(s.donVis.map((d) => [d.kyHieu.toLowerCase(), d]));
@@ -1149,9 +1153,16 @@ export const RepoActions = {
       return { nextState: state, res: fail("Đơn vị chưa được phân công công việc này để chia việc nhỏ.") };
     }
     if (!isCongViecDuocPhanCong(state, vn.maCongViec)) return { nextState: state, res: fail("Công việc gốc chưa được phê duyệt hoặc lịch không còn hiệu lực.") };
+    const cvGoc = findCongViec(state, vn.maCongViec);
+    if (cvGoc && (vn.batDau < cvGoc.batDau || vn.ketThuc > cvGoc.ketThuc)) {
+      return { nextState: state, res: fail("Thời gian việc nhỏ phải nằm trong khung thời gian của công việc gốc.") };
+    }
     if (vn.maViecNhoCha) {
       const cha = findViecNho(state, vn.maViecNhoCha);
       if (!cha || cha.maCongViec !== vn.maCongViec || cha.maDonVi !== vn.maDonVi) return { nextState: state, res: fail("Việc nhỏ cha phải thuộc cùng phân công đơn vị.") };
+      if (vn.batDau < cha.batDau || vn.ketThuc > cha.ketThuc) {
+        return { nextState: state, res: fail("Thời gian việc nhỏ con phải nằm trong khung thời gian của việc nhỏ cha.") };
+      }
     }
     const ns = cloneState(state);
     const item = { ...vn, maViecNho: ns.seq.viecNho++, tenViecNho: vn.tenViecNho.trim(), noiDung: vn.noiDung.trim(), maNguoiTao: ns.currentTaiKhoanId, taoLuc: nowSystemIso(ns.systemDate) };
@@ -1401,6 +1412,14 @@ export const RepoActions = {
     const ns = cloneState(state);
     const d = findDonVi(ns, maDonVi);
     if (!d) return { nextState: state, res: fail("Không tìm thấy đơn vị.") };
+    if (d.hoatDong) {
+      if (ns.donVis.some((c) => c.maDonViCha === maDonVi && c.hoatDong)) {
+        return { nextState: state, res: fail("Không thể ngừng hoạt động đơn vị khi vẫn còn đơn vị con đang hoạt động.") };
+      }
+      if (ns.quaTrinhDonVis.some((q) => q.maDonVi === maDonVi && q.denLuc == null && findQuanNhan(ns, q.maQuanNhan)?.hoatDong)) {
+        return { nextState: state, res: fail("Không thể ngừng hoạt động đơn vị khi vẫn còn quân nhân đang công tác tại đơn vị.") };
+      }
+    }
     d.hoatDong = !d.hoatDong;
     appendLog(ns, "TRANG_THAI_DV", "DON_VI", maDonVi, d.hoatDong ? "Hoạt động" : "Ngừng hoạt động");
     return { nextState: ns, res: ok() };

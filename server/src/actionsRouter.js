@@ -657,102 +657,68 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
       case "themDonVi": {
         const [dv] = args;
         if (!dv?.kyHieu?.trim() || !dv?.tenDonVi?.trim()) return fail("Ký hiệu và tên đơn vị không được để trống.");
-        const newId = await runInTx(pool, async (tx) => {
-          const rs = await tx.request()
-            .input("kh", sql.NVarChar(30), dv.kyHieu.trim())
-            .input("ten", sql.NVarChar(200), dv.tenDonVi.trim())
-            .input("cap", sql.VarChar(10), dv.capDonVi)
-            .input("cha", sql.Int, dv.maDonViCha ?? null)
-            .input("hd", sql.Bit, dv.hoatDong !== false)
-            .query(`INSERT INTO dbo.DonVi (KyHieu, TenDonVi, CapDonVi, MaDonViCha, HoatDong)
-                    VALUES (@kh, @ten, @cap, @cha, @hd);
-                    SELECT CONVERT(int, SCOPE_IDENTITY()) AS Id;`);
-          const id = rs.recordset[0].Id;
-          await insertLog(tx, nextTkId, now, "THEM_DON_VI", "DON_VI", id, dv.kyHieu.trim());
-          return id;
-        });
-        result = ok("Đã thêm đơn vị mới.", newId);
+        const r = await pool.request()
+          .input("KyHieu", sql.NVarChar(30), dv.kyHieu.trim())
+          .input("TenDonVi", sql.NVarChar(200), dv.tenDonVi.trim())
+          .input("CapDonVi", sql.VarChar(10), dv.capDonVi)
+          .input("MaDonViCha", sql.Int, dv.maDonViCha ?? null)
+          .input("MaTaiKhoan", sql.Int, nextTkId)
+          .output("MaDonViOut", sql.Int)
+          .execute("dbo.spThemDonVi");
+        result = ok("Đã thêm đơn vị mới.", r.output.MaDonViOut || 0);
         break;
       }
 
       case "suaDonVi": {
         const [dv] = args;
         if (!dv?.kyHieu?.trim() || !dv?.tenDonVi?.trim()) return fail("Ký hiệu và tên đơn vị không được để trống.");
-        await runInTx(pool, async (tx) => {
-          const rs = await tx.request()
-            .input("id", sql.Int, dv.maDonVi)
-            .input("kh", sql.NVarChar(30), dv.kyHieu.trim())
-            .input("ten", sql.NVarChar(200), dv.tenDonVi.trim())
-            .input("cap", sql.VarChar(10), dv.capDonVi)
-            .input("cha", sql.Int, dv.maDonViCha ?? null)
-            .input("hd", sql.Bit, dv.hoatDong !== false)
-            .query("UPDATE dbo.DonVi SET KyHieu=@kh, TenDonVi=@ten, CapDonVi=@cap, MaDonViCha=@cha, HoatDong=@hd WHERE MaDonVi=@id; SELECT @@ROWCOUNT AS Cnt;");
-          if (!rs.recordset[0]?.Cnt) throw new Error("Không tìm thấy đơn vị.");
-          await insertLog(tx, nextTkId, now, "SUA_DON_VI", "DON_VI", dv.maDonVi, dv.kyHieu.trim());
-        });
+        await pool.request()
+          .input("MaDonVi", sql.Int, dv.maDonVi)
+          .input("KyHieu", sql.NVarChar(30), dv.kyHieu.trim())
+          .input("TenDonVi", sql.NVarChar(200), dv.tenDonVi.trim())
+          .input("CapDonVi", sql.VarChar(10), dv.capDonVi)
+          .input("MaDonViCha", sql.Int, dv.maDonViCha ?? null)
+          .input("MaTaiKhoan", sql.Int, nextTkId)
+          .execute("dbo.spSuaDonVi");
         result = ok("Đã cập nhật thông tin đơn vị.");
         break;
       }
 
       case "daoTrangThaiDonVi": {
         const [maDonVi] = args;
-        await runInTx(pool, async (tx) => {
-          const rs = await tx.request().input("id", sql.Int, maDonVi).query(
-            "UPDATE dbo.DonVi SET HoatDong = CASE WHEN HoatDong=1 THEN 0 ELSE 1 END OUTPUT inserted.HoatDong WHERE MaDonVi=@id;"
-          );
-          if (!rs.recordset[0]) throw new Error("Không tìm thấy đơn vị.");
-          await insertLog(tx, nextTkId, now, "TRANG_THAI_DV", "DON_VI", maDonVi, rs.recordset[0].HoatDong ? "Hoạt động" : "Ngừng hoạt động");
-        });
-        result = ok();
+        await pool.request()
+          .input("MaDonVi", sql.Int, maDonVi)
+          .input("MaTaiKhoan", sql.Int, nextTkId)
+          .execute("dbo.spDaoTrangThaiDonVi");
+        result = ok("Đã cập nhật trạng thái hoạt động đơn vị.");
         break;
       }
 
       case "themQuanNhan": {
         const [qn, maDonViBanDau, tuLuc] = args;
         if (!qn?.soHieu?.trim() || !qn?.hoTen?.trim()) return fail("Số hiệu và họ tên quân nhân không được để trống.");
-        const newId = await runInTx(pool, async (tx) => {
-          const rs = await tx.request()
-            .input("sh", sql.NVarChar(30), qn.soHieu.trim())
-            .input("ht", sql.NVarChar(150), qn.hoTen.trim())
-            .input("cb", sql.Int, qn.maCapBac)
-            .input("cv", sql.Int, qn.maChucVu)
-            .query("INSERT INTO dbo.QuanNhan (SoHieu, HoTen, MaCapBac, MaChucVu, HoatDong) VALUES (@sh, @ht, @cb, @cv, 1); SELECT CONVERT(int, SCOPE_IDENTITY()) AS Id;");
-          const qnId = rs.recordset[0].Id;
-          await tx.request()
-            .input("qn", sql.Int, qnId)
-            .input("tu", sql.DateTime2(0), parseSqlDt(tuLuc))
-            .input("dv", sql.Int, maDonViBanDau)
-            .query("INSERT INTO dbo.QuaTrinhDonVi (MaQuanNhan, TuLuc, MaDonVi, DenLuc) VALUES (@qn, @tu, @dv, NULL);");
-          await insertLog(tx, nextTkId, now, "THEM_QUAN_NHAN", "QUAN_NHAN", qnId, qn.soHieu.trim());
-          return qnId;
-        });
-        result = ok("Đã thêm quân nhân mới.", newId);
+        const r = await pool.request()
+          .input("SoHieu", sql.NVarChar(30), qn.soHieu.trim())
+          .input("HoTen", sql.NVarChar(150), qn.hoTen.trim())
+          .input("MaCapBac", sql.Int, qn.maCapBac)
+          .input("MaChucVu", sql.Int, qn.maChucVu)
+          .input("MaDonVi", sql.Int, maDonViBanDau)
+          .input("TuLuc", sql.DateTime2(0), parseSqlDt(tuLuc))
+          .input("MaTaiKhoan", sql.Int, nextTkId)
+          .output("MaQuanNhanOut", sql.Int)
+          .execute("dbo.spThemQuanNhan");
+        result = ok("Đã thêm quân nhân mới.", r.output.MaQuanNhanOut || 0);
         break;
       }
 
       case "dieuChuyenQuanNhan": {
         const [maQuanNhan, maDonViMoi, thoiDiem] = args;
-        const td = parseSqlDt(thoiDiem);
-        await runInTx(pool, async (tx) => {
-          const curRs = await tx.request()
-            .input("qn", sql.Int, maQuanNhan)
-            .query("SELECT MaDonVi, TuLuc FROM dbo.QuaTrinhDonVi WHERE MaQuanNhan=@qn AND DenLuc IS NULL;");
-          const cur = curRs.recordset[0];
-          if (cur) {
-            if (cur.TuLuc >= td) throw new Error("Thời điểm điều chuyển phải lớn hơn thời điểm bắt đầu ở đơn vị cũ.");
-            if (cur.MaDonVi === maDonViMoi) throw new Error("Quân nhân hiện đang thuộc đơn vị này.");
-            await tx.request()
-              .input("den", sql.DateTime2(0), td)
-              .input("qn", sql.Int, maQuanNhan)
-              .query("UPDATE dbo.QuaTrinhDonVi SET DenLuc=@den WHERE MaQuanNhan=@qn AND DenLuc IS NULL;");
-          }
-          await tx.request()
-            .input("qn", sql.Int, maQuanNhan)
-            .input("tu", sql.DateTime2(0), td)
-            .input("dv", sql.Int, maDonViMoi)
-            .query("INSERT INTO dbo.QuaTrinhDonVi (MaQuanNhan, TuLuc, MaDonVi, DenLuc) VALUES (@qn, @tu, @dv, NULL);");
-          await insertLog(tx, nextTkId, now, "DIEU_CHUYEN_DV", "QUAN_NHAN", maQuanNhan, `Đơn vị #${maDonViMoi}`);
-        });
+        await pool.request()
+          .input("MaQuanNhan", sql.Int, maQuanNhan)
+          .input("MaDonViMoi", sql.Int, maDonViMoi)
+          .input("ThoiDiem", sql.DateTime2(0), parseSqlDt(thoiDiem))
+          .input("MaTaiKhoan", sql.Int, nextTkId)
+          .execute("dbo.spDieuChuyenQuanNhan");
         result = ok("Đã cập nhật quá trình công tác đơn vị.");
         break;
       }

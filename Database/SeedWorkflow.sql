@@ -89,7 +89,8 @@ BEGIN TRY
         (@tkCCLC, @dvCCLC)
     ) x(tk, dv)
     CROSS JOIN (VALUES
-        ('TRINH_HO_SO'), ('XU_LY_HO_SO'), ('SINH_LICH_DINH_KY'), ('PHAN_CONG'), ('NOP_BAO_CAO'), ('DANH_GIA')
+        ('TRINH_HO_SO'), ('XU_LY_HO_SO'), ('SINH_LICH_DINH_KY'), ('PHAN_CONG'),
+        ('NOP_BAO_CAO'), ('DANH_GIA'), ('QUAN_LY_DON_VI'), ('QUAN_LY_QUAN_SO')
     ) c(fn);
 
     /* 3. Mau cong viec va Lich dinh ky */
