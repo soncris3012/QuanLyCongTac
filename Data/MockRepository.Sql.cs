@@ -165,6 +165,8 @@ public sealed partial class MockRepository
         ReplaceAll(DanhGiaCaNhans, snap.DanhGiaCaNhans);
         ReplaceAll(NhatKys, snap.NhatKys);
         ReplaceAll(LichSuSaoLuus, snap.LichSuSaoLuus);
+        ReplaceAll(DeXuatKienNghis, snap.DeXuatKienNghis);
+        ReplaceAll(LichSuXuLyDeXuats, snap.LichSuXuLyDeXuats);
 
         _nextCapBacId = CapBacs.Count > 0 ? CapBacs.Max(x => x.MaCapBac) + 1 : 1;
         _nextChucVuId = ChucVus.Count > 0 ? ChucVus.Max(x => x.MaChucVu) + 1 : 1;
@@ -186,6 +188,8 @@ public sealed partial class MockRepository
         _nextDanhGiaCNId = DanhGiaCaNhans.Count > 0 ? DanhGiaCaNhans.Max(x => x.MaDanhGiaCaNhan) + 1 : 1;
         _nextNhatKyId = NhatKys.Count > 0 ? NhatKys.Max(x => x.MaNhatKy) + 1 : 1;
         _nextSaoLuuId = LichSuSaoLuus.Count > 0 ? LichSuSaoLuus.Max(x => x.MaLan) + 1 : 1;
+        _nextDeXuatId = DeXuatKienNghis.Count > 0 ? DeXuatKienNghis.Max(x => x.MaDeXuat) + 1 : 1;
+        _nextLichSuDeXuatId = LichSuXuLyDeXuats.Count > 0 ? LichSuXuLyDeXuats.Max(x => x.MaLichSu) + 1 : 1;
 
         if (!preserveSession || FindTaiKhoan(prevTkId) == null)
         {
@@ -1064,5 +1068,28 @@ public sealed partial class MockRepository
             cmd.Parameters.AddWithValue("@MaKiemTra", SqlDatabaseService.ToDbNullable(maKiemTra));
             cmd.Parameters.Add("@MaLanOut", SqlDbType.BigInt).Direction = ParameterDirection.Output;
         }, "Đã ghi nhận lịch sử sao lưu.", "@MaLanOut");
+    }
+
+    private OpResult SqlGuiDeXuatKienNghi(string noiDungDeXuat)
+    {
+        string user = CurrentTaiKhoan?.TenDangNhap ?? string.Empty;
+        return RunSqlProc("dexuat.spGuiDeXuatKienNghi", cmd =>
+        {
+            cmd.Parameters.AddWithValue("@TenDangNhap", user);
+            cmd.Parameters.AddWithValue("@NoiDungDeXuat", noiDungDeXuat.Trim());
+            cmd.Parameters.Add("@MaDeXuatOut", SqlDbType.BigInt).Direction = ParameterDirection.Output;
+        }, "Đã gửi đề xuất kiến nghị thành công.", "@MaDeXuatOut");
+    }
+
+    private OpResult SqlXuLyDeXuatKienNghi(long maDeXuat, string hanhDong, string yKien)
+    {
+        string user = CurrentTaiKhoan?.TenDangNhap ?? string.Empty;
+        return RunSqlProc("dexuat.spXuLyDeXuatKienNghi", cmd =>
+        {
+            cmd.Parameters.AddWithValue("@MaDeXuat", maDeXuat);
+            cmd.Parameters.AddWithValue("@TenDangNhap", user);
+            cmd.Parameters.AddWithValue("@HanhDong", hanhDong);
+            cmd.Parameters.AddWithValue("@YKien", yKien.Trim());
+        }, hanhDong == "DUYET" ? "Đã phê duyệt đề xuất kiến nghị." : "Đã từ chối đề xuất kiến nghị.");
     }
 }

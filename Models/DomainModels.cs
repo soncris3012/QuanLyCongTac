@@ -431,3 +431,29 @@ public static class DomainFormatters
         _ => loai
     };
 }
+
+public sealed class DeXuatKienNghi
+{
+    public long MaDeXuat { get; set; }
+    public int MaDonViDeXuat { get; set; }
+    public int MaNguoiDeXuat { get; set; }
+    public int MaDonViNhan { get; set; }
+    public string NoiDungDeXuat { get; set; } = string.Empty;
+    public DateTime ThoiDiemDeXuat { get; set; }
+    public string TrangThai { get; set; } = "MOI"; // MOI, DUYET, TUCHOI
+    public int? MaNguoiXuLy { get; set; }
+    public DateTime? ThoiDiemXuLy { get; set; }
+    public string YKienXuLy { get; set; } = string.Empty;
+}
+
+public sealed class LichSuXuLyDeXuat
+{
+    public long MaLichSu { get; set; }
+    public long MaDeXuat { get; set; }
+    public int SoBuoc { get; set; }
+    public int MaDonViXuLy { get; set; }
+    public int MaNguoiXuLy { get; set; }
+    public string HanhDong { get; set; } = "DUYET"; // DUYET, TUCHOI
+    public DateTime ThoiDiem { get; set; }
+    public string YKien { get; set; } = string.Empty;
+}
