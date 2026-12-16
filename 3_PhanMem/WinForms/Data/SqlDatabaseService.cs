@@ -43,7 +43,9 @@ public static class SqlDatabaseService
         List<BaoCaoCaNhan> BaoCaoCaNhans,
         List<DanhGiaCaNhan> DanhGiaCaNhans,
         List<NhatKyThaoTac> NhatKys,
-        List<LichSuSaoLuu> LichSuSaoLuus);
+        List<LichSuSaoLuu> LichSuSaoLuus,
+        List<DeXuatKienNghi> DeXuatKienNghis,
+        List<LichSuXuLyDeXuat> LichSuXuLyDeXuats);
 
     private static readonly Regex GoBatchSplitter = new(
         @"^\s*GO(?:\s+\d+)?\s*(?:--.*)?$",
@@ -459,8 +461,38 @@ public static class SqlDatabaseService
                 ThanhCong = r.IsDBNull(5) ? null : r.GetBoolean(5),
                 ViTriTep = r.GetString(6),
                 MaKiemTra = r.IsDBNull(7) ? string.Empty : r.GetString(7)
+            }),
+            ReadListSafe(conn, "SELECT MaDeXuat, MaDonViDeXuat, MaNguoiDeXuat, MaDonViNhan, NoiDungDeXuat, ThoiDiemDeXuat, TrangThai, MaNguoiXuLy, ThoiDiemXuLy, YKienXuLy FROM dexuat.DeXuatKienNghi ORDER BY MaDeXuat", r => new DeXuatKienNghi
+            {
+                MaDeXuat = r.GetInt64(0),
+                MaDonViDeXuat = r.GetInt32(1),
+                MaNguoiDeXuat = r.GetInt32(2),
+                MaDonViNhan = r.GetInt32(3),
+                NoiDungDeXuat = r.GetString(4),
+                ThoiDiemDeXuat = r.GetDateTime(5),
+                TrangThai = r.GetString(6),
+                MaNguoiXuLy = r.IsDBNull(7) ? null : r.GetInt32(7),
+                ThoiDiemXuLy = r.IsDBNull(8) ? null : r.GetDateTime(8),
+                YKienXuLy = r.IsDBNull(9) ? string.Empty : r.GetString(9)
+            }),
+            ReadListSafe(conn, "SELECT MaLichSu, MaDeXuat, SoBuoc, MaDonViXuLy, MaNguoiXuLy, HanhDong, ThoiDiem, YKien FROM dexuat.LichSuXuLyDeXuat ORDER BY MaLichSu", r => new LichSuXuLyDeXuat
+            {
+                MaLichSu = r.GetInt64(0),
+                MaDeXuat = r.GetInt64(1),
+                SoBuoc = r.GetInt32(2),
+                MaDonViXuLy = r.GetInt32(3),
+                MaNguoiXuLy = r.GetInt32(4),
+                HanhDong = r.GetString(5),
+                ThoiDiem = r.GetDateTime(6),
+                YKien = r.IsDBNull(7) ? string.Empty : r.GetString(7)
             })
         );
+    }
+
+    private static List<T> ReadListSafe<T>(SqlConnection conn, string sql, Func<SqlDataReader, T> map)
+    {
+        try { return ReadList(conn, sql, map); }
+        catch { return []; }
     }
 
     private static List<T> ReadList<T>(SqlConnection conn, string sql, Func<SqlDataReader, T> map)

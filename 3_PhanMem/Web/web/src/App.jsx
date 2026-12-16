@@ -13,6 +13,7 @@ import {
   MauCongViecPage,
 } from "./pages/KeHoachPages.jsx";
 import { LichBanPage, PhanCongDonViPage, ViecNhoCaNhanPage } from "./pages/PhanCongPages.jsx";
+import DeXuatKienNghiPage from "./pages/DeXuatKienNghiPage.jsx";
 import { BaoCaoCaNhanPage, BaoCaoTapThePage } from "./pages/BaoCaoPages.jsx";
 import { DanhGiaCaNhanPage, DanhGiaTapThePage } from "./pages/DanhGiaPages.jsx";
 import { DonViPage, QuanNhanPage } from "./pages/ToChucPages.jsx";
@@ -107,6 +108,7 @@ export default function App() {
       case "phancongdonvi": return <PhanCongDonViPage key={pageKey} {...common} />;
       case "viecnho": return <ViecNhoCaNhanPage key={pageKey} {...common} />;
       case "lichban": return <LichBanPage key={pageKey} {...common} />;
+      case "dexuat": return <DeXuatKienNghiPage key={pageKey} {...common} />;
       case "baocaotapthe": return <BaoCaoTapThePage key={pageKey} {...common} />;
       case "baocaocanhan": return <BaoCaoCaNhanPage key={pageKey} {...common} />;
       case "danhgiatapthe": return <DanhGiaTapThePage key={pageKey} {...common} />;

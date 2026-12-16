@@ -40,6 +40,8 @@ public sealed partial class MockRepository
     public List<DanhGiaCaNhan> DanhGiaCaNhans { get; } = [];
     public List<NhatKyThaoTac> NhatKys { get; } = [];
     public List<LichSuSaoLuu> LichSuSaoLuus { get; } = [];
+    public List<DeXuatKienNghi> DeXuatKienNghis { get; } = [];
+    public List<LichSuXuLyDeXuat> LichSuXuLyDeXuats { get; } = [];
 
     private int _nextCapBacId = 1;
     private int _nextChucVuId = 1;
@@ -61,6 +63,8 @@ public sealed partial class MockRepository
     private long _nextDanhGiaCNId = 1;
     private long _nextNhatKyId = 1;
     private long _nextSaoLuuId = 1;
+    private long _nextDeXuatId = 1;
+    private long _nextLichSuDeXuatId = 1;
 
     private MockRepository()
     {
@@ -107,6 +111,8 @@ public sealed partial class MockRepository
         DanhGiaCaNhans.Clear();
         NhatKys.Clear();
         LichSuSaoLuus.Clear();
+        DeXuatKienNghis.Clear();
+        LichSuXuLyDeXuats.Clear();
 
         _nextCapBacId = 1;
         _nextChucVuId = 1;
@@ -460,6 +466,71 @@ public sealed partial class MockRepository
             new NhatKyThaoTac { MaNhatKy = _nextNhatKyId++, MaTaiKhoan = tkD1, ThoiDiem = new DateTime(2026, 12, 1, 9, 0, 0), LoaiThaoTac = "DUYET", DoiTuong = "HO_SO", MaDoiTuong = hs1.ToString(), ChiTiet = "Phê duyệt Kế hoạch công tác tháng 12/2026" },
             new NhatKyThaoTac { MaNhatKy = _nextNhatKyId++, MaTaiKhoan = tkD1, ThoiDiem = new DateTime(2026, 12, 9, 15, 30, 0), LoaiThaoTac = "DUYET", DoiTuong = "HO_SO", MaDoiTuong = hs6.ToString(), ChiTiet = "Phê duyệt công việc đột xuất đón đoàn kiểm tra Học viện" }
         ]);
+
+        // 31 tai khoan dai dien Lop (LOPCN)
+        foreach (var dvLop in DonVis.Where(d => d.CapDonVi == "LOPCN" && d.HoatDong).ToList())
+        {
+            string uLop = "lop." + dvLop.KyHieu.ToLowerInvariant();
+            if (!TaiKhoans.Any(t => t.TenDangNhap.Equals(uLop, StringComparison.OrdinalIgnoreCase)))
+            {
+                var qt = QuaTrinhDonVis.FirstOrDefault(q => q.MaDonVi == dvLop.MaDonVi && q.DenLuc == null && !TaiKhoans.Any(t => t.MaQuanNhan == q.MaQuanNhan));
+                if (qt != null)
+                    TaiKhoans.Add(new TaiKhoan { MaTaiKhoan = _nextTaiKhoanId++, MaQuanNhan = qt.MaQuanNhan, TenDangNhap = uLop, MatKhauBam = "123456", Khoa = false });
+            }
+        }
+
+        // Du lieu mau dexuat.DeXuatKienNghi
+        void SeedDX(string user, string nd, DateTime luc, string? xlUser = null, string? hd = null, DateTime? xlLuc = null, string? yk = null)
+        {
+            var tk = TaiKhoans.FirstOrDefault(t => t.TenDangNhap == user);
+            if (tk == null) return;
+            int dvId = DonViHienTaiCuaQuanNhan(tk.MaQuanNhan);
+            var dv = FindDonVi(dvId);
+            if (dv?.MaDonViCha == null) return;
+            var dx = new DeXuatKienNghi
+            {
+                MaDeXuat = _nextDeXuatId++,
+                MaDonViDeXuat = dv.MaDonVi,
+                MaNguoiDeXuat = tk.MaTaiKhoan,
+                MaDonViNhan = dv.MaDonViCha.Value,
+                NoiDungDeXuat = nd,
+                ThoiDiemDeXuat = luc,
+                TrangThai = "MOI"
+            };
+            if (!string.IsNullOrEmpty(xlUser) && !string.IsNullOrEmpty(hd))
+            {
+                var tkXL = TaiKhoans.FirstOrDefault(t => t.TenDangNhap == xlUser);
+                int dvXL = tkXL != null ? DonViHienTaiCuaQuanNhan(tkXL.MaQuanNhan) : 0;
+                if (tkXL != null && dvXL > 0)
+                {
+                    dx.TrangThai = hd;
+                    dx.MaNguoiXuLy = tkXL.MaTaiKhoan;
+                    dx.ThoiDiemXuLy = xlLuc ?? luc;
+                    dx.YKienXuLy = yk ?? string.Empty;
+                    LichSuXuLyDeXuats.Add(new LichSuXuLyDeXuat
+                    {
+                        MaLichSu = _nextLichSuDeXuatId++,
+                        MaDeXuat = dx.MaDeXuat,
+                        SoBuoc = 1,
+                        MaDonViXuLy = dvXL,
+                        MaNguoiXuLy = tkXL.MaTaiKhoan,
+                        HanhDong = hd,
+                        ThoiDiem = xlLuc ?? luc,
+                        YKien = yk ?? string.Empty
+                    });
+                }
+            }
+            DeXuatKienNghis.Add(dx);
+        }
+
+        SeedDX("lop.c157-ktpm", "Đề xuất cấp thêm thiết bị thực hành mô phỏng mạng cho lớp c157-KTPM.", new DateTime(2026, 12, 9, 8, 15, 0));
+        SeedDX("lop.c158-cntt", "Đề xuất bố trí thêm 02 giờ tự học buổi tối tại phòng máy tính phục vụ ôn thi kết thúc học phần Cơ sở dữ liệu.", new DateTime(2026, 12, 9, 9, 0, 0));
+        SeedDX("lop.c158-cntt", "Kiến nghị bổ sung thêm bảng trắng và bút viết bảng cho phòng sinh hoạt chung của lớp c158-CNTT.", new DateTime(2026, 12, 9, 10, 15, 0), "daidoi158", "DUYET", new DateTime(2026, 12, 9, 14, 30, 0), "Nhất trí đề xuất, Đại đội 158 sẽ cấp phát trong tuần này.");
+        SeedDX("lop.c159-cntt1", "Kiến nghị sửa chữa quạt trần và bóng đèn tại phòng học tự quản của lớp c159-CNTT1.", new DateTime(2026, 12, 9, 15, 0, 0));
+        SeedDX("lop.c160-cntt1", "Đề xuất tổ chức buổi trao đổi kinh nghiệm ôn thi giữa các học viên lớp c160-CNTT1.", new DateTime(2026, 12, 10, 7, 45, 0));
+        SeedDX("lop.c160-cntt2", "Đề xuất mượn phòng máy tính ngoài giờ để nhóm lớp c160-CNTT2 hoàn thiện đồ án môn Cơ sở dữ liệu.", new DateTime(2026, 12, 10, 8, 30, 0));
+        SeedDX("daidoi158", "Đề nghị phê duyệt kế hoạch tổ chức giao lưu bóng chuyền giữa Đại đội 158 và Đại đội 159 vào chiều thứ Bảy.", new DateTime(2026, 12, 10, 9, 10, 0));
+        SeedDX("daidoi159", "Đề xuất thay thế hệ thống đèn chiếu sáng hành lang tầng 2 khu nhà ở Đại đội 159.", new DateTime(2026, 12, 10, 9, 40, 0), "tieudoan1", "DUYET", new DateTime(2026, 12, 10, 10, 20, 0), "Đồng ý phương án, giao ban hậu cần Tiểu đoàn 1 triển khai ngay.");
     }
 
     // =========================================================================
@@ -2011,6 +2082,73 @@ public sealed partial class MockRepository
         AppendLog(loai, "SAO_LUU", sl.MaLan.ToString(), sl.ViTriTep);
         DataChanged?.Invoke();
         return OpResult.Success("Đã ghi nhận lịch sử sao lưu.", sl.MaLan);
+    }
+
+    public bool CoQuyenXuLyDeXuat(DeXuatKienNghi? dx)
+    {
+        if (dx == null) return false;
+        var dvXem = FindDonVi(CurrentDonViId);
+        var dvNguon = FindDonVi(dx.MaDonViDeXuat);
+        if (dvXem == null || dvNguon == null) return false;
+        if (dvXem.CapDonVi == "TIEUDOAN") return true;
+        return dvXem.CapDonVi == "DAIDOI" && dvNguon.CapDonVi == "LOPCN" && dvNguon.MaDonViCha == dvXem.MaDonVi;
+    }
+
+    public OpResult GuiDeXuatKienNghi(string noiDungDeXuat)
+    {
+        if (IsSqlConnected) return SqlGuiDeXuatKienNghi(noiDungDeXuat);
+        var dv = FindDonVi(CurrentDonViId);
+        if (dv == null || dv.CapDonVi == "TIEUDOAN" || dv.MaDonViCha == null)
+            return OpResult.Fail("Tài khoản cấp Tiểu đoàn không sử dụng chức năng Đề xuất kiến nghị.");
+        string clean = (noiDungDeXuat ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(clean))
+            return OpResult.Fail("Vui lòng nhập nội dung ý kiến đề xuất.");
+        var dx = new DeXuatKienNghi
+        {
+            MaDeXuat = _nextDeXuatId++,
+            MaDonViDeXuat = dv.MaDonVi,
+            MaNguoiDeXuat = CurrentTaiKhoanId,
+            MaDonViNhan = dv.MaDonViCha.Value,
+            NoiDungDeXuat = clean,
+            ThoiDiemDeXuat = SystemDate.Date + DateTime.Now.TimeOfDay,
+            TrangThai = "MOI"
+        };
+        DeXuatKienNghis.Add(dx);
+        AppendLog("DE_XUAT", "DE_XUAT_KIEN_NGHI", dx.MaDeXuat.ToString(), clean.Length > 200 ? clean[..200] : clean);
+        DataChanged?.Invoke();
+        return OpResult.Success("Đã gửi đề xuất kiến nghị thành công.", dx.MaDeXuat);
+    }
+
+    public OpResult XuLyDeXuatKienNghi(long maDeXuat, string hanhDong, string yKien)
+    {
+        if (IsSqlConnected) return SqlXuLyDeXuatKienNghi(maDeXuat, hanhDong, yKien);
+        if (hanhDong != "DUYET" && hanhDong != "TUCHOI")
+            return OpResult.Fail("Hành động xử lý chỉ được là DUYET hoặc TUCHOI.");
+        var dx = DeXuatKienNghis.FirstOrDefault(d => d.MaDeXuat == maDeXuat);
+        if (dx == null) return OpResult.Fail("Đề xuất kiến nghị không tồn tại.");
+        if (!CoQuyenXuLyDeXuat(dx))
+            return OpResult.Fail("Tài khoản hiện tại không có thẩm quyền phê duyệt/từ chối đề xuất này.");
+        string cleanYK = (yKien ?? string.Empty).Trim();
+        var now = SystemDate.Date + DateTime.Now.TimeOfDay;
+        dx.TrangThai = hanhDong;
+        dx.MaNguoiXuLy = CurrentTaiKhoanId;
+        dx.ThoiDiemXuLy = now;
+        dx.YKienXuLy = cleanYK;
+        int nextStep = LichSuXuLyDeXuats.Where(l => l.MaDeXuat == maDeXuat).Select(l => l.SoBuoc).DefaultIfEmpty(0).Max() + 1;
+        LichSuXuLyDeXuats.Add(new LichSuXuLyDeXuat
+        {
+            MaLichSu = _nextLichSuDeXuatId++,
+            MaDeXuat = maDeXuat,
+            SoBuoc = nextStep,
+            MaDonViXuLy = CurrentDonViId,
+            MaNguoiXuLy = CurrentTaiKhoanId,
+            HanhDong = hanhDong,
+            ThoiDiem = now,
+            YKien = cleanYK
+        });
+        AppendLog(hanhDong, "DE_XUAT_KIEN_NGHI", maDeXuat.ToString(), cleanYK.Length > 200 ? cleanYK[..200] : cleanYK);
+        DataChanged?.Invoke();
+        return OpResult.Success(hanhDong == "DUYET" ? "Đã phê duyệt đề xuất kiến nghị." : "Đã từ chối đề xuất kiến nghị.");
     }
 
     private void AppendLog(string loaiThaoTac, string doiTuong, string maDoiTuong, string chiTiet)

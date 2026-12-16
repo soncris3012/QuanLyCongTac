@@ -99,6 +99,9 @@ public partial class MainForm : Form
             ("viec_nho", "Việc nhỏ & phân công cá nhân", "person_task"),
             ("lich_ban", "Lịch bận quân nhân", "clock_busy"));
 
+        AddGroup("Đề xuất", "approval",
+            ("de_xuat", "Đề xuất kiến nghị", "approval"));
+
         AddGroup("Báo cáo", "report_group",
             ("bao_cao_tt", "Báo cáo tập thể", "report_group"),
             ("bao_cao_cn", "Báo cáo cá nhân", "report_person"));
@@ -156,6 +159,7 @@ public partial class MainForm : Form
         "phan_cong_dv" => new PhanCongDonViPage(),
         "viec_nho" => new ViecNhoCaNhanPage(),
         "lich_ban" => new LichBanPage(),
+        "de_xuat" => new DeXuatKienNghiPage(),
         "bao_cao_tt" => new BaoCaoTapThePage(),
         "bao_cao_cn" => new BaoCaoCaNhanPage(),
         "danh_gia_tt" => new DanhGiaTapThePage(),

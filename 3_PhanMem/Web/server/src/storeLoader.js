@@ -98,6 +98,18 @@ export async function loadFullStore(pool, currentTaiKhoanId = 1, systemDate = "2
     q("SELECT MaLan, MaTaiKhoan, Loai, BatDau, KetThuc, ThanhCong, ViTriTep, MaKiemTra FROM dbo.LichSuSaoLuu ORDER BY MaLan"),
   ]);
 
+  let deXuatRows = [];
+  let lichSuDeXuatRows = [];
+  try {
+    [deXuatRows, lichSuDeXuatRows] = await Promise.all([
+      q("SELECT MaDeXuat, MaDonViDeXuat, MaNguoiDeXuat, MaDonViNhan, NoiDungDeXuat, ThoiDiemDeXuat, TrangThai, MaNguoiXuLy, ThoiDiemXuLy, YKienXuLy FROM dexuat.DeXuatKienNghi ORDER BY MaDeXuat"),
+      q("SELECT MaLichSu, MaDeXuat, SoBuoc, MaDonViXuLy, MaNguoiXuLy, HanhDong, ThoiDiem, YKien FROM dexuat.LichSuXuLyDeXuat ORDER BY MaLichSu"),
+    ]);
+  } catch {
+    deXuatRows = [];
+    lichSuDeXuatRows = [];
+  }
+
   const capBacs = capBacRows.map((r) => ({ maCapBac: r.MaCapBac, tenCapBac: r.TenCapBac }));
   const chucVus = chucVuRows.map((r) => ({ maChucVu: r.MaChucVu, tenChucVu: r.TenChucVu }));
   const mucDanhGias = mucRows.map((r) => ({ maMuc: r.MaMuc, tenMuc: r.TenMuc }));
@@ -352,6 +364,8 @@ export async function loadFullStore(pool, currentTaiKhoanId = 1, systemDate = "2
       danhGiaCN: maxPlusOne(danhGiaCaNhans, "maDanhGiaCaNhan"),
       nhatKy: maxPlusOne(nhatKys, "maNhatKy"),
       saoLuu: maxPlusOne(lichSuSaoLuus, "maLan"),
+      deXuat: maxPlusOne(deXuatRows, "MaDeXuat"),
+      lichSuDeXuat: maxPlusOne(lichSuDeXuatRows, "MaLichSu"),
     },
     capBacs,
     chucVus,
@@ -381,5 +395,27 @@ export async function loadFullStore(pool, currentTaiKhoanId = 1, systemDate = "2
     danhGiaCaNhans,
     nhatKys,
     lichSuSaoLuus,
+    deXuatKienNghis: deXuatRows.map((r) => ({
+      maDeXuat: Number(r.MaDeXuat),
+      maDonViDeXuat: r.MaDonViDeXuat,
+      maNguoiDeXuat: r.MaNguoiDeXuat,
+      maDonViNhan: r.MaDonViNhan,
+      noiDungDeXuat: r.NoiDungDeXuat,
+      thoiDiemDeXuat: fmtIso(r.ThoiDiemDeXuat),
+      trangThai: r.TrangThai,
+      maNguoiXuLy: r.MaNguoiXuLy ?? null,
+      thoiDiemXuLy: fmtIso(r.ThoiDiemXuLy),
+      yKienXuLy: r.YKienXuLy || "",
+    })),
+    lichSuXuLyDeXuats: lichSuDeXuatRows.map((r) => ({
+      maLichSu: Number(r.MaLichSu),
+      maDeXuat: Number(r.MaDeXuat),
+      soBuoc: r.SoBuoc,
+      maDonViXuLy: r.MaDonViXuLy,
+      maNguoiXuLy: r.MaNguoiXuLy,
+      hanhDong: r.HanhDong,
+      thoiDiem: fmtIso(r.ThoiDiem),
+      yKien: r.YKien || "",
+    })),
   };
 }

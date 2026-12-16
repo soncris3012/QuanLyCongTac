@@ -15,7 +15,7 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 
 const COLLECTION_NAME = "qlycongtac_db";
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 export const TABLE_KEYS = [
   "capBacs",
@@ -46,6 +46,8 @@ export const TABLE_KEYS = [
   "danhGiaCaNhans",
   "nhatKys",
   "lichSuSaoLuus",
+  "deXuatKienNghis",
+  "lichSuXuLyDeXuats",
 ];
 
 function sanitizeForFirestore(val) {
@@ -103,6 +105,18 @@ export async function loadFirebaseStore(savedTkId = 1) {
       ? snap.data().rows
       : fallback[key];
   });
+
+  if ((meta.schemaVersion || 0) < SCHEMA_VERSION) {
+    for (const tk of fallback.taiKhoans) {
+      if (!store.taiKhoans.some((t) => t.tenDangNhap === tk.tenDangNhap)) {
+        store.taiKhoans.push(tk);
+      }
+    }
+    store.seq.taiKhoan = Math.max(store.seq.taiKhoan || 1, ...store.taiKhoans.map((t) => t.maTaiKhoan + 1));
+    if (!store.deXuatKienNghis?.length) store.deXuatKienNghis = fallback.deXuatKienNghis;
+    if (!store.lichSuXuLyDeXuats?.length) store.lichSuXuLyDeXuats = fallback.lichSuXuLyDeXuats;
+    await writeFullStoreToFirebase(store);
+  }
 
   if (!store.taiKhoans.some((t) => t.maTaiKhoan === store.currentTaiKhoanId)) {
     store.currentTaiKhoanId = store.taiKhoans[0]?.maTaiKhoan || 1;
