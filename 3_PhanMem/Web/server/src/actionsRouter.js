@@ -61,7 +61,7 @@ async function runInTx(pool, fn) {
 async function insertLog(tx, maTaiKhoan, thoiDiem, loaiThaoTac, doiTuong, maDoiTuong, chiTiet) {
   await tx.request()
     .input("tk", sql.Int, maTaiKhoan ?? null)
-    .input("td", sql.DateTime2(0), thoiDiem)
+    .input("td", sql.DateTime, thoiDiem)
     .input("loai", sql.VarChar(30), loaiThaoTac)
     .input("dt", sql.VarChar(50), doiTuong)
     .input("madt", sql.NVarChar(100), String(maDoiTuong))
@@ -141,9 +141,9 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
             .input("nd", sql.NVarChar(sql.MAX), kh.noiDung ?? "")
             .input("dv", sql.Int, kh.maDonViLap)
             .input("nl", sql.Int, nextTkId)
-            .input("bd", sql.DateTime2(0), parseSqlDt(kh.batDau))
-            .input("kt", sql.DateTime2(0), parseSqlDt(kh.ketThuc))
-            .input("nhap", sql.DateTime2(0), now)
+            .input("bd", sql.DateTime, parseSqlDt(kh.batDau))
+            .input("kt", sql.DateTime, parseSqlDt(kh.ketThuc))
+            .input("nhap", sql.DateTime, now)
             .query(`INSERT INTO dbo.KeHoach (SoKeHoach, TenKeHoach, NoiDung, MaDonViLap, MaNguoiLap, BatDau, KetThuc, NhapLuc)
                     VALUES (@so, @ten, @nd, @dv, @nl, @bd, @kt, @nhap);
                     SELECT CONVERT(int, SCOPE_IDENTITY()) AS Id;`);
@@ -173,8 +173,8 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
             .input("ten", sql.NVarChar(250), kh.tenKeHoach.trim())
             .input("nd", sql.NVarChar(sql.MAX), kh.noiDung ?? "")
             .input("dv", sql.Int, kh.maDonViLap)
-            .input("bd", sql.DateTime2(0), parseSqlDt(kh.batDau))
-            .input("kt", sql.DateTime2(0), parseSqlDt(kh.ketThuc))
+            .input("bd", sql.DateTime, parseSqlDt(kh.batDau))
+            .input("kt", sql.DateTime, parseSqlDt(kh.ketThuc))
             .query(`UPDATE dbo.KeHoach
                     SET SoKeHoach=@so, TenKeHoach=@ten, NoiDung=@nd, MaDonViLap=@dv, BatDau=@bd, KetThuc=@kt
                     WHERE MaKeHoach=@id; SELECT @@ROWCOUNT AS Cnt;`);
@@ -217,11 +217,11 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
             .input("lich", sql.Int, cv.loai === "THUONGXUYEN" ? cv.maLich : null)
             .input("ngay", sql.Date, cv.loai === "THUONGXUYEN" ? parseSqlDate(cv.ngayLich) : null)
             .input("cd", sql.VarChar(12), cv.cheDoDanhGia)
-            .input("bd", sql.DateTime2(0), parseSqlDt(cv.batDau))
-            .input("kt", sql.DateTime2(0), parseSqlDt(cv.ketThuc))
-            .input("ps", sql.DateTime2(0), phatSinh)
+            .input("bd", sql.DateTime, parseSqlDt(cv.batDau))
+            .input("kt", sql.DateTime, parseSqlDt(cv.ketThuc))
+            .input("ps", sql.DateTime, phatSinh)
             .input("nn", sql.Int, nextTkId)
-            .input("nl", sql.DateTime2(0), now)
+            .input("nl", sql.DateTime, now)
             .query(`INSERT INTO dbo.CongViec
                     (SoCongViec, MaKeHoach, MaDonViQuanLy, TenCongViec, NoiDung, Loai, MaLich, NgayLich, CheDoDanhGia, BatDau, KetThuc, PhatSinhLuc, MaNguoiNhap, NhapLuc)
                     VALUES (@so, @kh, @dv, @ten, @nd, @loai, @lich, @ngay, @cd, @bd, @kt, @ps, @nn, @nl);
@@ -246,8 +246,8 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
             .input("nd", sql.NVarChar(2000), cv.noiDung ?? "")
             .input("dv", sql.Int, cv.maDonViQuanLy)
             .input("cd", sql.VarChar(12), cv.cheDoDanhGia)
-            .input("bd", sql.DateTime2(0), parseSqlDt(cv.batDau))
-            .input("kt", sql.DateTime2(0), parseSqlDt(cv.ketThuc))
+            .input("bd", sql.DateTime, parseSqlDt(cv.batDau))
+            .input("kt", sql.DateTime, parseSqlDt(cv.ketThuc))
             .input("kh", sql.Int, cv.maKeHoach ?? null)
             .query(`UPDATE dbo.CongViec
                     SET SoCongViec=@so, TenCongViec=@ten, NoiDung=@nd, MaDonViQuanLy=@dv, CheDoDanhGia=@cd,
@@ -335,7 +335,7 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
             .input("dn", sql.Date, parseSqlDate(lich.denNgay))
             .input("hd", sql.Bit, Boolean(lich.hoatDong))
             .query(`INSERT INTO dbo.LichDinhKy (MaMau, MaDonVi, ThuTrongTuan, GioBatDau, GioKetThuc, TuNgay, DenNgay, HoatDong)
-                    VALUES (@mau, @dv, @thu, CAST(@gbd AS time(0)), CAST(@gkt AS time(0)), @tn, @dn, @hd);
+                    VALUES (@mau, @dv, @thu, CAST(@gbd AS time), CAST(@gkt AS time), @tn, @dn, @hd);
                     SELECT CONVERT(int, SCOPE_IDENTITY()) AS Id;`);
           const id = rs.recordset[0].Id;
           await insertLog(tx, nextTkId, now, "THEM_LICH", "LICH_DINH_KY", id, `DV=${lich.maDonVi} | Thu=${lich.thuTrongTuan}`);
@@ -361,7 +361,7 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
             .input("hd", sql.Bit, Boolean(lich.hoatDong))
             .query(`UPDATE dbo.LichDinhKy
                     SET MaMau=@mau, MaDonVi=@dv, ThuTrongTuan=@thu,
-                        GioBatDau=CAST(@gbd AS time(0)), GioKetThuc=CAST(@gkt AS time(0)),
+                        GioBatDau=CAST(@gbd AS time), GioKetThuc=CAST(@gkt AS time),
                         TuNgay=@tn, DenNgay=@dn, HoatDong=@hd
                     WHERE MaLich=@id; SELECT @@ROWCOUNT AS Cnt;`);
           if (!rs.recordset[0]?.Cnt) throw new Error("Không tìm thấy lịch định kỳ.");
@@ -375,7 +375,7 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         const [maLich] = args;
         await runInTx(pool, async (tx) => {
           const rs = await tx.request().input("id", sql.Int, maLich).query(
-            "UPDATE dbo.LichDinhKy SET HoatDong = CASE WHEN HoatDong=1 THEN 0 ELSE 1 END OUTPUT inserted.HoatDong WHERE MaLich=@id;"
+            "UPDATE dbo.LichDinhKy SET HoatDong = CASE WHEN HoatDong=1 THEN 0 ELSE 1 END WHERE MaLich=@id; SELECT HoatDong FROM dbo.LichDinhKy WHERE MaLich=@id;"
           );
           if (!rs.recordset[0]) throw new Error("Không tìm thấy lịch định kỳ.");
           await insertLog(tx, nextTkId, now, "TRANG_THAI_LICH", "LICH_DINH_KY", maLich, rs.recordset[0].HoatDong ? "Đang hoạt động" : "Ngừng hoạt động");
@@ -453,8 +453,8 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
           .input("MaViecNhoCha", sql.Int, vn.maViecNhoCha ?? null)
           .input("TenViecNho", sql.NVarChar(250), String(vn.tenViecNho || "").trim())
           .input("NoiDung", sql.NVarChar(2000), String(vn.noiDung || "").trim())
-          .input("BatDau", sql.DateTime2(0), parseSqlDt(vn.batDau))
-          .input("KetThuc", sql.DateTime2(0), parseSqlDt(vn.ketThuc))
+          .input("BatDau", sql.DateTime, parseSqlDt(vn.batDau))
+          .input("KetThuc", sql.DateTime, parseSqlDt(vn.ketThuc))
           .input("MaTaiKhoan", sql.Int, nextTkId)
           .output("MaViecNhoOut", sql.Int)
           .execute("dbo.spChiaViecNho");
@@ -492,8 +492,8 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         const [lb] = args;
         const r = await pool.request()
           .input("MaQuanNhan", sql.Int, lb.maQuanNhan)
-          .input("BatDau", sql.DateTime2(0), parseSqlDt(lb.batDau))
-          .input("KetThuc", sql.DateTime2(0), parseSqlDt(lb.ketThuc))
+          .input("BatDau", sql.DateTime, parseSqlDt(lb.batDau))
+          .input("KetThuc", sql.DateTime, parseSqlDt(lb.ketThuc))
           .input("LoaiBan", sql.VarChar(4), lb.loaiBan)
           .input("LyDo", sql.NVarChar(500), String(lb.lyDo || "").trim())
           .input("MaTaiKhoan", sql.Int, nextTkId)
@@ -548,7 +548,7 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         const r = await pool.request()
           .input("MaCongViec", sql.Int, maCongViec)
           .input("MaDonVi", sql.Int, maDonVi)
-          .input("ThucTeLuc", sql.DateTime2(0), parseSqlDt(thucTeLuc))
+          .input("ThucTeLuc", sql.DateTime, parseSqlDt(thucTeLuc))
           .input("KetQua", sql.VarChar(20), ketQua)
           .input("LyDo", sql.NVarChar(1000), toNullableStr(lyDo))
           .input("NoiDung", sql.NVarChar(2000), toNullableStr(noiDung))
@@ -582,7 +582,7 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
             .input("loai", sql.VarChar(20), loai)
             .input("nd", sql.NVarChar(2000), String(noiDung).trim())
             .input("nx", sql.Int, nextTkId)
-            .input("luc", sql.DateTime2(0), now)
+            .input("luc", sql.DateTime, now)
             .query(`INSERT INTO dbo.NhanXetCaNhan (MaBaoCao, MaQuanNhan, Loai, NoiDung, MaNguoiNhanXet, NhanXetLuc)
                     VALUES (@bc, @qn, @loai, @nd, @nx, @luc);
                     SELECT CONVERT(bigint, SCOPE_IDENTITY()) AS Id;`);
@@ -620,7 +620,7 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         const r = await pool.request()
           .input("MaViecNho", sql.Int, maViecNho)
           .input("MaQuanNhan", sql.Int, maQuanNhan)
-          .input("ThucTeLuc", sql.DateTime2(0), parseSqlDt(thucTeLuc))
+          .input("ThucTeLuc", sql.DateTime, parseSqlDt(thucTeLuc))
           .input("KetQua", sql.VarChar(20), ketQua)
           .input("LyDo", sql.NVarChar(1000), ketQua === "KHONG_HOAN_THANH" ? toNullableStr(lyDo) : null)
           .input("NoiDung", sql.NVarChar(2000), toNullableStr(noiDung))
@@ -701,7 +701,7 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
           .input("MaCapBac", sql.Int, qn.maCapBac)
           .input("MaChucVu", sql.Int, qn.maChucVu)
           .input("MaDonVi", sql.Int, maDonViBanDau)
-          .input("TuLuc", sql.DateTime2(0), parseSqlDt(tuLuc))
+          .input("TuLuc", sql.DateTime, parseSqlDt(tuLuc))
           .input("MaTaiKhoan", sql.Int, nextTkId)
           .output("MaQuanNhanOut", sql.Int)
           .execute("dbo.spThemQuanNhan");
@@ -714,7 +714,7 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         await pool.request()
           .input("MaQuanNhan", sql.Int, maQuanNhan)
           .input("MaDonViMoi", sql.Int, maDonViMoi)
-          .input("ThoiDiem", sql.DateTime2(0), parseSqlDt(thoiDiem))
+          .input("ThoiDiem", sql.DateTime, parseSqlDt(thoiDiem))
           .input("MaTaiKhoan", sql.Int, nextTkId)
           .execute("dbo.spDieuChuyenQuanNhan");
         result = ok("Đã cập nhật quá trình công tác đơn vị.");
@@ -827,8 +827,8 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         const r = await pool.request()
           .input("MaTaiKhoan", sql.Int, nextTkId)
           .input("Loai", sql.VarChar(7), loai)
-          .input("BatDau", sql.DateTime2(0), parseSqlDt(batDau))
-          .input("KetThuc", sql.DateTime2(0), parseSqlDt(ketThuc))
+          .input("BatDau", sql.DateTime, parseSqlDt(batDau))
+          .input("KetThuc", sql.DateTime, parseSqlDt(ketThuc))
           .input("ThanhCong", sql.Bit, thanhCong == null ? null : Boolean(thanhCong))
           .input("ViTriTep", sql.NVarChar(1000), String(viTriTep).trim())
           .input("MaKiemTra", sql.VarChar(128), toNullableStr(maKiemTra))

@@ -1,14 +1,13 @@
 SET NOCOUNT ON;
-SET XACT_ABORT ON;
 GO
 
-USE [QLKeHoachCongTac];
+USE QLKeHoachCongTac;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.TaiKhoan WHERE TenDangNhap = N'tieudoan1')
 BEGIN
 BEGIN TRY
-    BEGIN TRAN;
+    BEGIN TRANSACTION;
 
     DECLARE @dvD1   int = (SELECT MaDonVi FROM dbo.DonVi WHERE KyHieu = N'd1');
     DECLARE @dvC157 int = (SELECT MaDonVi FROM dbo.DonVi WHERE KyHieu = N'c157');
@@ -257,10 +256,10 @@ BEGIN TRY
         (@tkD1, '2026-12-01 09:00:00', 'DUYET', 'HO_SO', CONVERT(nvarchar(100), @hs1), N'Phê duyệt Kế hoạch công tác tháng 12/2026'),
         (@tkD1, '2026-12-09 15:30:00', 'DUYET', 'HO_SO', CONVERT(nvarchar(100), @hs6), N'Phê duyệt công việc đột xuất đón đoàn kiểm tra Học viện');
 
-    COMMIT;
+    COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH
-    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    ROLLBACK TRANSACTION;
     THROW;
 END CATCH;
 END;

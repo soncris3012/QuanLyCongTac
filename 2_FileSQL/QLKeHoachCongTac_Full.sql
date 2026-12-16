@@ -7,17 +7,16 @@ GO
 USE master;
 GO
 
-IF DB_ID(N'QLKeHoachCongTac') IS NOT NULL
+IF EXISTS (SELECT 1 FROM sys.databases WHERE name = N'QLKeHoachCongTac')
 BEGIN
-    ALTER DATABASE [QLKeHoachCongTac] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-    DROP DATABASE [QLKeHoachCongTac];
+    DROP DATABASE QLKeHoachCongTac;
 END;
 GO
 
-CREATE DATABASE [QLKeHoachCongTac];
+CREATE DATABASE QLKeHoachCongTac;
 GO
 
-USE [QLKeHoachCongTac];
+USE QLKeHoachCongTac;
 GO
 
 SET ANSI_NULLS ON;
@@ -55,7 +54,7 @@ CREATE TABLE dbo.DonVi (
     CONSTRAINT CK_DonVi_Cap CHECK (CapDonVi IN ('TIEUDOAN', 'DAIDOI', 'TRUNGDOI', 'LOPCN', 'TIEUDOI')),
     CONSTRAINT CK_DonVi_KhongTuCha CHECK (MaDonViCha IS NULL OR MaDonViCha <> MaDonVi)
 );
-CREATE INDEX IX_DonVi_Cha ON dbo.DonVi (MaDonViCha) WHERE MaDonViCha IS NOT NULL;
+CREATE INDEX IX_DonVi_Cha ON dbo.DonVi (MaDonViCha);
 
 CREATE TABLE dbo.QuanNhan (
     MaQuanNhan int IDENTITY(1,1) CONSTRAINT PK_QuanNhan PRIMARY KEY,
@@ -70,19 +69,19 @@ CREATE TABLE dbo.QuanNhan (
     CONSTRAINT CK_QN_HoTen CHECK (LEN(LTRIM(RTRIM(HoTen))) > 0)
 );
 CREATE INDEX IX_QN_CapBac_ChucVu ON dbo.QuanNhan (MaCapBac, MaChucVu);
-CREATE INDEX IX_QN_HoTen ON dbo.QuanNhan (HoTen, MaQuanNhan) INCLUDE (SoHieu, MaCapBac, MaChucVu, HoatDong);
+CREATE INDEX IX_QN_HoTen ON dbo.QuanNhan (HoTen, MaQuanNhan);
 
 CREATE TABLE dbo.QuaTrinhDonVi (
     MaQuanNhan int          NOT NULL,
-    TuLuc      datetime2(0) NOT NULL,
+    TuLuc      datetime NOT NULL,
     MaDonVi    int          NOT NULL,
-    DenLuc     datetime2(0) NULL,
+    DenLuc     datetime NULL,
     CONSTRAINT PK_QTDV PRIMARY KEY (MaQuanNhan, TuLuc),
     CONSTRAINT FK_QTDV_QN FOREIGN KEY (MaQuanNhan) REFERENCES dbo.QuanNhan (MaQuanNhan),
     CONSTRAINT FK_QTDV_DV FOREIGN KEY (MaDonVi) REFERENCES dbo.DonVi (MaDonVi),
     CONSTRAINT CK_QTDV_Gio CHECK (DenLuc IS NULL OR TuLuc < DenLuc)
 );
-CREATE UNIQUE INDEX UX_QTDV_HienTai ON dbo.QuaTrinhDonVi (MaQuanNhan) WHERE DenLuc IS NULL;
+CREATE INDEX IX_QTDV_HienTai ON dbo.QuaTrinhDonVi (MaQuanNhan, DenLuc);
 CREATE INDEX IX_QTDV_DonVi ON dbo.QuaTrinhDonVi (MaDonVi, TuLuc, DenLuc);
 
 /* 1.2. Tai khoan va phan quyen theo pham vi */
@@ -124,9 +123,9 @@ CREATE TABLE dbo.KeHoach (
     NoiDung    nvarchar(max) NOT NULL,
     MaDonViLap int           NOT NULL,
     MaNguoiLap int           NOT NULL,
-    BatDau     datetime2(0)  NOT NULL,
-    KetThuc    datetime2(0)  NOT NULL,
-    NhapLuc    datetime2(0)  NOT NULL CONSTRAINT DF_KH_Nhap DEFAULT (SYSUTCDATETIME()),
+    BatDau     datetime  NOT NULL,
+    KetThuc    datetime  NOT NULL,
+    NhapLuc    datetime  NOT NULL CONSTRAINT DF_KH_Nhap DEFAULT (GETDATE()),
     CONSTRAINT FK_KH_DV FOREIGN KEY (MaDonViLap) REFERENCES dbo.DonVi (MaDonVi),
     CONSTRAINT FK_KH_TK FOREIGN KEY (MaNguoiLap) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
     CONSTRAINT CK_KH_So CHECK (LEN(LTRIM(RTRIM(SoKeHoach))) > 0),
@@ -149,8 +148,8 @@ CREATE TABLE dbo.LichDinhKy (
     MaMau       int     NOT NULL,
     MaDonVi     int     NOT NULL,
     ThuTrongTuan tinyint NOT NULL, -- 1 = Thu Hai .. 7 = Chu Nhat (chuan ISO)
-    GioBatDau   time(0) NOT NULL,
-    GioKetThuc  time(0) NOT NULL,
+    GioBatDau   time NOT NULL,
+    GioKetThuc  time NOT NULL,
     TuNgay      date    NOT NULL,
     DenNgay     date    NULL,
     HoatDong    bit     NOT NULL CONSTRAINT DF_Lich_HD DEFAULT (1),
@@ -175,11 +174,11 @@ CREATE TABLE dbo.CongViec (
     MaLich        int            NULL,
     NgayLich      date           NULL,
     CheDoDanhGia  varchar(12)    NOT NULL,
-    BatDau        datetime2(0)   NOT NULL,
-    KetThuc       datetime2(0)   NOT NULL,
-    PhatSinhLuc   datetime2(0)   NULL,
+    BatDau        datetime   NOT NULL,
+    KetThuc       datetime   NOT NULL,
+    PhatSinhLuc   datetime   NULL,
     MaNguoiNhap   int            NOT NULL,
-    NhapLuc       datetime2(0)   NOT NULL CONSTRAINT DF_CV_Nhap DEFAULT (SYSUTCDATETIME()),
+    NhapLuc       datetime   NOT NULL CONSTRAINT DF_CV_Nhap DEFAULT (GETDATE()),
     CONSTRAINT FK_CV_KH FOREIGN KEY (MaKeHoach) REFERENCES dbo.KeHoach (MaKeHoach),
     CONSTRAINT FK_CV_DV FOREIGN KEY (MaDonViQuanLy) REFERENCES dbo.DonVi (MaDonVi),
     CONSTRAINT FK_CV_Lich FOREIGN KEY (MaLich) REFERENCES dbo.LichDinhKy (MaLich),
@@ -194,8 +193,8 @@ CREATE TABLE dbo.CongViec (
      OR (Loai = 'DOTXUAT'     AND MaKeHoach IS NULL     AND MaLich IS NULL     AND NgayLich IS NULL     AND PhatSinhLuc IS NOT NULL)
     )
 );
-CREATE UNIQUE INDEX UX_CV_LichNgay ON dbo.CongViec (MaLich, NgayLich) WHERE MaLich IS NOT NULL AND NgayLich IS NOT NULL;
-CREATE INDEX IX_CV_KH ON dbo.CongViec (MaKeHoach) WHERE MaKeHoach IS NOT NULL;
+CREATE INDEX IX_CV_LichNgay ON dbo.CongViec (MaLich, NgayLich);
+CREATE INDEX IX_CV_KH ON dbo.CongViec (MaKeHoach);
 CREATE INDEX IX_CV_Gio ON dbo.CongViec (BatDau, KetThuc);
 CREATE INDEX IX_CV_DV ON dbo.CongViec (MaDonViQuanLy, Loai);
 
@@ -206,7 +205,7 @@ CREATE TABLE dbo.PhanCongDonVi (
     MaDonViGiao     int            NULL,
     NoiDungPhanViec nvarchar(2000) NOT NULL,
     MaNguoiPhuTrach int            NULL,
-    GiaoLuc         datetime2(0)   NOT NULL CONSTRAINT DF_PCDV_Giao DEFAULT (SYSUTCDATETIME()),
+    GiaoLuc         datetime   NOT NULL CONSTRAINT DF_PCDV_Giao DEFAULT (GETDATE()),
     CONSTRAINT PK_PCDV PRIMARY KEY (MaCongViec, MaDonVi),
     CONSTRAINT FK_PCDV_CV FOREIGN KEY (MaCongViec) REFERENCES dbo.CongViec (MaCongViec),
     CONSTRAINT FK_PCDV_DV FOREIGN KEY (MaDonVi) REFERENCES dbo.DonVi (MaDonVi),
@@ -215,9 +214,9 @@ CREATE TABLE dbo.PhanCongDonVi (
     CONSTRAINT CK_PCDV_VaiTro CHECK (VaiTro IN ('CHUTRI', 'PHOIHOP')),
     CONSTRAINT CK_PCDV_PhanViec CHECK (LEN(LTRIM(RTRIM(NoiDungPhanViec))) > 0)
 );
-CREATE UNIQUE INDEX UX_PCDV_ChuTri ON dbo.PhanCongDonVi (MaCongViec) WHERE VaiTro = 'CHUTRI';
+CREATE INDEX IX_PCDV_ChuTri ON dbo.PhanCongDonVi (MaCongViec, VaiTro);
 CREATE INDEX IX_PCDV_DonVi ON dbo.PhanCongDonVi (MaDonVi, MaCongViec);
-CREATE INDEX IX_PCDV_DonViGiao ON dbo.PhanCongDonVi (MaDonViGiao) WHERE MaDonViGiao IS NOT NULL;
+CREATE INDEX IX_PCDV_DonViGiao ON dbo.PhanCongDonVi (MaDonViGiao);
 
 CREATE TABLE dbo.TrienKhai (
     MaKeHoach     int NOT NULL CONSTRAINT PK_TrienKhai PRIMARY KEY,
@@ -236,10 +235,10 @@ CREATE TABLE dbo.ViecNho (
     MaViecNhoCha int            NULL,
     TenViecNho   nvarchar(250)  NOT NULL,
     NoiDung      nvarchar(2000) NOT NULL,
-    BatDau       datetime2(0)   NOT NULL,
-    KetThuc      datetime2(0)   NOT NULL,
+    BatDau       datetime   NOT NULL,
+    KetThuc      datetime   NOT NULL,
     MaNguoiTao   int            NOT NULL,
-    TaoLuc       datetime2(0)   NOT NULL CONSTRAINT DF_VN_Tao DEFAULT (SYSUTCDATETIME()),
+    TaoLuc       datetime   NOT NULL CONSTRAINT DF_VN_Tao DEFAULT (GETDATE()),
     CONSTRAINT FK_VN_PCDV FOREIGN KEY (MaCongViec, MaDonVi) REFERENCES dbo.PhanCongDonVi (MaCongViec, MaDonVi),
     CONSTRAINT FK_VN_Cha FOREIGN KEY (MaViecNhoCha) REFERENCES dbo.ViecNho (MaViecNho),
     CONSTRAINT FK_VN_TK FOREIGN KEY (MaNguoiTao) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
@@ -249,15 +248,15 @@ CREATE TABLE dbo.ViecNho (
     CONSTRAINT CK_VN_KhongTuCha CHECK (MaViecNhoCha IS NULL OR MaViecNhoCha <> MaViecNho)
 );
 CREATE INDEX IX_VN_PCDV ON dbo.ViecNho (MaCongViec, MaDonVi);
-CREATE INDEX IX_VN_DonVi_CongViec_Gio ON dbo.ViecNho (MaDonVi, MaCongViec, BatDau) INCLUDE (KetThuc, MaViecNhoCha);
-CREATE INDEX IX_VN_Cha ON dbo.ViecNho (MaViecNhoCha) WHERE MaViecNhoCha IS NOT NULL;
+CREATE INDEX IX_VN_DonVi_CongViec_Gio ON dbo.ViecNho (MaDonVi, MaCongViec, BatDau);
+CREATE INDEX IX_VN_Cha ON dbo.ViecNho (MaViecNhoCha);
 CREATE INDEX IX_VN_Gio ON dbo.ViecNho (BatDau, KetThuc);
 
 /* Giao nguoi cu the thuc hien thong qua ViecNho (di qua PhanCongDonVi -> ViecNho) */
 CREATE TABLE dbo.PhanCongCaNhan (
     MaViecNho  int          NOT NULL,
     MaQuanNhan int          NOT NULL,
-    GiaoLuc    datetime2(0) NOT NULL CONSTRAINT DF_PCCN_Giao DEFAULT (SYSUTCDATETIME()),
+    GiaoLuc    datetime NOT NULL CONSTRAINT DF_PCCN_Giao DEFAULT (GETDATE()),
     CONSTRAINT PK_PCCN PRIMARY KEY (MaViecNho, MaQuanNhan),
     CONSTRAINT FK_PCCN_VN FOREIGN KEY (MaViecNho) REFERENCES dbo.ViecNho (MaViecNho),
     CONSTRAINT FK_PCCN_QN FOREIGN KEY (MaQuanNhan) REFERENCES dbo.QuanNhan (MaQuanNhan)
@@ -268,12 +267,12 @@ CREATE INDEX IX_PCCN_QN ON dbo.PhanCongCaNhan (MaQuanNhan, MaViecNho);
 CREATE TABLE dbo.LichBan (
     MaLichBan   bigint IDENTITY(1,1) CONSTRAINT PK_LichBan PRIMARY KEY,
     MaQuanNhan  int           NOT NULL,
-    BatDau      datetime2(0)  NOT NULL,
-    KetThuc     datetime2(0)  NOT NULL,
+    BatDau      datetime  NOT NULL,
+    KetThuc     datetime  NOT NULL,
     LoaiBan     varchar(4)    NOT NULL,
     LyDo        nvarchar(500) NOT NULL,
     MaNguoiNhap int           NOT NULL,
-    NhapLuc     datetime2(0)  NOT NULL CONSTRAINT DF_LB_Nhap DEFAULT (SYSUTCDATETIME()),
+    NhapLuc     datetime  NOT NULL CONSTRAINT DF_LB_Nhap DEFAULT (GETDATE()),
     CONSTRAINT FK_LB_QN FOREIGN KEY (MaQuanNhan) REFERENCES dbo.QuanNhan (MaQuanNhan),
     CONSTRAINT FK_LB_TK FOREIGN KEY (MaNguoiNhap) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
     CONSTRAINT CK_LB_Gio CHECK (BatDau < KetThuc),
@@ -289,7 +288,7 @@ CREATE TABLE dbo.HoSoDeXuat (
     MaCongViec     int          NULL,
     MaNguoiTrinh   int          NOT NULL,
     MaDonViNhanDau int          NOT NULL,
-    TrinhLuc       datetime2(0) NOT NULL CONSTRAINT DF_HS_Trinh DEFAULT (SYSUTCDATETIME()),
+    TrinhLuc       datetime NOT NULL CONSTRAINT DF_HS_Trinh DEFAULT (GETDATE()),
     CONSTRAINT FK_HS_KH FOREIGN KEY (MaKeHoach) REFERENCES dbo.KeHoach (MaKeHoach),
     CONSTRAINT FK_HS_CV FOREIGN KEY (MaCongViec) REFERENCES dbo.CongViec (MaCongViec),
     CONSTRAINT FK_HS_TK FOREIGN KEY (MaNguoiTrinh) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
@@ -299,8 +298,8 @@ CREATE TABLE dbo.HoSoDeXuat (
      OR (MaKeHoach IS NULL AND MaCongViec IS NOT NULL)
     )
 );
-CREATE UNIQUE INDEX UX_HS_KH ON dbo.HoSoDeXuat (MaKeHoach) WHERE MaKeHoach IS NOT NULL;
-CREATE UNIQUE INDEX UX_HS_CV ON dbo.HoSoDeXuat (MaCongViec) WHERE MaCongViec IS NOT NULL;
+CREATE INDEX IX_HS_KH ON dbo.HoSoDeXuat (MaKeHoach);
+CREATE INDEX IX_HS_CV ON dbo.HoSoDeXuat (MaCongViec);
 
 CREATE TABLE dbo.LichSuDuyet (
     MaHoSo      bigint         NOT NULL,
@@ -309,7 +308,7 @@ CREATE TABLE dbo.LichSuDuyet (
     MaDonViXuLy int            NOT NULL,
     HanhDong    varchar(10)    NOT NULL,
     MaDonViNhan int            NULL,
-    ThoiDiem    datetime2(3)   NOT NULL CONSTRAINT DF_LSD_ThoiDiem DEFAULT (SYSUTCDATETIME()),
+    ThoiDiem    datetime2(3)   NOT NULL CONSTRAINT DF_LSD_ThoiDiem DEFAULT (GETDATE()),
     YKien       nvarchar(2000) NULL,
     CONSTRAINT PK_LSD PRIMARY KEY (MaHoSo, SoBuoc),
     CONSTRAINT FK_LSD_HS FOREIGN KEY (MaHoSo) REFERENCES dbo.HoSoDeXuat (MaHoSo),
@@ -322,7 +321,7 @@ CREATE TABLE dbo.LichSuDuyet (
      OR (HanhDong IN ('TRINH', 'TIEPNHAN', 'DUYET', 'TUCHOI') AND MaDonViNhan IS NULL)
     )
 );
-CREATE INDEX IX_LSD_DonViNhan ON dbo.LichSuDuyet (MaDonViNhan, HanhDong) WHERE MaDonViNhan IS NOT NULL;
+CREATE INDEX IX_LSD_DonViNhan ON dbo.LichSuDuyet (MaDonViNhan, HanhDong);
 
 /* 1.7. Bao cao tap the, tham gia thuc te va danh gia tap the */
 CREATE TABLE dbo.BaoCaoTapThe (
@@ -330,12 +329,12 @@ CREATE TABLE dbo.BaoCaoTapThe (
     MaCongViec  int            NOT NULL,
     MaDonVi     int            NOT NULL,
     LanBaoCao   int            NOT NULL,
-    ThucTeLuc   datetime2(0)   NOT NULL,
+    ThucTeLuc   datetime   NOT NULL,
     KetQua      varchar(20)    NOT NULL,
     LyDo        nvarchar(1000) NULL,
     NoiDung     nvarchar(2000) NULL,
     MaNguoiNhap int            NOT NULL,
-    NhapLuc     datetime2(0)   NOT NULL CONSTRAINT DF_BCTT_Nhap DEFAULT (SYSUTCDATETIME()),
+    NhapLuc     datetime   NOT NULL CONSTRAINT DF_BCTT_Nhap DEFAULT (GETDATE()),
     CONSTRAINT FK_BCTT_PC FOREIGN KEY (MaCongViec, MaDonVi) REFERENCES dbo.PhanCongDonVi (MaCongViec, MaDonVi),
     CONSTRAINT FK_BCTT_TK FOREIGN KEY (MaNguoiNhap) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
     CONSTRAINT UQ_BCTT_Lan UNIQUE (MaCongViec, MaDonVi, LanBaoCao),
@@ -379,7 +378,7 @@ CREATE TABLE dbo.DanhGiaTapThe (
     LyDo           nvarchar(1000) NULL,
     NhanXet        nvarchar(2000) NULL,
     MaNguoiDanhGia int            NOT NULL,
-    DanhGiaLuc     datetime2(0)   NOT NULL CONSTRAINT DF_DGTT_Luc DEFAULT (SYSUTCDATETIME()),
+    DanhGiaLuc     datetime   NOT NULL CONSTRAINT DF_DGTT_Luc DEFAULT (GETDATE()),
     CONSTRAINT FK_DGTT_BC FOREIGN KEY (MaBaoCao) REFERENCES dbo.BaoCaoTapThe (MaBaoCao),
     CONSTRAINT FK_DGTT_DV FOREIGN KEY (MaDonViDanhGia) REFERENCES dbo.DonVi (MaDonVi),
     CONSTRAINT FK_DGTT_Muc FOREIGN KEY (MaMuc) REFERENCES dbo.MucDanhGia (MaMuc),
@@ -399,7 +398,7 @@ CREATE TABLE dbo.NhanXetCaNhan (
     Loai           varchar(20)    NOT NULL,
     NoiDung        nvarchar(2000) NOT NULL,
     MaNguoiNhanXet int            NOT NULL,
-    NhanXetLuc     datetime2(0)   NOT NULL CONSTRAINT DF_NXCN_Luc DEFAULT (SYSUTCDATETIME()),
+    NhanXetLuc     datetime   NOT NULL CONSTRAINT DF_NXCN_Luc DEFAULT (GETDATE()),
     CONSTRAINT FK_NXCN_TG FOREIGN KEY (MaBaoCao, MaQuanNhan) REFERENCES dbo.ThamGiaThucTe (MaBaoCao, MaQuanNhan),
     CONSTRAINT FK_NXCN_TK FOREIGN KEY (MaNguoiNhanXet) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
     CONSTRAINT CK_NXCN_Loai CHECK (Loai IN ('TICHCUC', 'CANRUTKINHNGHIEM')),
@@ -416,9 +415,9 @@ CREATE TABLE dbo.BaoCaoCaNhan (
     KetQua         varchar(20)    NOT NULL,
     LyDo           nvarchar(1000) NULL,
     NoiDung        nvarchar(2000) NULL,
-    ThucTeLuc      datetime2(0)   NOT NULL,
+    ThucTeLuc      datetime   NOT NULL,
     MaNguoiNhap    int            NOT NULL,
-    NhapLuc        datetime2(0)   NOT NULL CONSTRAINT DF_BCCN_Nhap DEFAULT (SYSUTCDATETIME()),
+    NhapLuc        datetime   NOT NULL CONSTRAINT DF_BCCN_Nhap DEFAULT (GETDATE()),
     CONSTRAINT FK_BCCN_PC FOREIGN KEY (MaViecNho, MaQuanNhan) REFERENCES dbo.PhanCongCaNhan (MaViecNho, MaQuanNhan),
     CONSTRAINT FK_BCCN_TK FOREIGN KEY (MaNguoiNhap) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
     CONSTRAINT UQ_BCCN_Lan UNIQUE (MaViecNho, MaQuanNhan, LanBaoCao),
@@ -442,7 +441,7 @@ CREATE TABLE dbo.DanhGiaCaNhan (
     LyDo            nvarchar(1000) NULL,
     NhanXet         nvarchar(2000) NULL,
     MaNguoiDanhGia  int            NOT NULL,
-    DanhGiaLuc      datetime2(0)   NOT NULL CONSTRAINT DF_DGCN_Luc DEFAULT (SYSUTCDATETIME()),
+    DanhGiaLuc      datetime   NOT NULL CONSTRAINT DF_DGCN_Luc DEFAULT (GETDATE()),
     CONSTRAINT FK_DGCN_BC FOREIGN KEY (MaBaoCaoCaNhan) REFERENCES dbo.BaoCaoCaNhan (MaBaoCaoCaNhan),
     CONSTRAINT FK_DGCN_DV FOREIGN KEY (MaDonViDanhGia) REFERENCES dbo.DonVi (MaDonVi),
     CONSTRAINT FK_DGCN_Muc FOREIGN KEY (MaMuc) REFERENCES dbo.MucDanhGia (MaMuc),
@@ -459,7 +458,7 @@ CREATE TABLE dbo.DanhGiaCaNhan (
 CREATE TABLE dbo.NhatKyThaoTac (
     MaNhatKy    bigint IDENTITY(1,1) CONSTRAINT PK_NhatKy PRIMARY KEY,
     MaTaiKhoan  int            NULL,
-    ThoiDiem    datetime2(0)   NOT NULL CONSTRAINT DF_NK_Luc DEFAULT (SYSUTCDATETIME()),
+    ThoiDiem    datetime   NOT NULL CONSTRAINT DF_NK_Luc DEFAULT (GETDATE()),
     LoaiThaoTac varchar(30)    NOT NULL,
     DoiTuong    varchar(50)    NOT NULL,
     MaDoiTuong  nvarchar(100)  NOT NULL,
@@ -472,8 +471,8 @@ CREATE TABLE dbo.LichSuSaoLuu (
     MaLan      bigint IDENTITY(1,1) CONSTRAINT PK_LSSL PRIMARY KEY,
     MaTaiKhoan int            NULL,
     Loai       varchar(7)     NOT NULL,
-    BatDau     datetime2(0)   NOT NULL,
-    KetThuc    datetime2(0)   NULL,
+    BatDau     datetime   NOT NULL,
+    KetThuc    datetime   NULL,
     ThanhCong  bit            NULL,
     ViTriTep   nvarchar(1000) NOT NULL,
     MaKiemTra  varchar(128)   NULL,
@@ -645,6 +644,40 @@ BEGIN
 END;
 GO
 
+CREATE TRIGGER dbo.TR_CV_KhongTrungLichNgay
+ON dbo.CongViec
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT c.MaLich, c.NgayLich
+        FROM dbo.CongViec c
+        WHERE c.MaLich IS NOT NULL AND c.NgayLich IS NOT NULL
+        GROUP BY c.MaLich, c.NgayLich
+        HAVING COUNT(*) > 1
+    )
+        THROW 51018, N'Cong viec dinh ky cua lich nay trong ngay nay da ton tai.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.TR_PCDV_MotChuTri
+ON dbo.PhanCongDonVi
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT p.MaCongViec
+        FROM dbo.PhanCongDonVi p
+        WHERE p.VaiTro = 'CHUTRI'
+        GROUP BY p.MaCongViec
+        HAVING COUNT(*) > 1
+    )
+        THROW 51019, N'Moi cong viec chi duoc phep co duy nhat 1 don vi chu tri.', 1;
+END;
+GO
+
 CREATE TRIGGER dbo.TR_CV_KhongThemVaoKHDaTrinh
 ON dbo.CongViec
 AFTER INSERT
@@ -710,7 +743,7 @@ AFTER INSERT, UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @MaxTime datetime2(0) = CONVERT(datetime2(0), '9999-12-31 23:59:59');
+    DECLARE @MaxTime datetime = CONVERT(datetime, '9999-12-31 23:59:59');
 
     IF EXISTS (
         SELECT 1
@@ -718,8 +751,8 @@ BEGIN
         JOIN dbo.QuaTrinhDonVi q
           ON q.MaQuanNhan = i.MaQuanNhan
          AND q.TuLuc <> i.TuLuc
-        WHERE i.TuLuc < ISNULL(q.DenLuc, @MaxTime)
-          AND q.TuLuc < ISNULL(i.DenLuc, @MaxTime)
+        WHERE i.TuLuc < (CASE WHEN q.DenLuc IS NOT NULL THEN q.DenLuc ELSE @MaxTime END)
+          AND q.TuLuc < (CASE WHEN i.DenLuc IS NOT NULL THEN i.DenLuc ELSE @MaxTime END)
     )
         THROW 51013, N'Khoang thoi gian cong tac cua quan nhan khong duoc chong cheo.', 1;
 END;
@@ -776,8 +809,6 @@ AFTER UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF NOT UPDATE(MaKeHoach)
-        RETURN;
     IF NOT EXISTS (SELECT 1 FROM inserted WHERE MaKeHoach IS NOT NULL)
         RETURN;
 
@@ -997,7 +1028,7 @@ WITH X AS (
 )
 SELECT
     MaHoSo,
-    COALESCE(HanhDong, 'MOI') AS HanhDongCuoi,
+    (CASE WHEN HanhDong IS NOT NULL THEN HanhDong ELSE 'MOI' END) AS HanhDongCuoi,
     MaDonViXuLy,
     MaDonViNhan,
     ThoiDiem
@@ -1024,8 +1055,8 @@ WHERE NOT EXISTS (
 GO
 
 CREATE FUNCTION dbo.fnXungDotDaGhiNhan (
-    @Tu  datetime2(0),
-    @Den datetime2(0)
+    @Tu  datetime,
+    @Den datetime
 )
 RETURNS TABLE
 AS
@@ -1130,10 +1161,9 @@ CREATE PROCEDURE dbo.spSinhCongViecDinhKy
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF @TuNgay IS NULL OR @DenNgay IS NULL OR @TuNgay > @DenNgay
             THROW 51140, N'Khoang ngay sinh lich dinh ky khong hop le.', 1;
@@ -1192,54 +1222,49 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM @DonViChoPhep)
             THROW 51143, N'Tai khoan khong co quyen sinh lich dinh ky.', 1;
 
-        DECLARE @MoiTao TABLE (
-            MaCongViec int PRIMARY KEY,
-            MaDonVi    int NOT NULL,
-            NoiDung    nvarchar(2000) NOT NULL
+        DECLARE @NgayList TABLE (
+            Ngay   date PRIMARY KEY,
+            ThuISO tinyint NOT NULL
         );
 
-        ;WITH E1(N) AS (
-            SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1
-            UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1
-        ),
-        E2(N) AS (SELECT 1 FROM E1 a CROSS JOIN E1 b),
-        E4(N) AS (SELECT 1 FROM E2 a CROSS JOIN E2 b),
-        Nums AS (
-            SELECT TOP (DATEDIFF(DAY, @TuNgay, @DenNgay) + 1)
-                CONVERT(int, ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) - 1) AS Offset
-            FROM E4
-        ),
-        NgayList AS (
-            SELECT
-                DATEADD(DAY, Offset, @TuNgay) AS Ngay,
-                ((DATEPART(WEEKDAY, DATEADD(DAY, Offset, @TuNgay)) + @@DATEFIRST - 2) % 7) + 1 AS ThuISO
-            FROM Nums
-        )
+        DECLARE @NgayDuyet date = @TuNgay;
+        WHILE @NgayDuyet <= @DenNgay
+        BEGIN
+            INSERT INTO @NgayList (Ngay, ThuISO)
+            VALUES (
+                @NgayDuyet,
+                CASE WHEN DATEPART(WEEKDAY, @NgayDuyet) = 1 THEN 7 ELSE DATEPART(WEEKDAY, @NgayDuyet) - 1 END
+            );
+            SET @NgayDuyet = DATEADD(DAY, 1, @NgayDuyet);
+        END;
+
+        DECLARE @SoTruoc int = 0;
+        DECLARE @SoSau   int = 0;
+        SELECT @SoTruoc = COUNT(*) FROM dbo.CongViec;
+
         INSERT INTO dbo.CongViec (
             SoCongViec, MaKeHoach, MaDonViQuanLy, TenCongViec, NoiDung,
             Loai, MaLich, NgayLich, CheDoDanhGia, BatDau, KetThuc, PhatSinhLuc, MaNguoiNhap
         )
-        OUTPUT inserted.MaCongViec, inserted.MaDonViQuanLy, inserted.NoiDung
-        INTO @MoiTao (MaCongViec, MaDonVi, NoiDung)
         SELECT
-            CONCAT(N'TX-', l.MaLich, N'-', CONVERT(char(8), n.Ngay, 112)),
+            N'TX-' + CONVERT(nvarchar(20), l.MaLich) + N'-' + CONVERT(nvarchar(8), n.Ngay, 112),
             NULL,
             l.MaDonVi,
-            CONCAT(m.TenMau, N' (', CONVERT(char(10), n.Ngay, 23), N')'),
+            m.TenMau + N' (' + CONVERT(nvarchar(10), n.Ngay, 23) + N')',
             m.NoiDungMau,
             'THUONGXUYEN',
             l.MaLich,
             n.Ngay,
             m.CheDoDanhGia,
-            DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS time(0)), l.GioBatDau), CAST(n.Ngay AS datetime2(0))),
-            DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS time(0)), l.GioKetThuc), CAST(n.Ngay AS datetime2(0))),
+            DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS time), l.GioBatDau), CAST(n.Ngay AS datetime)),
+            DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS time), l.GioKetThuc), CAST(n.Ngay AS datetime)),
             NULL,
             @MaTaiKhoan
-        FROM dbo.LichDinhKy l WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.LichDinhKy l
         JOIN dbo.MauCongViec m ON m.MaMau = l.MaMau
         JOIN dbo.DonVi dv ON dv.MaDonVi = l.MaDonVi AND dv.HoatDong = 1
         JOIN @DonViChoPhep p ON p.MaDonVi = l.MaDonVi
-        JOIN NgayList n ON n.ThuISO = l.ThuTrongTuan
+        JOIN @NgayList n ON n.ThuISO = l.ThuTrongTuan
         WHERE l.HoatDong = 1
           AND n.Ngay >= l.TuNgay
           AND (l.DenNgay IS NULL OR n.Ngay <= l.DenNgay)
@@ -1250,13 +1275,23 @@ BEGIN
                 AND c.NgayLich = n.Ngay
           );
 
-        SELECT @SoViecTaoRa = COUNT(*) FROM @MoiTao;
+        SELECT @SoSau = COUNT(*) FROM dbo.CongViec;
+        SET @SoViecTaoRa = @SoSau - @SoTruoc;
 
         IF @TuDongGiaoDonVi = 1 AND @SoViecTaoRa > 0
         BEGIN
             INSERT INTO dbo.PhanCongDonVi (MaCongViec, MaDonVi, VaiTro, MaDonViGiao, NoiDungPhanViec)
-            SELECT MaCongViec, MaDonVi, 'CHUTRI', MaDonVi, NoiDung
-            FROM @MoiTao;
+            SELECT cv.MaCongViec, cv.MaDonViQuanLy, 'CHUTRI', cv.MaDonViQuanLy, cv.NoiDung
+            FROM dbo.CongViec cv
+            JOIN @DonViChoPhep p ON p.MaDonVi = cv.MaDonViQuanLy
+            WHERE cv.Loai = 'THUONGXUYEN'
+              AND cv.NgayLich BETWEEN @TuNgay AND @DenNgay
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM dbo.PhanCongDonVi pc
+                  WHERE pc.MaCongViec = cv.MaCongViec
+                    AND pc.VaiTro = 'CHUTRI'
+              );
         END;
 
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
@@ -1264,14 +1299,14 @@ BEGIN
             @MaTaiKhoan,
             'SINH_LICH',
             'LICH_DINH_KY',
-            ISNULL(CONVERT(nvarchar(100), @MaDonVi), N'TAT_CA'),
-            CONCAT(CONVERT(char(10), @TuNgay, 23), N'..', CONVERT(char(10), @DenNgay, 23), N' | So viec: ', @SoViecTaoRa)
+            CASE WHEN @MaDonVi IS NOT NULL THEN CONVERT(nvarchar(100), @MaDonVi) ELSE N'TAT_CA' END,
+            CONVERT(nvarchar(10), @TuNgay, 23) + N'..' + CONVERT(nvarchar(10), @DenNgay, 23) + N' | So viec: ' + CONVERT(nvarchar(20), @SoViecTaoRa)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -1287,10 +1322,9 @@ CREATE PROCEDURE dbo.spTrinhHoSo
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF (@MaKeHoach IS NULL AND @MaCongViec IS NULL)
            OR (@MaKeHoach IS NOT NULL AND @MaCongViec IS NOT NULL)
@@ -1312,7 +1346,7 @@ BEGIN
         IF @MaKeHoach IS NOT NULL
         BEGIN
             SELECT @DonViNguon = MaDonViLap
-            FROM dbo.KeHoach WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.KeHoach
             WHERE MaKeHoach = @MaKeHoach;
 
             IF @DonViNguon IS NULL
@@ -1328,7 +1362,7 @@ BEGIN
         BEGIN
             DECLARE @LoaiCV varchar(15);
             SELECT @DonViNguon = MaDonViQuanLy, @LoaiCV = Loai
-            FROM dbo.CongViec WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.CongViec
             WHERE MaCongViec = @MaCongViec;
 
             IF @DonViNguon IS NULL
@@ -1362,10 +1396,10 @@ BEGIN
         FROM ToTien tt
         LEFT JOIN dbo.CapQuyen cq ON cq.MaDonViPhamVi = tt.MaDonVi;
 
-        IF ISNULL(@CoQuyen, 0) = 0
+        IF (CASE WHEN @CoQuyen IS NOT NULL THEN @CoQuyen ELSE 0 END) = 0
             THROW 51126, N'Khong co quyen trinh ho so trong pham vi don vi.', 1;
 
-        IF ISNULL(@HopLeDich, 0) = 0
+        IF (CASE WHEN @HopLeDich IS NOT NULL THEN @HopLeDich ELSE 0 END) = 0
             THROW 51127, N'Don vi nhan dau phai la don vi lap hoac cap tren truc tiep/gian tiep.', 1;
 
         INSERT INTO dbo.HoSoDeXuat (MaKeHoach, MaCongViec, MaNguoiTrinh, MaDonViNhanDau)
@@ -1382,13 +1416,13 @@ BEGIN
             'TRINH_HO_SO',
             'HO_SO',
             CONVERT(nvarchar(100), @MaHoSoOut),
-            CONCAT(N'Don vi nhan dau: ', @MaDonViNhanDau)
+            N'Don vi nhan dau: ' + CONVERT(nvarchar(200), @MaDonViNhanDau)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -1405,16 +1439,15 @@ CREATE PROCEDURE dbo.spXuLyHoSo
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         DECLARE @DonViCho int, @DonViCuoi int, @Lan int, @Cuoi varchar(10);
         DECLARE @ThoiDiemCuoi datetime2(3), @ThoiDiem datetime2(3);
 
         SELECT @DonViCho = MaDonViNhanDau
-        FROM dbo.HoSoDeXuat WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.HoSoDeXuat
         WHERE MaHoSo = @MaHoSo;
 
         IF @DonViCho IS NULL
@@ -1486,11 +1519,11 @@ BEGIN
            )
             THROW 51118, N'Ho so chi duoc chuyen len don vi cha truc tiep dang hoat dong.', 1;
 
-        SELECT @Lan = ISNULL(MAX(SoBuoc), 0) + 1
+        SELECT @Lan = (CASE WHEN MAX(SoBuoc) IS NOT NULL THEN MAX(SoBuoc) ELSE 0 END) + 1
         FROM dbo.LichSuDuyet
         WHERE MaHoSo = @MaHoSo;
 
-        SET @ThoiDiem = CONVERT(datetime2(3), SYSUTCDATETIME());
+        SET @ThoiDiem = CONVERT(datetime2(3), GETDATE());
         IF @ThoiDiemCuoi IS NOT NULL AND @ThoiDiem <= @ThoiDiemCuoi
             SET @ThoiDiem = DATEADD(millisecond, 1, @ThoiDiemCuoi);
 
@@ -1500,10 +1533,10 @@ BEGIN
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (@MaTaiKhoan, @HanhDong, 'HO_SO', CONVERT(nvarchar(100), @MaHoSo), @YKien);
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -1524,10 +1557,9 @@ CREATE PROCEDURE dbo.spPhanCongDonVi
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -1545,7 +1577,7 @@ BEGIN
 
         DECLARE @MaDonViQuanLy int;
         SELECT @MaDonViQuanLy = MaDonViQuanLy
-        FROM dbo.CongViec WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.CongViec
         WHERE MaCongViec = @MaCongViec;
 
         IF @MaDonViQuanLy IS NULL
@@ -1582,7 +1614,7 @@ BEGIN
 
         DECLARE @MaDonViChuTri int;
         SELECT @MaDonViChuTri = MaDonVi
-        FROM dbo.PhanCongDonVi WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.PhanCongDonVi
         WHERE MaCongViec = @MaCongViec AND VaiTro = 'CHUTRI';
 
         IF @VaiTro = 'CHUTRI' AND @MaDonViChuTri IS NOT NULL
@@ -1633,24 +1665,24 @@ BEGIN
 
         IF @VaiTro = 'CHUTRI'
         BEGIN
-            IF ISNULL(@CoQuyenQuanLy, 0) = 0
+            IF (CASE WHEN @CoQuyenQuanLy IS NOT NULL THEN @CoQuyenQuanLy ELSE 0 END) = 0
                 THROW 51136, N'Khong co quyen giao don vi CHU TRI cho cong viec nay.', 1;
 
             IF @MaDonViGiao IS NULL
                 SET @MaDonViGiao = @MaDonViQuanLy;
-            ELSE IF ISNULL(@HopLeDVGiao, 0) = 0
+            ELSE IF (CASE WHEN @HopLeDVGiao IS NOT NULL THEN @HopLeDVGiao ELSE 0 END) = 0
                 THROW 51171, N'Don vi giao viec CHU TRI khong hop le.', 1;
         END
         ELSE
         BEGIN
-            IF ISNULL(@CoQuyenChuTri, 0) = 0 AND ISNULL(@CoQuyenQuanLy, 0) = 0
+            IF (CASE WHEN @CoQuyenChuTri IS NOT NULL THEN @CoQuyenChuTri ELSE 0 END) = 0 AND (CASE WHEN @CoQuyenQuanLy IS NOT NULL THEN @CoQuyenQuanLy ELSE 0 END) = 0
                 THROW 51136, N'Chi don vi CHU TRI hoac cap quan ly moi duoc giao phan viec PHOI HOP.', 1;
 
             IF @MaDonViGiao IS NULL
                 SET @MaDonViGiao = CASE WHEN @CoQuyenChuTri = 1 THEN @MaDonViChuTri ELSE @MaDonViQuanLy END;
             ELSE
             BEGIN
-                IF NOT (@MaDonViGiao = @MaDonViChuTri OR ISNULL(@HopLeDVGiao, 0) = 1)
+                IF NOT (@MaDonViGiao = @MaDonViChuTri OR (CASE WHEN @HopLeDVGiao IS NOT NULL THEN @HopLeDVGiao ELSE 0 END) = 1)
                     THROW 51171, N'Don vi giao phan viec PHOI HOP phai la don vi CHU TRI hoac don vi quan ly.', 1;
 
                 DECLARE @CoQuyenDVGiao bit = 0;
@@ -1685,14 +1717,14 @@ BEGIN
             @MaTaiKhoan,
             'PHAN_CONG_DV',
             'PHAN_CONG_DON_VI',
-            CONCAT(@MaCongViec, N':', @MaDonVi),
-            CONCAT(@VaiTro, N' | Giao boi DV=', @MaDonViGiao)
+            CONVERT(nvarchar(200), @MaCongViec) + N':' + CONVERT(nvarchar(200), @MaDonVi),
+            CONVERT(nvarchar(200), @VaiTro) + N' | Giao boi DV=' + CONVERT(nvarchar(200), @MaDonViGiao)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -1705,17 +1737,16 @@ CREATE PROCEDURE dbo.spChiaViecNho
     @MaViecNhoCha int = NULL,
     @TenViecNho   nvarchar(250),
     @NoiDung      nvarchar(2000),
-    @BatDau       datetime2(0),
-    @KetThuc      datetime2(0),
+    @BatDau       datetime,
+    @KetThuc      datetime,
     @MaTaiKhoan   int,
     @MaViecNhoOut int = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -1741,7 +1772,7 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1
-            FROM dbo.PhanCongDonVi WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.PhanCongDonVi
             WHERE MaCongViec = @MaCongViec AND MaDonVi = @MaDonVi
         )
             THROW 51101, N'Don vi chua duoc phan cong cong viec nay de chia viec nho.', 1;
@@ -1810,13 +1841,13 @@ BEGIN
             'CHIA_VIEC_NHO',
             'VIEC_NHO',
             CONVERT(nvarchar(100), @MaViecNhoOut),
-            CONCAT(N'CV=', @MaCongViec, N' | DV=', @MaDonVi)
+            N'CV=' + CONVERT(nvarchar(200), @MaCongViec) + N' | DV=' + CONVERT(nvarchar(200), @MaDonVi)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -1831,10 +1862,9 @@ CREATE PROCEDURE dbo.spPhanCongCaNhan
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -1844,13 +1874,13 @@ BEGIN
         )
             THROW 51130, N'Tai khoan khong hop le.', 1;
 
-        DECLARE @MaCongViec int, @MaDonVi int, @BatDau datetime2(0), @KetThuc datetime2(0);
+        DECLARE @MaCongViec int, @MaDonVi int, @BatDau datetime, @KetThuc datetime;
         SELECT
             @MaCongViec = MaCongViec,
             @MaDonVi = MaDonVi,
             @BatDau = BatDau,
             @KetThuc = KetThuc
-        FROM dbo.ViecNho WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.ViecNho
         WHERE MaViecNho = @MaViecNho;
 
         IF @MaCongViec IS NULL
@@ -1880,7 +1910,7 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1
-            FROM dbo.QuanNhan WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.QuanNhan
             WHERE MaQuanNhan = @MaQuanNhan AND HoatDong = 1
         )
             THROW 51139, N'Quan nhan khong ton tai hoac da ngung hoat dong.', 1;
@@ -1926,14 +1956,14 @@ BEGIN
             @MaTaiKhoan,
             'PHAN_CONG_CN',
             'PHAN_CONG_CA_NHAN',
-            CONCAT(@MaViecNho, N':', @MaQuanNhan),
-            ISNULL(@XungDot, N'KHONG_GHI_NHAN')
+            CONVERT(nvarchar(200), @MaViecNho) + N':' + CONVERT(nvarchar(200), @MaQuanNhan),
+            (CASE WHEN @XungDot IS NOT NULL THEN @XungDot ELSE N'KHONG_GHI_NHAN' END)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -1942,8 +1972,8 @@ GO
 /* 4.6. Ghi nhan lich ban cua quan nhan */
 CREATE PROCEDURE dbo.spThemLichBan
     @MaQuanNhan   int,
-    @BatDau       datetime2(0),
-    @KetThuc      datetime2(0),
+    @BatDau       datetime,
+    @KetThuc      datetime,
     @LoaiBan      varchar(4),
     @LyDo         nvarchar(500),
     @MaTaiKhoan   int,
@@ -1951,10 +1981,9 @@ CREATE PROCEDURE dbo.spThemLichBan
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -1975,7 +2004,7 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1
-            FROM dbo.QuanNhan WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.QuanNhan
             WHERE MaQuanNhan = @MaQuanNhan AND HoatDong = 1
         )
             THROW 51139, N'Quan nhan khong ton tai hoac da ngung hoat dong.', 1;
@@ -2016,10 +2045,10 @@ BEGIN
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (@MaTaiKhoan, 'THEM_LICH_BAN', 'LICH_BAN', CONVERT(nvarchar(100), @MaLichBanOut), @LoaiBan);
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -2029,7 +2058,7 @@ GO
 CREATE PROCEDURE dbo.spNopBaoCaoTapThe
     @MaCongViec  int,
     @MaDonVi     int,
-    @ThucTeLuc   datetime2(0),
+    @ThucTeLuc   datetime,
     @KetQua      varchar(20),
     @LyDo        nvarchar(1000) = NULL,
     @NoiDung     nvarchar(2000) = NULL,
@@ -2038,10 +2067,9 @@ CREATE PROCEDURE dbo.spNopBaoCaoTapThe
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -2062,7 +2090,7 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1
-            FROM dbo.PhanCongDonVi WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.PhanCongDonVi
             WHERE MaCongViec = @MaCongViec AND MaDonVi = @MaDonVi
         )
             THROW 51101, N'Don vi chua duoc giao viec.', 1;
@@ -2111,7 +2139,7 @@ BEGIN
             THROW 51102, N'Khong co quyen bao cao trong pham vi don vi.', 1;
 
         DECLARE @Lan int;
-        SELECT @Lan = ISNULL(MAX(LanBaoCao), 0) + 1
+        SELECT @Lan = (CASE WHEN MAX(LanBaoCao) IS NOT NULL THEN MAX(LanBaoCao) ELSE 0 END) + 1
         FROM dbo.BaoCaoTapThe
         WHERE MaCongViec = @MaCongViec AND MaDonVi = @MaDonVi;
 
@@ -2125,14 +2153,14 @@ BEGIN
             @MaTaiKhoan,
             'NOP_BAO_CAO',
             'PHAN_CONG_DON_VI',
-            CONCAT(@MaCongViec, N':', @MaDonVi),
-            CONCAT(N'Lan ', @Lan, N' - ', @KetQua)
+            CONVERT(nvarchar(200), @MaCongViec) + N':' + CONVERT(nvarchar(200), @MaDonVi),
+            N'Lan ' + CONVERT(nvarchar(200), @Lan) + N' - ' + CONVERT(nvarchar(200), @KetQua)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -2148,10 +2176,9 @@ CREATE PROCEDURE dbo.spGhiNhanThamGiaThucTe
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -2169,7 +2196,7 @@ BEGIN
 
         DECLARE @MaDonVi int;
         SELECT @MaDonVi = MaDonVi
-        FROM dbo.BaoCaoTapThe WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.BaoCaoTapThe
         WHERE MaBaoCao = @MaBaoCao;
 
         IF @MaDonVi IS NULL
@@ -2210,14 +2237,14 @@ BEGIN
             @MaTaiKhoan,
             'GHI_THAM_GIA',
             'THAM_GIA_THUC_TE',
-            CONCAT(@MaBaoCao, N':', @MaQuanNhan),
+            CONVERT(nvarchar(200), @MaBaoCao) + N':' + CONVERT(nvarchar(200), @MaQuanNhan),
             @TrangThai
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -2236,10 +2263,9 @@ CREATE PROCEDURE dbo.spDanhGiaTapThe
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -2257,7 +2283,7 @@ BEGIN
             @MaDonViBaoCao = b.MaDonVi,
             @MaDonViQuanLy = c.MaDonViQuanLy,
             @CheDo = c.CheDoDanhGia
-        FROM dbo.BaoCaoTapThe b WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.BaoCaoTapThe b
         JOIN dbo.CongViec c ON c.MaCongViec = b.MaCongViec
         WHERE b.MaBaoCao = @MaBaoCao;
 
@@ -2319,7 +2345,7 @@ BEGIN
             THROW 51159, N'Khong co quyen danh gia trong pham vi don vi.', 1;
 
         DECLARE @Lan int;
-        SELECT @Lan = ISNULL(MAX(LanDanhGia), 0) + 1
+        SELECT @Lan = (CASE WHEN MAX(LanDanhGia) IS NOT NULL THEN MAX(LanDanhGia) ELSE 0 END) + 1
         FROM dbo.DanhGiaTapThe
         WHERE MaBaoCao = @MaBaoCao AND MaDonViDanhGia = @MaDonViDanhGia;
 
@@ -2338,13 +2364,13 @@ BEGIN
             'DANH_GIA_TT',
             'BAO_CAO_TAP_THE',
             CONVERT(nvarchar(100), @MaBaoCao),
-            CONCAT(N'Lan ', @Lan, N' | HT=', @HoanThanh)
+            N'Lan ' + CONVERT(nvarchar(200), @Lan) + N' | HT=' + CONVERT(nvarchar(200), @HoanThanh)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -2354,7 +2380,7 @@ GO
 CREATE PROCEDURE dbo.spNopBaoCaoCaNhan
     @MaViecNho         int,
     @MaQuanNhan        int,
-    @ThucTeLuc         datetime2(0),
+    @ThucTeLuc         datetime,
     @KetQua            varchar(20),
     @LyDo              nvarchar(1000) = NULL,
     @NoiDung           nvarchar(2000) = NULL,
@@ -2363,10 +2389,9 @@ CREATE PROCEDURE dbo.spNopBaoCaoCaNhan
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -2387,7 +2412,7 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1
-            FROM dbo.PhanCongCaNhan WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.PhanCongCaNhan
             WHERE MaViecNho = @MaViecNho AND MaQuanNhan = @MaQuanNhan
         )
             THROW 51101, N'Quan nhan chua duoc phan cong viec nho nay.', 1;
@@ -2430,7 +2455,7 @@ BEGIN
         ;WITH ToTien AS (
             SELECT MaDonVi, MaDonViCha, 0 AS DoSau
             FROM dbo.DonVi
-            WHERE MaDonVi IN (@MaDonViViecNho, ISNULL(@DonViQuanNhan, @MaDonViViecNho))
+            WHERE MaDonVi IN (@MaDonViViecNho, (CASE WHEN @DonViQuanNhan IS NOT NULL THEN @DonViQuanNhan ELSE @MaDonViViecNho END))
             UNION ALL
             SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
             FROM ToTien t
@@ -2448,7 +2473,7 @@ BEGIN
             THROW 51102, N'Khong co quyen nop bao cao ca nhan trong pham vi don vi.', 1;
 
         DECLARE @Lan int;
-        SELECT @Lan = ISNULL(MAX(LanBaoCao), 0) + 1
+        SELECT @Lan = (CASE WHEN MAX(LanBaoCao) IS NOT NULL THEN MAX(LanBaoCao) ELSE 0 END) + 1
         FROM dbo.BaoCaoCaNhan
         WHERE MaViecNho = @MaViecNho AND MaQuanNhan = @MaQuanNhan;
 
@@ -2462,14 +2487,14 @@ BEGIN
             @MaTaiKhoan,
             'NOP_BAO_CAO_CN',
             'PHAN_CONG_CA_NHAN',
-            CONCAT(@MaViecNho, N':', @MaQuanNhan),
-            CONCAT(N'Lan ', @Lan, N' - ', @KetQua)
+            CONVERT(nvarchar(200), @MaViecNho) + N':' + CONVERT(nvarchar(200), @MaQuanNhan),
+            N'Lan ' + CONVERT(nvarchar(200), @Lan) + N' - ' + CONVERT(nvarchar(200), @KetQua)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -2488,10 +2513,9 @@ CREATE PROCEDURE dbo.spDanhGiaCaNhan
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -2510,7 +2534,7 @@ BEGIN
             @MaDonViViecNho = vn.MaDonVi,
             @MaDonViQuanLy = c.MaDonViQuanLy,
             @CheDo = c.CheDoDanhGia
-        FROM dbo.BaoCaoCaNhan b WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.BaoCaoCaNhan b
         JOIN dbo.ViecNho vn ON vn.MaViecNho = b.MaViecNho
         JOIN dbo.CongViec c ON c.MaCongViec = vn.MaCongViec
         WHERE b.MaBaoCaoCaNhan = @MaBaoCaoCaNhan;
@@ -2546,7 +2570,7 @@ BEGIN
         ;WITH ToTienDV AS (
             SELECT MaDonVi, MaDonViCha, 0 AS DoSau
             FROM dbo.DonVi
-            WHERE MaDonVi IN (@MaDonViViecNho, @MaDonViQuanLy, ISNULL(@DonViQuanNhan, @MaDonViViecNho))
+            WHERE MaDonVi IN (@MaDonViViecNho, @MaDonViQuanLy, (CASE WHEN @DonViQuanNhan IS NOT NULL THEN @DonViQuanNhan ELSE @MaDonViViecNho END))
             UNION ALL
             SELECT d.MaDonVi, d.MaDonViCha, t.DoSau + 1
             FROM ToTienDV t
@@ -2580,7 +2604,7 @@ BEGIN
             THROW 51159, N'Khong co quyen danh gia trong pham vi don vi.', 1;
 
         DECLARE @Lan int;
-        SELECT @Lan = ISNULL(MAX(LanDanhGia), 0) + 1
+        SELECT @Lan = (CASE WHEN MAX(LanDanhGia) IS NOT NULL THEN MAX(LanDanhGia) ELSE 0 END) + 1
         FROM dbo.DanhGiaCaNhan
         WHERE MaBaoCaoCaNhan = @MaBaoCaoCaNhan AND MaDonViDanhGia = @MaDonViDanhGia;
 
@@ -2599,13 +2623,13 @@ BEGIN
             'DANH_GIA_CN',
             'BAO_CAO_CA_NHAN',
             CONVERT(nvarchar(100), @MaBaoCaoCaNhan),
-            CONCAT(N'Lan ', @Lan, N' | HT=', @HoanThanh)
+            N'Lan ' + CONVERT(nvarchar(200), @Lan) + N' | HT=' + CONVERT(nvarchar(200), @HoanThanh)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -2615,8 +2639,8 @@ GO
 CREATE PROCEDURE dbo.spGhiNhanSaoLuu
     @MaTaiKhoan int,
     @Loai       varchar(7),
-    @BatDau     datetime2(0),
-    @KetThuc    datetime2(0) = NULL,
+    @BatDau     datetime,
+    @KetThuc    datetime = NULL,
     @ThanhCong  bit = NULL,
     @ViTriTep   nvarchar(1000),
     @MaKiemTra  varchar(128) = NULL,
@@ -2624,10 +2648,9 @@ CREATE PROCEDURE dbo.spGhiNhanSaoLuu
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -2661,10 +2684,10 @@ BEGIN
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (@MaTaiKhoan, @Loai, 'SAO_LUU', CONVERT(nvarchar(100), @MaLanOut), @ViTriTep);
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -2687,11 +2710,10 @@ GO
 /* ============================================================================
    PHAN 6. DANH MUC CHUAN, CAY DON VI THUC TE VA 401 HOC VIEN TIEU DOAN 1
    ============================================================================ */
-SET XACT_ABORT ON;
 GO
 
 BEGIN TRY
-    BEGIN TRAN;
+    BEGIN TRANSACTION;
 
     /* 1. Danh muc CapBac, ChucVu, MucDanhGia chuan */
     INSERT INTO dbo.CapBac (TenCapBac)
@@ -2809,7 +2831,7 @@ BEGIN TRY
         SoHieu    nvarchar(30)  NOT NULL PRIMARY KEY,
         HoTen     nvarchar(150) NOT NULL,
         KyHieuLop nvarchar(30)  NOT NULL,
-        TuLuc     datetime2(0)  NOT NULL
+        TuLuc     datetime  NOT NULL
     );
 
     /* --- Dai doi c157: 79 hoc vien --- */
@@ -3253,12 +3275,10 @@ BEGIN TRY
 
     DROP TABLE #HocVienNguon;
 
-    COMMIT;
+    COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH
-    IF OBJECT_ID('tempdb..#HocVienNguon') IS NOT NULL
-        DROP TABLE #HocVienNguon;
-    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    ROLLBACK TRANSACTION;
     THROW;
 END CATCH;
 GO
@@ -3321,7 +3341,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.ChucNang WHERE MaChucNang = 'QUAN_LY_QUAN_SO')
 GO
 
 /* Tra ve don vi ma tai khoan duoc phep quan ly theo chuc nang va quyen cap duoi. */
-CREATE OR ALTER FUNCTION dbo.fnDonViTrongPhamVi
+CREATE FUNCTION dbo.fnDonViTrongPhamVi
 (
     @MaTaiKhoan int,
     @MaChucNang varchar(30)
@@ -3356,7 +3376,7 @@ GO
    ---------------------------------------------------------------------------- */
 
 /* Tra ve don vi goc va cac don vi cap duoi truc thuoc. */
-CREATE OR ALTER FUNCTION dbo.fnDonViCon
+CREATE FUNCTION dbo.fnDonViCon
 (
     @MaDonViGoc int,
     @BaoGomCapDuoi bit
@@ -3383,7 +3403,7 @@ RETURN
 GO
 
 /* Dem quan so dang cong tac cua mot don vi (co tuy chon tinh ca don vi cap duoi). */
-CREATE OR ALTER FUNCTION dbo.fnDemQuanSoDonVi
+CREATE FUNCTION dbo.fnDemQuanSoDonVi
 (
     @MaDonVi int,
     @BaoGomCapDuoi bit = 1
@@ -3403,12 +3423,12 @@ BEGIN
     WHERE qt.DenLuc IS NULL
       AND q.HoatDong = 1;
 
-    RETURN ISNULL(@KetQua, 0);
+    RETURN (CASE WHEN @KetQua IS NOT NULL THEN @KetQua ELSE 0 END);
 END;
 GO
 
 /* Tinh ty le phan tram (%) quan so COMAT trong mot bao cao tap the. */
-CREATE OR ALTER FUNCTION dbo.fnTyLeThamGiaThucTe
+CREATE FUNCTION dbo.fnTyLeThamGiaThucTe
 (
     @MaBaoCao bigint
 )
@@ -3426,7 +3446,7 @@ BEGIN
     FROM dbo.ThamGiaThucTe
     WHERE MaBaoCao = @MaBaoCao;
 
-    IF ISNULL(@Tong, 0) = 0
+    IF (CASE WHEN @Tong IS NOT NULL THEN @Tong ELSE 0 END) = 0
         RETURN 0.00;
 
     RETURN CAST(@CoMat * 100.0 / @Tong AS decimal(5,2));
@@ -3434,7 +3454,7 @@ END;
 GO
 
 /* Read model: thong tin don vi kem don vi cha va quan so hien tai. */
-CREATE OR ALTER VIEW dbo.vDonViChiTiet
+CREATE VIEW dbo.vDonViChiTiet
 AS
 SELECT
     d.MaDonVi,
@@ -3451,7 +3471,7 @@ LEFT JOIN dbo.DonVi cha ON cha.MaDonVi = d.MaDonViCha;
 GO
 
 /* Read model: moi dong la mot phan cong don vi, kem ke hoach trien khai va bao cao tap the moi nhat. */
-CREATE OR ALTER VIEW dbo.vTienDoPhanCongDonVi
+CREATE VIEW dbo.vTienDoPhanCongDonVi
 AS
 WITH TrienKhaiMoiNhat AS (
     SELECT
@@ -3485,7 +3505,7 @@ SELECT
     tk.MaKeHoach AS MaKeHoachTrienKhai,
     tk.SoKeHoach AS SoKeHoachTrienKhai,
     bc.MaBaoCao,
-    ISNULL(bc.LanBaoCao, 0) AS LanMoiNhat,
+    (CASE WHEN bc.LanBaoCao IS NOT NULL THEN bc.LanBaoCao ELSE 0 END) AS LanMoiNhat,
     bc.ThucTeLuc,
     bc.KetQua,
     bc.LyDo AS LyDoBaoCao,
@@ -3507,7 +3527,7 @@ LEFT JOIN dbo.vBaoCaoTapTheMoiNhat bc
 GO
 
 /* Ham doc bang: tra cuu danh sach phan cong theo cay don vi. */
-CREATE OR ALTER FUNCTION dbo.fnDanhSachPhanCongDonVi
+CREATE FUNCTION dbo.fnDanhSachPhanCongDonVi
 (
     @MaCongViec int,
     @MaDonVi int,
@@ -3543,7 +3563,7 @@ RETURN
 GO
 
 /* Ham doc bang: thong ke khoi luong va tien do bao cao cong tac cua don vi va cap duoi. */
-CREATE OR ALTER FUNCTION dbo.fnThongKeCongTacDonVi
+CREATE FUNCTION dbo.fnThongKeCongTacDonVi
 (
     @MaDonVi int
 )
@@ -3570,15 +3590,13 @@ RETURN
 GO
 
 /* Trigger: chan ngung hoat dong don vi khi con don vi con hoac con quan nhan dang cong tac. */
-CREATE OR ALTER TRIGGER dbo.TR_DonVi_KhongNgungKhiConQuanSo
+CREATE TRIGGER dbo.TR_DonVi_KhongNgungKhiConQuanSo
 ON dbo.DonVi
 AFTER UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT UPDATE(HoatDong)
-        RETURN;
 
     IF EXISTS (
         SELECT 1
@@ -3615,7 +3633,7 @@ END;
 GO
 
 /* Trigger: chan diem danh ThamGiaThucTe neu quan nhan khong thuoc don vi bao cao tai thoi diem ThucTeLuc. */
-CREATE OR ALTER TRIGGER dbo.TR_ThamGiaThucTe_KiemTraDonVi
+CREATE TRIGGER dbo.TR_ThamGiaThucTe_KiemTraDonVi
 ON dbo.ThamGiaThucTe
 AFTER INSERT, UPDATE
 AS
@@ -3640,7 +3658,7 @@ END;
 GO
 
 /* Trigger: chan xoa PhanCongDonVi neu da phat sinh BaoCaoTapThe, ViecNho hoac TrienKhai. */
-CREATE OR ALTER TRIGGER dbo.TR_PCDV_KhongXoaKhiDaPhatSinhNghiepVu
+CREATE TRIGGER dbo.TR_PCDV_KhongXoaKhiDaPhatSinhNghiepVu
 ON dbo.PhanCongDonVi
 INSTEAD OF DELETE
 AS
@@ -3663,7 +3681,7 @@ END;
 GO
 
 /* Danh sach cay don vi 3 tang (d1 -> Dai doi -> Lop CN) kem quan so hien tai. */
-CREATE OR ALTER PROCEDURE dbo.spCayDonVi
+CREATE PROCEDURE dbo.spCayDonVi
     @TuKhoa nvarchar(150) = N'',
     @CapDonVi varchar(10) = NULL
 AS
@@ -3709,7 +3727,7 @@ END;
 GO
 
 /* Them don vi moi vao cay to chuc va ghi nhat ky thao tac. */
-CREATE OR ALTER PROCEDURE dbo.spThemDonVi
+CREATE PROCEDURE dbo.spThemDonVi
     @KyHieu nvarchar(30),
     @TenDonVi nvarchar(200),
     @CapDonVi varchar(10),
@@ -3719,11 +3737,10 @@ CREATE OR ALTER PROCEDURE dbo.spThemDonVi
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
     SET @MaDonViOut = NULL;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF @MaTaiKhoan IS NOT NULL
            AND NOT EXISTS (
@@ -3757,17 +3774,17 @@ BEGIN
         VALUES (@MaTaiKhoan, 'THEM_DON_VI', 'DON_VI',
                 CONVERT(nvarchar(100), @MaDonViOut), LTRIM(RTRIM(@KyHieu)));
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Cap nhat thong tin don vi; trigger TR_DonVi_ChongChuTrinh se tu dong chan vong lap cha-con. */
-CREATE OR ALTER PROCEDURE dbo.spSuaDonVi
+CREATE PROCEDURE dbo.spSuaDonVi
     @MaDonVi int,
     @KyHieu nvarchar(30),
     @TenDonVi nvarchar(200),
@@ -3777,10 +3794,9 @@ CREATE OR ALTER PROCEDURE dbo.spSuaDonVi
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF @MaTaiKhoan IS NOT NULL
            AND NOT EXISTS (
@@ -3815,26 +3831,25 @@ BEGIN
         VALUES (@MaTaiKhoan, 'SUA_DON_VI', 'DON_VI',
                 CONVERT(nvarchar(100), @MaDonVi), LTRIM(RTRIM(@KyHieu)));
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Dao trang thai hoat dong don vi; trigger se chan ngung hoat dong neu con quan so. */
-CREATE OR ALTER PROCEDURE dbo.spDaoTrangThaiDonVi
+CREATE PROCEDURE dbo.spDaoTrangThaiDonVi
     @MaDonVi int,
     @MaTaiKhoan int = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF @MaTaiKhoan IS NOT NULL
            AND NOT EXISTS (
@@ -3848,7 +3863,7 @@ BEGIN
         DECLARE @HoatDongHienTai bit;
 
         SELECT @HoatDongHienTai = HoatDong
-        FROM dbo.DonVi WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.DonVi
         WHERE MaDonVi = @MaDonVi;
 
         IF @HoatDongHienTai IS NULL
@@ -3867,17 +3882,17 @@ BEGIN
             CASE WHEN @HoatDongHienTai = 1 THEN N'Ngung hoat dong' ELSE N'Kich hoat lai' END
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Danh sach phan cong don vi co loc theo cay don vi va phan trang. */
-CREATE OR ALTER PROCEDURE dbo.spDanhSachPhanCongDonVi
+CREATE PROCEDURE dbo.spDanhSachPhanCongDonVi
     @MaCongViec int = NULL,
     @MaDonVi int = NULL,
     @VaiTro varchar(10) = NULL,
@@ -3890,31 +3905,30 @@ BEGIN
     IF @Trang < 1 OR @SoDong < 1 OR @SoDong > 200
         THROW 52035, N'Tham so phan trang phan cong don vi khong hop le.', 1;
 
-    SELECT
-        MaCongViec,
-        SoCongViec,
-        TenCongViec,
-        MaDonVi,
-        KyHieuDonViNhan,
-        TenDonViNhan,
-        VaiTro,
-        MaDonViGiao,
-        TenDonViGiao,
-        MaNguoiPhuTrach,
-        TenNguoiPhuTrach,
-        NoiDungPhanViec,
-        GiaoLuc,
-        SoKeHoachTrienKhai,
-        COUNT_BIG(1) OVER() AS TongBanGhi
-    FROM dbo.fnDanhSachPhanCongDonVi(@MaCongViec, @MaDonVi, @VaiTro)
-    ORDER BY GiaoLuc DESC, MaCongViec DESC
-    OFFSET (CONVERT(bigint, @Trang) - 1) * @SoDong ROWS
-    FETCH NEXT @SoDong ROWS ONLY;
+    DECLARE @TuDong int = (@Trang - 1) * @SoDong + 1;
+    DECLARE @DenDong int = @Trang * @SoDong;
+    WITH DanhSach AS (
+        SELECT
+            MaCongViec, SoCongViec, TenCongViec, MaDonVi,
+            KyHieuDonViNhan, TenDonViNhan, VaiTro,
+            MaDonViGiao, TenDonViGiao, MaNguoiPhuTrach, TenNguoiPhuTrach,
+            NoiDungPhanViec, GiaoLuc, SoKeHoachTrienKhai,
+            COUNT_BIG(1) OVER() AS TongBanGhi,
+            ROW_NUMBER() OVER (ORDER BY GiaoLuc DESC, MaCongViec DESC) AS RowNum
+        FROM dbo.fnDanhSachPhanCongDonVi(@MaCongViec, @MaDonVi, @VaiTro)
+    )
+    SELECT MaCongViec, SoCongViec, TenCongViec, MaDonVi,
+           KyHieuDonViNhan, TenDonViNhan, VaiTro,
+           MaDonViGiao, TenDonViGiao, MaNguoiPhuTrach, TenNguoiPhuTrach,
+           NoiDungPhanViec, GiaoLuc, SoKeHoachTrienKhai, TongBanGhi
+    FROM DanhSach
+    WHERE RowNum BETWEEN @TuDong AND @DenDong
+    ORDER BY RowNum;
 END;
 GO
 
 /* Cap nhat noi dung phan viec va nguoi phu trach cua mot phan cong don vi. */
-CREATE OR ALTER PROCEDURE dbo.spSuaPhanCongDonVi
+CREATE PROCEDURE dbo.spSuaPhanCongDonVi
     @MaCongViec int,
     @MaDonVi int,
     @NoiDungPhanViec nvarchar(2000),
@@ -3923,10 +3937,9 @@ CREATE OR ALTER PROCEDURE dbo.spSuaPhanCongDonVi
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF @MaTaiKhoan IS NOT NULL
            AND NOT EXISTS (
@@ -3939,7 +3952,7 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1
-            FROM dbo.PhanCongDonVi WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.PhanCongDonVi
             WHERE MaCongViec = @MaCongViec AND MaDonVi = @MaDonVi
         )
             THROW 52030, N'Ban ghi phan cong don vi khong ton tai.', 1;
@@ -3959,29 +3972,28 @@ BEGIN
 
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (@MaTaiKhoan, 'SUA_PHAN_CONG_DV', 'PHAN_CONG_DON_VI',
-                CONCAT(@MaCongViec, N':', @MaDonVi), LTRIM(RTRIM(@NoiDungPhanViec)));
+                CONVERT(nvarchar(200), @MaCongViec) + N':' + CONVERT(nvarchar(200), @MaDonVi), LTRIM(RTRIM(@NoiDungPhanViec)));
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Go phan cong don vi khi chua phat sinh bao cao, viec nho hay ke hoach trien khai. */
-CREATE OR ALTER PROCEDURE dbo.spXoaPhanCongDonVi
+CREATE PROCEDURE dbo.spXoaPhanCongDonVi
     @MaCongViec int,
     @MaDonVi int,
     @MaTaiKhoan int = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF @MaTaiKhoan IS NOT NULL
            AND NOT EXISTS (
@@ -3994,7 +4006,7 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1
-            FROM dbo.PhanCongDonVi WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.PhanCongDonVi
             WHERE MaCongViec = @MaCongViec AND MaDonVi = @MaDonVi
         )
             THROW 52030, N'Ban ghi phan cong don vi khong ton tai.', 1;
@@ -4005,36 +4017,35 @@ BEGIN
 
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (@MaTaiKhoan, 'XOA_PHAN_CONG_DV', 'PHAN_CONG_DON_VI',
-                CONCAT(@MaCongViec, N':', @MaDonVi), N'Da huy phan cong don vi');
+                CONVERT(nvarchar(200), @MaCongViec) + N':' + CONVERT(nvarchar(200), @MaDonVi), N'Da huy phan cong don vi');
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Lap ke hoach trien khai cap duoi tu mot phan cong don vi trong cung giao dich. */
-CREATE OR ALTER PROCEDURE dbo.spLapKeHoachTrienKhai
+CREATE PROCEDURE dbo.spLapKeHoachTrienKhai
     @MaCongViecGoc int,
     @MaDonViNhan int,
     @SoKeHoach nvarchar(30),
     @TenKeHoach nvarchar(250),
     @NoiDung nvarchar(max),
-    @BatDau datetime2(0),
-    @KetThuc datetime2(0),
+    @BatDau datetime,
+    @KetThuc datetime,
     @MaNguoiLap int,
     @MaKeHoachOut int = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
     SET @MaKeHoachOut = NULL;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -4072,20 +4083,20 @@ BEGIN
             'LAP_KH_TRIEN_KHAI',
             'TRIEN_KHAI',
             CONVERT(nvarchar(100), @MaKeHoachOut),
-            CONCAT(N'Tu CV=', @MaCongViecGoc, N'; DV=', @MaDonViNhan)
+            N'Tu CV=' + CONVERT(nvarchar(200), @MaCongViecGoc) + N'; DV=' + CONVERT(nvarchar(200), @MaDonViNhan)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Danh sach tien do bao cao tap the moi nhat theo phan cong don vi. */
-CREATE OR ALTER PROCEDURE dbo.spDanhSachBaoCaoTapThe
+CREATE PROCEDURE dbo.spDanhSachBaoCaoTapThe
     @MaCongViec int = NULL,
     @MaDonVi int = NULL,
     @KetQua varchar(20) = NULL,
@@ -4098,36 +4109,31 @@ BEGIN
     IF @Trang < 1 OR @SoDong < 1 OR @SoDong > 200
         THROW 52040, N'Tham so phan trang bao cao tap the khong hop le.', 1;
 
-    SELECT
-        v.MaCongViec,
-        v.SoCongViec,
-        v.TenCongViec,
-        v.MaDonVi,
-        v.KyHieuDonViNhan AS KyHieuDonVi,
-        v.TenDonViNhan AS TenDonVi,
-        v.VaiTro,
-        v.MaBaoCao,
-        v.LanMoiNhat,
-        v.ThucTeLuc,
-        v.TrangThaiBaoCao AS KetQuaMoiNhat,
-        v.NoiDungBaoCao AS NoiDung,
-        v.TyLeCoMatPhanTram,
-        COUNT_BIG(1) OVER() AS TongBanGhi
-    FROM dbo.vTienDoPhanCongDonVi v
-    WHERE (@MaCongViec IS NULL OR v.MaCongViec = @MaCongViec)
-      AND (@KetQua IS NULL OR v.TrangThaiBaoCao = @KetQua)
-      AND (
-            @MaDonVi IS NULL
-         OR v.MaDonVi IN (SELECT MaDonVi FROM dbo.fnDonViCon(@MaDonVi, 1))
-      )
-    ORDER BY v.BatDauCongViec DESC, v.MaCongViec DESC
-    OFFSET (CONVERT(bigint, @Trang) - 1) * @SoDong ROWS
-    FETCH NEXT @SoDong ROWS ONLY;
+    DECLARE @TuDong int = (@Trang - 1) * @SoDong + 1;
+    DECLARE @DenDong int = @Trang * @SoDong;
+    WITH DanhSach AS (
+        SELECT
+            v.MaCongViec, v.SoCongViec, v.TenCongViec, v.MaDonVi,
+            v.KyHieuDonViNhan AS KyHieuDonVi, v.TenDonViNhan AS TenDonVi, v.VaiTro,
+            v.MaBaoCao, v.LanMoiNhat, v.ThucTeLuc,
+            v.TrangThaiBaoCao AS KetQuaMoiNhat, v.NoiDungBaoCao AS NoiDung, v.TyLeCoMatPhanTram,
+            COUNT_BIG(1) OVER() AS TongBanGhi,
+            ROW_NUMBER() OVER (ORDER BY v.BatDauCongViec DESC, v.MaCongViec DESC) AS RowNum
+        FROM dbo.vTienDoPhanCongDonVi v
+        WHERE (@MaCongViec IS NULL OR v.MaCongViec = @MaCongViec)
+          AND (@KetQua IS NULL OR v.TrangThaiBaoCao = @KetQua)
+          AND (@MaDonVi IS NULL OR v.MaDonVi IN (SELECT MaDonVi FROM dbo.fnDonViCon(@MaDonVi, 1)))
+    )
+    SELECT MaCongViec, SoCongViec, TenCongViec, MaDonVi, KyHieuDonVi, TenDonVi, VaiTro,
+           MaBaoCao, LanMoiNhat, ThucTeLuc, KetQuaMoiNhat, NoiDung, TyLeCoMatPhanTram, TongBanGhi
+    FROM DanhSach
+    WHERE RowNum BETWEEN @TuDong AND @DenDong
+    ORDER BY RowNum;
 END;
 GO
 
 /* Lich su cac lan nop bao cao tap the cua mot don vi tren mot cong viec. */
-CREATE OR ALTER PROCEDURE dbo.spLichSuBaoCaoTapThe
+CREATE PROCEDURE dbo.spLichSuBaoCaoTapThe
     @MaCongViec int,
     @MaDonVi int
 AS
@@ -4153,7 +4159,7 @@ END;
 GO
 
 /* Danh sach diem danh quan so tham gia thuc te cua mot bao cao tap the. */
-CREATE OR ALTER PROCEDURE dbo.spDanhSachThamGiaThucTe
+CREATE PROCEDURE dbo.spDanhSachThamGiaThucTe
     @MaBaoCao bigint
 AS
 BEGIN
@@ -4179,16 +4185,15 @@ END;
 GO
 
 /* Diem danh nhanh quan so thuoc don vi bao cao (ke ca cap duoi) tai thoi diem ThucTeLuc. */
-CREATE OR ALTER PROCEDURE dbo.spDiemDanhNhanhTheoDonVi
+CREATE PROCEDURE dbo.spDiemDanhNhanhTheoDonVi
     @MaBaoCao bigint,
     @MaTaiKhoan int
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -4198,10 +4203,10 @@ BEGIN
         )
             THROW 51100, N'Tai khoan khong hop le hoac da bi khoa.', 1;
 
-        DECLARE @MaDonVi int, @ThucTeLuc datetime2(0);
+        DECLARE @MaDonVi int, @ThucTeLuc datetime;
 
         SELECT @MaDonVi = MaDonVi, @ThucTeLuc = ThucTeLuc
-        FROM dbo.BaoCaoTapThe WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.BaoCaoTapThe
         WHERE MaBaoCao = @MaBaoCao;
 
         IF @MaDonVi IS NULL
@@ -4250,10 +4255,10 @@ BEGIN
         VALUES (@MaTaiKhoan, 'DIEM_DANH_NHANH', 'BAO_CAO_TAP_THE',
                 CONVERT(nvarchar(100), @MaBaoCao), N'Diem danh tu dong theo quan so don vi');
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -4264,7 +4269,7 @@ GO
    ---------------------------------------------------------------------------- */
 
 /* Read model: quan nhan kem don vi hien tai, cap bac va chuc vu. */
-CREATE OR ALTER VIEW dbo.vQuanNhanDonViHienTai
+CREATE VIEW dbo.vQuanNhanDonViHienTai
 AS
 SELECT
     q.MaQuanNhan,
@@ -4289,7 +4294,7 @@ LEFT JOIN dbo.DonVi dv ON dv.MaDonVi = qt.MaDonVi;
 GO
 
 /* Read model: moi dong la mot quan he giao viec ca nhan, kem bao cao moi nhat. */
-CREATE OR ALTER VIEW dbo.vTienDoPhanCongCaNhan
+CREATE VIEW dbo.vTienDoPhanCongCaNhan
 AS
 SELECT
     vn.MaViecNho,
@@ -4330,23 +4335,22 @@ LEFT JOIN dbo.vBaoCaoCaNhanMoiNhat bc
 GO
 
 /* Them quan nhan va don vi ban dau trong cung mot giao dich. */
-CREATE OR ALTER PROCEDURE dbo.spThemQuanNhan
+CREATE PROCEDURE dbo.spThemQuanNhan
     @SoHieu nvarchar(30),
     @HoTen nvarchar(150),
     @MaCapBac int,
     @MaChucVu int,
     @MaDonVi int,
-    @TuLuc datetime2(0),
+    @TuLuc datetime,
     @MaTaiKhoan int,
     @MaQuanNhanOut int OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
     SET @MaQuanNhanOut = NULL;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -4363,7 +4367,7 @@ BEGIN
            OR @TuLuc IS NULL
             THROW 51202, N'So hieu, ho ten va thoi diem cong tac la bat buoc.', 1;
 
-        IF @TuLuc > SYSDATETIME()
+        IF @TuLuc > GETDATE()
             THROW 51215, N'Ngay bat dau cong tac khong duoc nam trong tuong lai.', 1;
 
         IF NOT EXISTS (SELECT 1 FROM dbo.CapBac WHERE MaCapBac = @MaCapBac)
@@ -4395,28 +4399,27 @@ BEGIN
         VALUES (@MaTaiKhoan, 'THEM_QUAN_NHAN', 'QUAN_NHAN',
                 CONVERT(nvarchar(100), @MaQuanNhanOut), @SoHieu);
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Dieu chuyen: dong don vi cu, them don vi moi, trigger se chan khoang chong cheo. */
-CREATE OR ALTER PROCEDURE dbo.spDieuChuyenQuanNhan
+CREATE PROCEDURE dbo.spDieuChuyenQuanNhan
     @MaQuanNhan int,
     @MaDonViMoi int,
-    @ThoiDiem datetime2(0),
+    @ThoiDiem datetime,
     @MaTaiKhoan int
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -4433,7 +4436,7 @@ BEGIN
 
         IF @ThoiDiem IS NULL
             THROW 51206, N'Thoi diem dieu chuyen la bat buoc.', 1;
-        IF @ThoiDiem > SYSDATETIME()
+        IF @ThoiDiem > GETDATE()
             THROW 51216, N'Thoi diem dieu chuyen khong duoc nam trong tuong lai.', 1;
 
         IF NOT EXISTS (
@@ -4442,10 +4445,10 @@ BEGIN
         )
             THROW 51204, N'Don vi moi khong ton tai hoac da ngung hoat dong.', 1;
 
-        DECLARE @MaDonViCu int, @TuLucCu datetime2(0);
+        DECLARE @MaDonViCu int, @TuLucCu datetime;
 
         SELECT @MaDonViCu = MaDonVi, @TuLucCu = TuLuc
-        FROM dbo.QuaTrinhDonVi WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.QuaTrinhDonVi
         WHERE MaQuanNhan = @MaQuanNhan
           AND DenLuc IS NULL;
 
@@ -4485,19 +4488,19 @@ BEGIN
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (@MaTaiKhoan, 'DIEU_CHUYEN_DV', 'QUAN_NHAN',
                 CONVERT(nvarchar(100), @MaQuanNhan),
-                CONCAT(N'DV cu=', @MaDonViCu, N'; DV moi=', @MaDonViMoi));
+                N'DV cu=' + CONVERT(nvarchar(200), @MaDonViCu) + N'; DV moi=' + CONVERT(nvarchar(200), @MaDonViMoi));
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Danh sach quan nhan theo quyen QUAN_LY_QUAN_SO. */
-CREATE OR ALTER PROCEDURE dbo.spLayQuanNhanTrongPhamVi
+CREATE PROCEDURE dbo.spLayQuanNhanTrongPhamVi
     @MaTaiKhoan int,
     @MaDonVi int = NULL,
     @TuKhoa nvarchar(150) = NULL,
@@ -4543,16 +4546,21 @@ BEGIN
              OR q.HoTen LIKE @TuKhoa + N'%'
           )
     )
-    SELECT *, COUNT_BIG(1) OVER() AS TongSoDong
-    FROM KetQua
-    ORDER BY TenDonViHienTai, SoHieu
-    OFFSET (@PageNumber - 1) * @PageSize ROWS
-    FETCH NEXT @PageSize ROWS ONLY;
+, PhanTrang AS (
+        SELECT *, COUNT_BIG(1) OVER() AS TongSoDong,
+               ROW_NUMBER() OVER (ORDER BY TenDonViHienTai, SoHieu) AS RowNum
+        FROM KetQua
+    )
+    SELECT MaQuanNhan, SoHieu, HoTen, MaCapBac, TenCapBac, MaChucVu, TenChucVu,
+           HoatDong, MaDonViHienTai, KyHieuDonViHienTai, TenDonViHienTai, TuLucDonViHienTai, TongSoDong
+    FROM PhanTrang
+    WHERE RowNum BETWEEN ((@PageNumber - 1) * @PageSize + 1) AND (@PageNumber * @PageSize)
+    ORDER BY RowNum;
 END;
 GO
 
 /* Danh sach viec nho theo don vi duoc phep phan cong; mot dong moi viec nho. */
-CREATE OR ALTER PROCEDURE dbo.spLayViecNhoTrongPhamVi
+CREATE PROCEDURE dbo.spLayViecNhoTrongPhamVi
     @MaTaiKhoan int,
     @MaDonVi int = NULL,
     @MaCongViec int = NULL,
@@ -4578,33 +4586,38 @@ BEGIN
     IF @PageNumber < 1 OR @PageSize < 1 OR @PageSize > 200
         THROW 51217, N'Tham so phan trang viec nho khong hop le.', 1;
 
-    SELECT
-        vn.MaViecNho, vn.MaViecNhoCha, vn.MaCongViec, vn.MaDonVi,
-        dv.KyHieu AS KyHieuDonVi, dv.TenDonVi,
-        cv.SoCongViec, cv.TenCongViec,
-        vn.TenViecNho, vn.NoiDung, vn.BatDau, vn.KetThuc,
-        COUNT(pc.MaQuanNhan) AS SoQuanNhanDuocGiao,
-        COUNT_BIG(1) OVER() AS TongSoDong
-    FROM dbo.ViecNho vn
-    JOIN dbo.DonVi dv ON dv.MaDonVi = vn.MaDonVi
-    JOIN dbo.CongViec cv ON cv.MaCongViec = vn.MaCongViec
-    JOIN dbo.fnDonViTrongPhamVi(@MaTaiKhoan, 'PHAN_CONG') p
-      ON p.MaDonVi = vn.MaDonVi
-    LEFT JOIN dbo.PhanCongCaNhan pc ON pc.MaViecNho = vn.MaViecNho
-    WHERE (@MaDonVi IS NULL OR vn.MaDonVi = @MaDonVi)
-      AND (@MaCongViec IS NULL OR vn.MaCongViec = @MaCongViec)
-    GROUP BY
-        vn.MaViecNho, vn.MaViecNhoCha, vn.MaCongViec, vn.MaDonVi,
-        dv.KyHieu, dv.TenDonVi, cv.SoCongViec, cv.TenCongViec,
-        vn.TenViecNho, vn.NoiDung, vn.BatDau, vn.KetThuc
-    ORDER BY vn.BatDau, vn.MaViecNho
-    OFFSET (CONVERT(bigint, @PageNumber) - 1) * @PageSize ROWS
-    FETCH NEXT @PageSize ROWS ONLY;
+    WITH DanhSach AS (
+        SELECT
+            vn.MaViecNho, vn.MaViecNhoCha, vn.MaCongViec, vn.MaDonVi,
+            dv.KyHieu AS KyHieuDonVi, dv.TenDonVi,
+            cv.SoCongViec, cv.TenCongViec,
+            vn.TenViecNho, vn.NoiDung, vn.BatDau, vn.KetThuc,
+            COUNT(pc.MaQuanNhan) AS SoQuanNhanDuocGiao,
+            COUNT_BIG(1) OVER() AS TongSoDong,
+            ROW_NUMBER() OVER (ORDER BY vn.BatDau, vn.MaViecNho) AS RowNum
+        FROM dbo.ViecNho vn
+        JOIN dbo.DonVi dv ON dv.MaDonVi = vn.MaDonVi
+        JOIN dbo.CongViec cv ON cv.MaCongViec = vn.MaCongViec
+        JOIN dbo.fnDonViTrongPhamVi(@MaTaiKhoan, 'PHAN_CONG') p ON p.MaDonVi = vn.MaDonVi
+        LEFT JOIN dbo.PhanCongCaNhan pc ON pc.MaViecNho = vn.MaViecNho
+        WHERE (@MaDonVi IS NULL OR vn.MaDonVi = @MaDonVi)
+          AND (@MaCongViec IS NULL OR vn.MaCongViec = @MaCongViec)
+        GROUP BY
+            vn.MaViecNho, vn.MaViecNhoCha, vn.MaCongViec, vn.MaDonVi,
+            dv.KyHieu, dv.TenDonVi, cv.SoCongViec, cv.TenCongViec,
+            vn.TenViecNho, vn.NoiDung, vn.BatDau, vn.KetThuc
+    )
+    SELECT MaViecNho, MaViecNhoCha, MaCongViec, MaDonVi, KyHieuDonVi, TenDonVi,
+           SoCongViec, TenCongViec, TenViecNho, NoiDung, BatDau, KetThuc,
+           SoQuanNhanDuocGiao, TongSoDong
+    FROM DanhSach
+    WHERE RowNum BETWEEN ((@PageNumber - 1) * @PageSize + 1) AND (@PageNumber * @PageSize)
+    ORDER BY RowNum;
 END;
 GO
 
 /* Danh sach viec nho cua chinh quan nhan gan voi tai khoan dang nhap. */
-CREATE OR ALTER PROCEDURE dbo.spLayViecNhoCuaToi
+CREATE PROCEDURE dbo.spLayViecNhoCuaToi
     @MaTaiKhoan int,
     @ChiChuaBaoCao bit = 0,
     @PageNumber int = 1,
@@ -4628,29 +4641,38 @@ BEGIN
     IF @PageNumber < 1 OR @PageSize < 1 OR @PageSize > 200
         THROW 51218, N'Tham so phan trang viec cua toi khong hop le.', 1;
 
-    SELECT
-        MaViecNho, MaViecNhoCha, MaCongViec, MaDonVi,
-        KyHieuDonViChiaViec, TenDonViChiaViec,
-        SoCongViec, TenCongViec, TenViecNho, NoiDungViecNho,
-        BatDau, KetThuc, MaQuanNhan, SoHieu, HoTen, GiaoLuc,
-        MaDonViHienTai, TenDonViHienTai, MaBaoCaoCaNhan, LanBaoCao,
-        KetQua, LyDo, NoiDungBaoCao, ThucTeLuc, NhapLuc, TrangThaiBaoCao,
-        COUNT_BIG(1) OVER() AS TongSoDong
-    FROM dbo.vTienDoPhanCongCaNhan
-    WHERE MaQuanNhan = @MaQuanNhan
-      AND (@ChiChuaBaoCao = 0 OR MaBaoCaoCaNhan IS NULL)
-    ORDER BY BatDau, MaViecNho
-    OFFSET (CONVERT(bigint, @PageNumber) - 1) * @PageSize ROWS
-    FETCH NEXT @PageSize ROWS ONLY;
+    WITH DanhSach AS (
+        SELECT
+            MaViecNho, MaViecNhoCha, MaCongViec, MaDonVi,
+            KyHieuDonViChiaViec, TenDonViChiaViec,
+            SoCongViec, TenCongViec, TenViecNho, NoiDungViecNho,
+            BatDau, KetThuc, MaQuanNhan, SoHieu, HoTen, GiaoLuc,
+            MaDonViHienTai, TenDonViHienTai, MaBaoCaoCaNhan, LanBaoCao,
+            KetQua, LyDo, NoiDungBaoCao, ThucTeLuc, NhapLuc, TrangThaiBaoCao,
+            COUNT_BIG(1) OVER() AS TongSoDong,
+            ROW_NUMBER() OVER (ORDER BY BatDau, MaViecNho) AS RowNum
+        FROM dbo.vTienDoPhanCongCaNhan
+        WHERE MaQuanNhan = @MaQuanNhan
+          AND (@ChiChuaBaoCao = 0 OR MaBaoCaoCaNhan IS NULL)
+    )
+    SELECT MaViecNho, MaViecNhoCha, MaCongViec, MaDonVi,
+           KyHieuDonViChiaViec, TenDonViChiaViec,
+           SoCongViec, TenCongViec, TenViecNho, NoiDungViecNho,
+           BatDau, KetThuc, MaQuanNhan, SoHieu, HoTen, GiaoLuc,
+           MaDonViHienTai, TenDonViHienTai, MaBaoCaoCaNhan, LanBaoCao,
+           KetQua, LyDo, NoiDungBaoCao, ThucTeLuc, NhapLuc, TrangThaiBaoCao, TongSoDong
+    FROM DanhSach
+    WHERE RowNum BETWEEN ((@PageNumber - 1) * @PageSize + 1) AND (@PageNumber * @PageSize)
+    ORDER BY RowNum;
 END;
 GO
 
 /* Lich ban trong pham vi don vi ma tai khoan duoc phep phan cong. */
-CREATE OR ALTER PROCEDURE dbo.spLayLichBanTrongPhamVi
+CREATE PROCEDURE dbo.spLayLichBanTrongPhamVi
     @MaTaiKhoan int,
     @MaQuanNhan int = NULL,
-    @Tu datetime2(0) = NULL,
-    @Den datetime2(0) = NULL,
+    @Tu datetime = NULL,
+    @Den datetime = NULL,
     @PageNumber int = 1,
     @PageSize int = 50
 AS
@@ -4674,27 +4696,31 @@ BEGIN
     IF @Tu IS NOT NULL AND @Den IS NOT NULL AND @Tu >= @Den
         THROW 51220, N'Tu ngay phai nho hon den ngay.', 1;
 
-    SELECT
-        lb.MaLichBan, lb.MaQuanNhan, q.SoHieu, q.HoTen,
-        q.MaDonViHienTai, q.TenDonViHienTai,
-        lb.BatDau, lb.KetThuc, lb.LoaiBan, lb.LyDo,
-        lb.MaNguoiNhap, lb.NhapLuc,
-        COUNT_BIG(1) OVER() AS TongSoDong
-    FROM dbo.LichBan lb
-    JOIN dbo.vQuanNhanDonViHienTai q ON q.MaQuanNhan = lb.MaQuanNhan
-    JOIN dbo.fnDonViTrongPhamVi(@MaTaiKhoan, 'PHAN_CONG') p
-      ON p.MaDonVi = q.MaDonViHienTai
-    WHERE (@MaQuanNhan IS NULL OR lb.MaQuanNhan = @MaQuanNhan)
-      AND (@Tu IS NULL OR lb.KetThuc > @Tu)
-      AND (@Den IS NULL OR lb.BatDau < @Den)
-    ORDER BY lb.BatDau, q.SoHieu
-    OFFSET (CONVERT(bigint, @PageNumber) - 1) * @PageSize ROWS
-    FETCH NEXT @PageSize ROWS ONLY;
+    WITH DanhSach AS (
+        SELECT
+            lb.MaLichBan, lb.MaQuanNhan, q.SoHieu, q.HoTen,
+            q.MaDonViHienTai, q.TenDonViHienTai,
+            lb.BatDau, lb.KetThuc, lb.LoaiBan, lb.LyDo,
+            lb.MaNguoiNhap, lb.NhapLuc,
+            COUNT_BIG(1) OVER() AS TongSoDong,
+            ROW_NUMBER() OVER (ORDER BY lb.BatDau, q.SoHieu) AS RowNum
+        FROM dbo.LichBan lb
+        JOIN dbo.vQuanNhanDonViHienTai q ON q.MaQuanNhan = lb.MaQuanNhan
+        JOIN dbo.fnDonViTrongPhamVi(@MaTaiKhoan, 'PHAN_CONG') p ON p.MaDonVi = q.MaDonViHienTai
+        WHERE (@MaQuanNhan IS NULL OR lb.MaQuanNhan = @MaQuanNhan)
+          AND (@Tu IS NULL OR lb.KetThuc > @Tu)
+          AND (@Den IS NULL OR lb.BatDau < @Den)
+    )
+    SELECT MaLichBan, MaQuanNhan, SoHieu, HoTen, MaDonViHienTai, TenDonViHienTai,
+           BatDau, KetThuc, LoaiBan, LyDo, MaNguoiNhap, NhapLuc, TongSoDong
+    FROM DanhSach
+    WHERE RowNum BETWEEN ((@PageNumber - 1) * @PageSize + 1) AND (@PageNumber * @PageSize)
+    ORDER BY RowNum;
 END;
 GO
 
 /* Bao cao va lich su trong pham vi NOP_BAO_CAO. */
-CREATE OR ALTER PROCEDURE dbo.spLayBaoCaoCaNhanTrongPhamVi
+CREATE PROCEDURE dbo.spLayBaoCaoCaNhanTrongPhamVi
     @MaTaiKhoan int,
     @MaViecNho int = NULL,
     @MaQuanNhan int = NULL,
@@ -4736,17 +4762,22 @@ BEGIN
     ), DaLoc AS (
         SELECT * FROM BaoCaoTrongPhamVi WHERE @ChiLayMoiNhat = 0 OR ThuTuMoi = 1
     )
+, PhanTrang AS (
+        SELECT MaBaoCaoCaNhan, MaViecNho, TenViecNho, MaCongViec, MaDonViViecNho, MaQuanNhan, SoHieu, HoTen,
+               LanBaoCao, KetQua, LyDo, NoiDung, ThucTeLuc, MaNguoiNhap, NhapLuc,
+               COUNT_BIG(1) OVER() AS TongSoDong,
+               ROW_NUMBER() OVER (ORDER BY MaViecNho, MaQuanNhan, LanBaoCao DESC) AS RowNum
+        FROM DaLoc
+    )
     SELECT MaBaoCaoCaNhan, MaViecNho, TenViecNho, MaCongViec, MaDonViViecNho, MaQuanNhan, SoHieu, HoTen,
-           LanBaoCao, KetQua, LyDo, NoiDung, ThucTeLuc, MaNguoiNhap, NhapLuc,
-           COUNT_BIG(1) OVER() AS TongSoDong
-    FROM DaLoc
-    ORDER BY MaViecNho, MaQuanNhan, LanBaoCao DESC
-    OFFSET (CONVERT(bigint, @PageNumber) - 1) * @PageSize ROWS
-    FETCH NEXT @PageSize ROWS ONLY;
+           LanBaoCao, KetQua, LyDo, NoiDung, ThucTeLuc, MaNguoiNhap, NhapLuc, TongSoDong
+    FROM PhanTrang
+    WHERE RowNum BETWEEN ((@PageNumber - 1) * @PageSize + 1) AND (@PageNumber * @PageSize)
+    ORDER BY RowNum;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.spLayPhanCongCaNhanTrongPhamVi
+CREATE PROCEDURE dbo.spLayPhanCongCaNhanTrongPhamVi
     @MaTaiKhoan int,
     @MaViecNho int,
     @PageNumber int = 1,
@@ -4772,26 +4803,34 @@ BEGIN
     )
         THROW 51136, N'Viec nho khong ton tai trong pham vi phan cong cua tai khoan.', 1;
 
-    SELECT *, COUNT_BIG(1) OVER() AS TongSoDong
-    FROM dbo.vTienDoPhanCongCaNhan
-    WHERE MaViecNho = @MaViecNho
-    ORDER BY SoHieu, MaQuanNhan
-    OFFSET (CONVERT(bigint, @PageNumber) - 1) * @PageSize ROWS
-    FETCH NEXT @PageSize ROWS ONLY;
+    WITH DanhSach AS (
+        SELECT *, COUNT_BIG(1) OVER() AS TongSoDong,
+               ROW_NUMBER() OVER (ORDER BY SoHieu, MaQuanNhan) AS RowNum
+        FROM dbo.vTienDoPhanCongCaNhan
+        WHERE MaViecNho = @MaViecNho
+    )
+    SELECT MaViecNho, MaViecNhoCha, MaCongViec, MaDonVi,
+           KyHieuDonViChiaViec, TenDonViChiaViec,
+           SoCongViec, TenCongViec, TenViecNho, NoiDungViecNho,
+           BatDau, KetThuc, MaQuanNhan, SoHieu, HoTen, GiaoLuc,
+           MaDonViHienTai, TenDonViHienTai, MaBaoCaoCaNhan, LanBaoCao,
+           KetQua, LyDo, NoiDungBaoCao, ThucTeLuc, NhapLuc, TrangThaiBaoCao, TongSoDong
+    FROM DanhSach
+    WHERE RowNum BETWEEN ((@PageNumber - 1) * @PageSize + 1) AND (@PageNumber * @PageSize)
+    ORDER BY RowNum;
 END;
 GO
 
 /* Huy lich ban co kiem tra pham vi va ghi nhat ky truoc khi xoa. */
-CREATE OR ALTER PROCEDURE dbo.spHuyLichBan
+CREATE PROCEDURE dbo.spHuyLichBan
     @MaLichBan bigint,
     @MaTaiKhoan int
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -4804,7 +4843,7 @@ BEGIN
         DECLARE @MaQuanNhan int, @MaDonVi int, @LyDo nvarchar(500);
 
         SELECT @MaQuanNhan = lb.MaQuanNhan, @LyDo = lb.LyDo
-        FROM dbo.LichBan lb WITH (UPDLOCK, HOLDLOCK)
+        FROM dbo.LichBan lb
         WHERE lb.MaLichBan = @MaLichBan;
 
         IF @MaQuanNhan IS NULL
@@ -4827,27 +4866,26 @@ BEGIN
 
         DELETE FROM dbo.LichBan WHERE MaLichBan = @MaLichBan;
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Go phan cong chi khi chua co bao cao; neu da bao cao thi giu nguyen lich su. */
-CREATE OR ALTER PROCEDURE dbo.spHuyPhanCongCaNhan
+CREATE PROCEDURE dbo.spHuyPhanCongCaNhan
     @MaViecNho int,
     @MaQuanNhan int,
     @MaTaiKhoan int
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -4861,7 +4899,7 @@ BEGIN
 
         SELECT @MaDonVi = vn.MaDonVi
         FROM dbo.ViecNho vn
-        JOIN dbo.PhanCongCaNhan pc WITH (UPDLOCK, HOLDLOCK)
+        JOIN dbo.PhanCongCaNhan pc
           ON pc.MaViecNho = vn.MaViecNho
          AND pc.MaQuanNhan = @MaQuanNhan
         WHERE vn.MaViecNho = @MaViecNho;
@@ -4888,22 +4926,22 @@ BEGIN
 
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (@MaTaiKhoan, 'HUY_PHAN_CONG_CN', 'PHAN_CONG_CA_NHAN',
-                CONCAT(@MaViecNho, N':', @MaQuanNhan), N'Go phan cong');
+                CONVERT(nvarchar(200), @MaViecNho) + N':' + CONVERT(nvarchar(200), @MaQuanNhan), N'Go phan cong');
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
 GO
 
 /* Bao cao tu tai khoan ca nhan: MaQuanNhan duoc lay tu TaiKhoan, khong nhan tu form. */
-CREATE OR ALTER PROCEDURE dbo.spNopBaoCaoCuaToi
+CREATE PROCEDURE dbo.spNopBaoCaoCuaToi
     @MaTaiKhoan int,
     @MaViecNho int,
-    @ThucTeLuc datetime2(0),
+    @ThucTeLuc datetime,
     @KetQua varchar(20),
     @LyDo nvarchar(1000) = NULL,
     @NoiDung nvarchar(2000) = NULL,
@@ -4911,11 +4949,10 @@ CREATE OR ALTER PROCEDURE dbo.spNopBaoCaoCuaToi
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
     SET @MaBaoCaoCaNhanOut = NULL;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         DECLARE @MaQuanNhan int;
 
@@ -4941,7 +4978,7 @@ BEGIN
 
         IF NOT EXISTS (
             SELECT 1
-            FROM dbo.PhanCongCaNhan WITH (UPDLOCK, HOLDLOCK)
+            FROM dbo.PhanCongCaNhan
             WHERE MaViecNho = @MaViecNho
               AND MaQuanNhan = @MaQuanNhan
         )
@@ -4980,7 +5017,7 @@ BEGIN
             THROW 51103, N'Cong viec chua duoc phe duyet hoac lich khong con hieu luc.', 1;
 
         DECLARE @Lan int;
-        SELECT @Lan = ISNULL(MAX(LanBaoCao), 0) + 1
+        SELECT @Lan = (CASE WHEN MAX(LanBaoCao) IS NOT NULL THEN MAX(LanBaoCao) ELSE 0 END) + 1
         FROM dbo.BaoCaoCaNhan
         WHERE MaViecNho = @MaViecNho
           AND MaQuanNhan = @MaQuanNhan;
@@ -4996,13 +5033,13 @@ BEGIN
 
         INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
         VALUES (@MaTaiKhoan, 'NOP_BAO_CAO_CN', 'PHAN_CONG_CA_NHAN',
-                CONCAT(@MaViecNho, N':', @MaQuanNhan),
-                CONCAT(N'Lan ', @Lan, N' - ', @KetQua));
+                CONVERT(nvarchar(200), @MaViecNho) + N':' + CONVERT(nvarchar(200), @MaQuanNhan),
+                N'Lan ' + CONVERT(nvarchar(200), @Lan) + N' - ' + CONVERT(nvarchar(200), @KetQua));
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -5088,11 +5125,11 @@ BEGIN
     INSERT INTO @TongHopDaiDoi (MaDonVi, KyHieu, TenDonVi, QuanSo, ViecChuTri, ViecPhoiHop, DaHoanThanh, ChuaBaoCao)
     VALUES (
         @MaDaiDoi, @KyHieu, @TenDaiDoi,
-        ISNULL(@QuanSo, 0),
-        ISNULL(@ViecChuTri, 0),
-        ISNULL(@ViecPhoiHop, 0),
-        ISNULL(@DaHoanThanh, 0),
-        ISNULL(@ChuaBaoCao, 0)
+        (CASE WHEN @QuanSo IS NOT NULL THEN @QuanSo ELSE 0 END),
+        (CASE WHEN @ViecChuTri IS NOT NULL THEN @ViecChuTri ELSE 0 END),
+        (CASE WHEN @ViecPhoiHop IS NOT NULL THEN @ViecPhoiHop ELSE 0 END),
+        (CASE WHEN @DaHoanThanh IS NOT NULL THEN @DaHoanThanh ELSE 0 END),
+        (CASE WHEN @ChuaBaoCao IS NOT NULL THEN @ChuaBaoCao ELSE 0 END)
     );
 
     FETCH NEXT FROM cur_TongHopPhanCongDonVi INTO @MaDaiDoi, @KyHieu, @TenDaiDoi;
@@ -5108,14 +5145,14 @@ GO
 
 /* Con tro 2: Ra soat cac phan cong don vi da qua han nhung chua bao cao HOAN_THANH. */
 DECLARE @SoCV nvarchar(30), @TenCV nvarchar(250), @TenDV nvarchar(200);
-DECLARE @VaiTro varchar(10), @HanKetThuc datetime2(0), @TrangThaiBC varchar(20);
+DECLARE @VaiTro varchar(10), @HanKetThuc datetime, @TrangThaiBC varchar(20);
 
 DECLARE @DanhSachDonDoc TABLE (
     SoCongViec nvarchar(30),
     TenCongViec nvarchar(250),
     TenDonVi nvarchar(200),
     VaiTro varchar(10),
-    HanKetThuc datetime2(0),
+    HanKetThuc datetime,
     TrangThaiBC varchar(20),
     SoNgayTre int
 );
@@ -5125,7 +5162,7 @@ DECLARE cur_KiemTraTienDoBaoCaoTapThe CURSOR LOCAL FAST_FORWARD FOR
         SoCongViec, TenCongViec, TenDonViNhan,
         VaiTro, KetThucCongViec, TrangThaiBaoCao
     FROM dbo.vTienDoPhanCongDonVi
-    WHERE KetThucCongViec < SYSUTCDATETIME()
+    WHERE KetThucCongViec < GETDATE()
       AND TrangThaiBaoCao <> 'HOAN_THANH'
     ORDER BY KetThucCongViec ASC;
 
@@ -5138,7 +5175,7 @@ BEGIN
     INSERT INTO @DanhSachDonDoc (SoCongViec, TenCongViec, TenDonVi, VaiTro, HanKetThuc, TrangThaiBC, SoNgayTre)
     VALUES (
         @SoCV, @TenCV, @TenDV, @VaiTro, @HanKetThuc, @TrangThaiBC,
-        DATEDIFF(DAY, @HanKetThuc, SYSUTCDATETIME())
+        DATEDIFF(DAY, @HanKetThuc, GETDATE())
     );
 
     FETCH NEXT FROM cur_KiemTraTienDoBaoCaoTapThe
@@ -5482,10 +5519,9 @@ CREATE PROCEDURE dbo.spTaoTaiKhoan
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -5553,10 +5589,10 @@ BEGIN
             N'QN=' + CONVERT(nvarchar(20), @MaQuanNhan) + N' | User=' + LTRIM(RTRIM(@TenDangNhap))
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -5569,10 +5605,9 @@ CREATE PROCEDURE dbo.spCapNhatTrangThaiTaiKhoan
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -5641,10 +5676,10 @@ BEGIN
             N'Khoa=' + CONVERT(nvarchar(10), @Khoa)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -5657,10 +5692,9 @@ CREATE PROCEDURE dbo.spDoiMatKhauTaiKhoan
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -5729,10 +5763,10 @@ BEGIN
             NULL
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -5747,10 +5781,9 @@ CREATE PROCEDURE dbo.spCapQuyen
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -5818,10 +5851,10 @@ BEGIN
             N'BaoGomCapDuoi=' + CONVERT(nvarchar(10), CASE WHEN @BaoGomCapDuoi IS NOT NULL THEN @BaoGomCapDuoi ELSE 0 END)
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -5835,10 +5868,9 @@ CREATE PROCEDURE dbo.spThuHoiQuyen
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     BEGIN TRY
-        BEGIN TRAN;
+        BEGIN TRANSACTION;
 
         IF NOT EXISTS (
             SELECT 1
@@ -5900,10 +5932,10 @@ BEGIN
             NULL
         );
 
-        COMMIT;
+        COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        ROLLBACK TRANSACTION;
         THROW;
     END CATCH
 END;
@@ -6178,18 +6210,19 @@ SELECT
     (SELECT COUNT(*) FROM dbo.QuanNhan) AS TongQuanNhan;
 GO
 
-GO
+-- ==========================================================
+-- PHAN 2: DU LIEU MAU WORKFLOW (SeedWorkflow.sql)
+-- ==========================================================
 SET NOCOUNT ON;
-SET XACT_ABORT ON;
 GO
 
-USE [QLKeHoachCongTac];
+USE QLKeHoachCongTac;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.TaiKhoan WHERE TenDangNhap = N'tieudoan1')
 BEGIN
 BEGIN TRY
-    BEGIN TRAN;
+    BEGIN TRANSACTION;
 
     DECLARE @dvD1   int = (SELECT MaDonVi FROM dbo.DonVi WHERE KyHieu = N'd1');
     DECLARE @dvC157 int = (SELECT MaDonVi FROM dbo.DonVi WHERE KyHieu = N'c157');
@@ -6438,10 +6471,10 @@ BEGIN TRY
         (@tkD1, '2026-12-01 09:00:00', 'DUYET', 'HO_SO', CONVERT(nvarchar(100), @hs1), N'Phê duyệt Kế hoạch công tác tháng 12/2026'),
         (@tkD1, '2026-12-09 15:30:00', 'DUYET', 'HO_SO', CONVERT(nvarchar(100), @hs6), N'Phê duyệt công việc đột xuất đón đoàn kiểm tra Học viện');
 
-    COMMIT;
+    COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH
-    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    ROLLBACK TRANSACTION;
     THROW;
 END CATCH;
 END;
