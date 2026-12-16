@@ -483,6 +483,51 @@ CREATE TABLE dbo.LichSuSaoLuu (
 );
 GO
 
+
+/* 1.10. Phan he De xuat kien nghi (schema dexuat: 2 bang vat ly + 3 chi muc) */
+IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'dexuat')
+    EXEC(N'CREATE SCHEMA dexuat AUTHORIZATION dbo;');
+GO
+
+CREATE TABLE dexuat.DeXuatKienNghi (
+    MaDeXuat        bigint IDENTITY(1,1) CONSTRAINT PK_DeXuatKienNghi PRIMARY KEY,
+    MaDonViDeXuat   int            NOT NULL,
+    MaNguoiDeXuat   int            NOT NULL,
+    MaDonViNhan     int            NOT NULL,
+    NoiDungDeXuat   nvarchar(2000) NOT NULL,
+    ThoiDiemDeXuat  datetime       NOT NULL CONSTRAINT DF_DXKN_Luc DEFAULT (GETDATE()),
+    TrangThai       varchar(10)    NOT NULL CONSTRAINT DF_DXKN_TrangThai DEFAULT ('MOI'),
+    MaNguoiXuLy     int            NULL,
+    ThoiDiemXuLy    datetime       NULL,
+    YKienXuLy       nvarchar(2000) NULL,
+    CONSTRAINT FK_DXKN_DVDeXuat  FOREIGN KEY (MaDonViDeXuat) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_DXKN_NguoiDX   FOREIGN KEY (MaNguoiDeXuat) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT FK_DXKN_DVNhan    FOREIGN KEY (MaDonViNhan)   REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_DXKN_NguoiXL   FOREIGN KEY (MaNguoiXuLy)   REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT CK_DXKN_NoiDung   CHECK (LEN(LTRIM(RTRIM(NoiDungDeXuat))) > 0),
+    CONSTRAINT CK_DXKN_TrangThai CHECK (TrangThai IN ('MOI', 'DUYET', 'TUCHOI'))
+);
+CREATE INDEX IX_DXKN_ThoiDiem ON dexuat.DeXuatKienNghi (ThoiDiemDeXuat DESC, MaDeXuat DESC);
+CREATE INDEX IX_DXKN_TrangThai ON dexuat.DeXuatKienNghi (TrangThai, MaDonViDeXuat);
+
+CREATE TABLE dexuat.LichSuXuLyDeXuat (
+    MaLichSu     bigint IDENTITY(1,1) CONSTRAINT PK_LichSuXuLyDeXuat PRIMARY KEY,
+    MaDeXuat     bigint         NOT NULL,
+    SoBuoc       int            NOT NULL,
+    MaDonViXuLy  int            NOT NULL,
+    MaNguoiXuLy  int            NOT NULL,
+    HanhDong     varchar(10)    NOT NULL,
+    ThoiDiem     datetime       NOT NULL CONSTRAINT DF_LSXLDX_Luc DEFAULT (GETDATE()),
+    YKien        nvarchar(2000) NULL,
+    CONSTRAINT FK_LSXLDX_DX    FOREIGN KEY (MaDeXuat)    REFERENCES dexuat.DeXuatKienNghi (MaDeXuat),
+    CONSTRAINT FK_LSXLDX_DV    FOREIGN KEY (MaDonViXuLy) REFERENCES dbo.DonVi (MaDonVi),
+    CONSTRAINT FK_LSXLDX_Nguoi FOREIGN KEY (MaNguoiXuLy) REFERENCES dbo.TaiKhoan (MaTaiKhoan),
+    CONSTRAINT UQ_LSXLDX_Buoc  UNIQUE (MaDeXuat, SoBuoc),
+    CONSTRAINT CK_LSXLDX_HD    CHECK (HanhDong IN ('DUYET', 'TUCHOI'))
+);
+CREATE INDEX IX_LSXLDX_ThoiDiem ON dexuat.LichSuXuLyDeXuat (ThoiDiem DESC, MaLichSu DESC);
+GO
+
 /* ============================================================================
    PHAN 2. TRIGGER RANG BUOC NGHIEP VU VA BAT BIEN DU LIEU (DA DONG)
    ============================================================================ */
@@ -938,6 +983,19 @@ BEGIN
 
     IF @CoLoi = 1
         THROW 51021, N'Chuoi chia nho cong viec khong duoc tao chu trinh.', 1;
+END;
+GO
+
+
+/* 2.5. Trigger bao ve tinh bat bien cua bang dexuat.LichSuXuLyDeXuat */
+CREATE TRIGGER dexuat.TR_LSXLDX_ChiThem
+ON dexuat.LichSuXuLyDeXuat
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM deleted)
+        THROW 51007, N'LichSuXuLyDeXuat chi cho phep them moi, khong duoc sua hoac xoa.', 1;
 END;
 GO
 
@@ -3315,10 +3373,10 @@ GO
 
 /* Tong hop so luong doi tuong va quan so sau khi khoi tao */
 SELECT
-    (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo')) AS SoBang,
+    (SELECT COUNT(*) FROM sys.tables WHERE schema_id IN (SCHEMA_ID('dbo'), SCHEMA_ID('dexuat'))) AS SoBang,
     (SELECT COUNT(*) FROM sys.triggers WHERE parent_class = 1) AS SoTrigger,
     (SELECT COUNT(*) FROM sys.views WHERE schema_id = SCHEMA_ID('dbo')) AS SoView,
-    (SELECT COUNT(*) FROM sys.procedures WHERE schema_id = SCHEMA_ID('dbo')) AS SoThuTuc,
+    (SELECT COUNT(*) FROM sys.procedures WHERE schema_id IN (SCHEMA_ID('dbo'), SCHEMA_ID('dexuat'))) AS SoThuTuc,
     (SELECT COUNT(*) FROM dbo.DonVi) AS TongDonVi,
     (SELECT COUNT(*) FROM dbo.QuanNhan) AS TongQuanNhan;
 GO
@@ -6184,6 +6242,364 @@ BEGIN
 END;
 GO
 
+
+/* ============================================================================
+   PHAN 9.4. THU TUC QUAN LY DE XUAT KIEN NGHI (schema dexuat)
+   ============================================================================ */
+
+CREATE PROCEDURE dexuat.spLayThongTinTaiKhoanHienTai
+    @TenDangNhap nvarchar(100)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT TOP (1)
+        tk.MaTaiKhoan,
+        tk.TenDangNhap,
+        qn.HoTen,
+        dv.MaDonVi,
+        dv.KyHieu,
+        dv.TenDonVi,
+        dv.CapDonVi,
+        dv.MaDonViCha,
+        CASE WHEN dvCha.TenDonVi IS NOT NULL THEN dvCha.TenDonVi ELSE N'' END AS TenDonViCha
+    FROM dbo.TaiKhoan tk
+    JOIN dbo.QuanNhan qn           ON qn.MaQuanNhan = tk.MaQuanNhan
+    LEFT JOIN dbo.QuaTrinhDonVi qt ON qt.MaQuanNhan = qn.MaQuanNhan AND qt.DenLuc IS NULL
+    LEFT JOIN dbo.DonVi dv         ON dv.MaDonVi = qt.MaDonVi
+    LEFT JOIN dbo.DonVi dvCha      ON dvCha.MaDonVi = dv.MaDonViCha
+    WHERE tk.TenDangNhap = @TenDangNhap
+      AND tk.Khoa = 0
+      AND qn.HoatDong = 1;
+END;
+GO
+
+CREATE PROCEDURE dexuat.spGuiDeXuatKienNghi
+    @TenDangNhap   nvarchar(100),
+    @NoiDungDeXuat nvarchar(2000),
+    @MaDeXuatOut   bigint = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @MaTaiKhoan int;
+        DECLARE @MaDonVi int;
+        DECLARE @CapDonVi varchar(10);
+        DECLARE @MaDonViCha int;
+
+        SELECT TOP (1)
+            @MaTaiKhoan = tk.MaTaiKhoan,
+            @MaDonVi    = dv.MaDonVi,
+            @CapDonVi   = dv.CapDonVi,
+            @MaDonViCha = dv.MaDonViCha
+        FROM dbo.TaiKhoan tk
+        JOIN dbo.QuanNhan qn      ON qn.MaQuanNhan = tk.MaQuanNhan
+        JOIN dbo.QuaTrinhDonVi qt ON qt.MaQuanNhan = qn.MaQuanNhan AND qt.DenLuc IS NULL
+        JOIN dbo.DonVi dv         ON dv.MaDonVi = qt.MaDonVi
+        WHERE tk.TenDangNhap = @TenDangNhap
+          AND tk.Khoa = 0
+          AND qn.HoatDong = 1;
+
+        IF @MaTaiKhoan IS NULL
+            THROW 51200, N'Tai khoan dang nhap khong hop le hoac da bi khoa.', 1;
+
+        IF @CapDonVi = 'TIEUDOAN' OR @MaDonViCha IS NULL
+            THROW 51201, N'Tai khoan cap Tieu doan khong su dung chuc nang De xuat kien nghi.', 1;
+
+        IF @NoiDungDeXuat IS NULL OR LEN(LTRIM(RTRIM(@NoiDungDeXuat))) = 0
+            THROW 51202, N'Vui long nhap noi dung y kien de xuat.', 1;
+
+        INSERT INTO dexuat.DeXuatKienNghi (MaDonViDeXuat, MaNguoiDeXuat, MaDonViNhan, NoiDungDeXuat, TrangThai)
+        VALUES (@MaDonVi, @MaTaiKhoan, @MaDonViCha, LTRIM(RTRIM(@NoiDungDeXuat)), 'MOI');
+
+        SET @MaDeXuatOut = CONVERT(bigint, SCOPE_IDENTITY());
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            'DE_XUAT',
+            'DE_XUAT_KIEN_NGHI',
+            CONVERT(nvarchar(100), @MaDeXuatOut),
+            LEFT(LTRIM(RTRIM(@NoiDungDeXuat)), 200)
+        );
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE PROCEDURE dexuat.spLayDanhSachDeXuatKienNghi
+    @TrangThai          varchar(10)   = 'ALL',
+    @TenDangNhapHienTai nvarchar(100) = NULL,
+    @Trang              int           = 1,
+    @KichThuoc          int           = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @Trang IS NULL OR @Trang < 1 SET @Trang = 1;
+    IF @KichThuoc IS NULL OR @KichThuoc < 1 SET @KichThuoc = 20;
+    IF @TrangThai IS NULL OR @TrangThai = '' SET @TrangThai = 'ALL';
+
+    DECLARE @TuDong int = (@Trang - 1) * @KichThuoc + 1;
+    DECLARE @DenDong int = @Trang * @KichThuoc;
+
+    DECLARE @MaDonViNguoiXem int = NULL;
+    DECLARE @CapDonViNguoiXem varchar(10) = NULL;
+    IF @TenDangNhapHienTai IS NOT NULL
+    BEGIN
+        SELECT TOP (1)
+            @MaDonViNguoiXem  = dv.MaDonVi,
+            @CapDonViNguoiXem = dv.CapDonVi
+        FROM dbo.TaiKhoan tk
+        JOIN dbo.QuanNhan qn      ON qn.MaQuanNhan = tk.MaQuanNhan
+        JOIN dbo.QuaTrinhDonVi qt ON qt.MaQuanNhan = qn.MaQuanNhan AND qt.DenLuc IS NULL
+        JOIN dbo.DonVi dv         ON dv.MaDonVi = qt.MaDonVi
+        WHERE tk.TenDangNhap = @TenDangNhapHienTai
+          AND tk.Khoa = 0
+          AND qn.HoatDong = 1;
+    END;
+
+    WITH DanhSachLoc AS (
+        SELECT
+            d.MaDeXuat,
+            dvNguon.KyHieu AS DonViDeXuat,
+            dvNguon.CapDonVi AS CapDonViDeXuat,
+            d.NoiDungDeXuat,
+            d.ThoiDiemDeXuat,
+            CONVERT(varchar(10), d.ThoiDiemDeXuat, 103) + ' ' + CONVERT(varchar(5), d.ThoiDiemDeXuat, 108) AS ThoiDiemDeXuatHienThi,
+            CASE
+                WHEN qnNhan.HoTen + N' (' + cvNhan.TenChucVu + N')' IS NOT NULL THEN qnNhan.HoTen + N' (' + cvNhan.TenChucVu + N')'
+                WHEN tkNhan.TenDangNhap IS NOT NULL THEN tkNhan.TenDangNhap
+                WHEN dvNhan.TenDonVi IS NOT NULL THEN dvNhan.TenDonVi
+                ELSE N''
+            END AS NguoiTiepNhan,
+            d.TrangThai,
+            CASE WHEN d.YKienXuLy IS NOT NULL THEN d.YKienXuLy ELSE N'' END AS YKienXuLy,
+            CAST(
+                CASE
+                    WHEN @CapDonViNguoiXem = 'TIEUDOAN' THEN 1
+                    WHEN @CapDonViNguoiXem = 'DAIDOI' AND dvNguon.CapDonVi = 'LOPCN' AND dvNguon.MaDonViCha = @MaDonViNguoiXem THEN 1
+                    ELSE 0
+                END
+            AS bit) AS CoQuyenXuLy,
+            COUNT(*) OVER() AS TongBanGhi,
+            ROW_NUMBER() OVER (ORDER BY d.ThoiDiemDeXuat DESC, d.MaDeXuat DESC) AS RowNum
+        FROM dexuat.DeXuatKienNghi d
+        JOIN dbo.DonVi dvNguon ON dvNguon.MaDonVi = d.MaDonViDeXuat
+        JOIN dbo.DonVi dvNhan  ON dvNhan.MaDonVi  = d.MaDonViNhan
+        LEFT JOIN (
+            SELECT
+                qt.MaDonVi,
+                tk.MaTaiKhoan,
+                ROW_NUMBER() OVER (PARTITION BY qt.MaDonVi ORDER BY tk.MaTaiKhoan) AS rn
+            FROM dbo.TaiKhoan tk
+            JOIN dbo.QuanNhan q       ON q.MaQuanNhan = tk.MaQuanNhan AND q.HoatDong = 1
+            JOIN dbo.QuaTrinhDonVi qt ON qt.MaQuanNhan = q.MaQuanNhan AND qt.DenLuc IS NULL
+            WHERE tk.Khoa = 0
+        ) nguoiNhan ON nguoiNhan.MaDonVi = d.MaDonViNhan AND nguoiNhan.rn = 1
+        LEFT JOIN dbo.TaiKhoan tkNhan ON tkNhan.MaTaiKhoan = nguoiNhan.MaTaiKhoan
+        LEFT JOIN dbo.QuanNhan qnNhan ON qnNhan.MaQuanNhan = tkNhan.MaQuanNhan
+        LEFT JOIN dbo.ChucVu cvNhan   ON cvNhan.MaChucVu   = qnNhan.MaChucVu
+        WHERE (@TrangThai = 'ALL' OR d.TrangThai = @TrangThai)
+    )
+    SELECT
+        MaDeXuat,
+        DonViDeXuat,
+        CapDonViDeXuat,
+        NoiDungDeXuat,
+        ThoiDiemDeXuat,
+        ThoiDiemDeXuatHienThi,
+        NguoiTiepNhan,
+        TrangThai,
+        YKienXuLy,
+        CoQuyenXuLy,
+        TongBanGhi
+    FROM DanhSachLoc
+    WHERE RowNum BETWEEN @TuDong AND @DenDong
+    ORDER BY RowNum ASC;
+END;
+GO
+
+CREATE PROCEDURE dexuat.spXuLyDeXuatKienNghi
+    @MaDeXuat    bigint,
+    @TenDangNhap nvarchar(100),
+    @HanhDong    varchar(10),
+    @YKien       nvarchar(2000) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF @HanhDong NOT IN ('DUYET', 'TUCHOI')
+            THROW 51205, N'Hanh dong xu ly chi duoc la DUYET hoac TUCHOI.', 1;
+
+        DECLARE @MaTaiKhoan int;
+        DECLARE @MaDonViXuLy int;
+        DECLARE @CapDonViXuLy varchar(10);
+
+        SELECT TOP (1)
+            @MaTaiKhoan   = tk.MaTaiKhoan,
+            @MaDonViXuLy  = dv.MaDonVi,
+            @CapDonViXuLy = dv.CapDonVi
+        FROM dbo.TaiKhoan tk
+        JOIN dbo.QuanNhan qn      ON qn.MaQuanNhan = tk.MaQuanNhan
+        JOIN dbo.QuaTrinhDonVi qt ON qt.MaQuanNhan = qn.MaQuanNhan AND qt.DenLuc IS NULL
+        JOIN dbo.DonVi dv         ON dv.MaDonVi = qt.MaDonVi
+        WHERE tk.TenDangNhap = @TenDangNhap
+          AND tk.Khoa = 0
+          AND qn.HoatDong = 1;
+
+        IF @MaTaiKhoan IS NULL
+            THROW 51200, N'Tai khoan xu ly khong hop le hoac da bi khoa.', 1;
+
+        DECLARE @CapDonViDeXuat varchar(10);
+        DECLARE @MaDonViChaDeXuat int;
+        SELECT
+            @CapDonViDeXuat   = dv.CapDonVi,
+            @MaDonViChaDeXuat = dv.MaDonViCha
+        FROM dexuat.DeXuatKienNghi d
+        JOIN dbo.DonVi dv ON dv.MaDonVi = d.MaDonViDeXuat
+        WHERE d.MaDeXuat = @MaDeXuat;
+
+        IF @CapDonViDeXuat IS NULL
+            THROW 51206, N'De xuat kien nghi khong ton tai.', 1;
+
+        IF @CapDonViXuLy = 'LOPCN'
+            THROW 51203, N'Tai khoan cap Lop khong co quyen phe duyet hoac thay doi trang thai.', 1;
+
+        IF @CapDonViXuLy = 'DAIDOI' AND (@CapDonViDeXuat <> 'LOPCN' OR @MaDonViChaDeXuat <> @MaDonViXuLy)
+            THROW 51204, N'Tai khoan cap Dai doi chi duoc phep phe duyet/tu choi de xuat cua cap Lop truc thuoc Dai doi minh.', 1;
+
+        UPDATE dexuat.DeXuatKienNghi
+        SET TrangThai    = @HanhDong,
+            MaNguoiXuLy  = @MaTaiKhoan,
+            ThoiDiemXuLy = GETDATE(),
+            YKienXuLy    = CASE WHEN @YKien IS NOT NULL THEN LTRIM(RTRIM(@YKien)) ELSE N'' END
+        WHERE MaDeXuat = @MaDeXuat;
+
+        DECLARE @SoBuoc int;
+        SELECT @SoBuoc = CASE WHEN MAX(SoBuoc) IS NOT NULL THEN MAX(SoBuoc) ELSE 0 END + 1
+        FROM dexuat.LichSuXuLyDeXuat
+        WHERE MaDeXuat = @MaDeXuat;
+
+        INSERT INTO dexuat.LichSuXuLyDeXuat (MaDeXuat, SoBuoc, MaDonViXuLy, MaNguoiXuLy, HanhDong, ThoiDiem, YKien)
+        VALUES (
+            @MaDeXuat,
+            @SoBuoc,
+            @MaDonViXuLy,
+            @MaTaiKhoan,
+            @HanhDong,
+            GETDATE(),
+            CASE WHEN @YKien IS NOT NULL THEN LTRIM(RTRIM(@YKien)) ELSE N'' END
+        );
+
+        INSERT INTO dbo.NhatKyThaoTac (MaTaiKhoan, LoaiThaoTac, DoiTuong, MaDoiTuong, ChiTiet)
+        VALUES (
+            @MaTaiKhoan,
+            @HanhDong,
+            'DE_XUAT_KIEN_NGHI',
+            CONVERT(nvarchar(100), @MaDeXuat),
+            CASE WHEN @YKien IS NOT NULL THEN LEFT(LTRIM(RTRIM(@YKien)), 200) ELSE N'' END
+        );
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+CREATE PROCEDURE dexuat.spLayLichSuDeXuatKienNghi
+    @TrangThai varchar(10) = 'ALL',
+    @MaDeXuat  bigint      = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @TrangThai IS NULL OR @TrangThai = '' SET @TrangThai = 'ALL';
+
+    SELECT
+        l.SoBuoc,
+        dvNguon.KyHieu AS DonViDeXuat,
+        CASE
+            WHEN qn.HoTen + N' (' + cv.TenChucVu + N')' IS NOT NULL THEN qn.HoTen + N' (' + cv.TenChucVu + N')'
+            ELSE tk.TenDangNhap
+        END AS NguoiXuLy,
+        d.NoiDungDeXuat AS YKienDeXuat,
+        l.HanhDong,
+        l.ThoiDiem,
+        CASE WHEN l.YKien IS NOT NULL THEN l.YKien ELSE N'' END AS YKienXuLy
+    FROM dexuat.LichSuXuLyDeXuat l
+    JOIN dexuat.DeXuatKienNghi d ON d.MaDeXuat = l.MaDeXuat
+    JOIN dbo.DonVi dvNguon       ON dvNguon.MaDonVi = d.MaDonViDeXuat
+    JOIN dbo.TaiKhoan tk         ON tk.MaTaiKhoan = l.MaNguoiXuLy
+    LEFT JOIN dbo.QuanNhan qn    ON qn.MaQuanNhan = tk.MaQuanNhan
+    LEFT JOIN dbo.ChucVu cv      ON cv.MaChucVu   = qn.MaChucVu
+    WHERE (@MaDeXuat IS NULL OR l.MaDeXuat = @MaDeXuat)
+      AND (@TrangThai = 'ALL' OR l.HanhDong = @TrangThai)
+    ORDER BY l.ThoiDiem DESC, l.MaLichSu DESC;
+END;
+GO
+
+/* Bo sung tai khoan dai dien cho 31 lop chuyen nganh (LOPCN) bang Cursor (BG11) */
+DECLARE @maDV_Lop int, @khLop nvarchar(30), @uLop nvarchar(100), @maQN_Lop int;
+DECLARE curAllLop CURSOR FOR
+    SELECT MaDonVi, KyHieu FROM dbo.DonVi WHERE CapDonVi = 'LOPCN' AND HoatDong = 1 ORDER BY MaDonVi;
+OPEN curAllLop;
+FETCH NEXT FROM curAllLop INTO @maDV_Lop, @khLop;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    SET @uLop = N'lop.' + LOWER(@khLop);
+    IF NOT EXISTS (SELECT 1 FROM dbo.TaiKhoan WHERE TenDangNhap = @uLop)
+    BEGIN
+        SET @maQN_Lop = NULL;
+        SELECT TOP (1) @maQN_Lop = qn.MaQuanNhan
+        FROM dbo.QuanNhan qn
+        JOIN dbo.QuaTrinhDonVi qt ON qt.MaQuanNhan = qn.MaQuanNhan AND qt.DenLuc IS NULL
+        WHERE qt.MaDonVi = @maDV_Lop AND qn.HoatDong = 1
+          AND NOT EXISTS (SELECT 1 FROM dbo.TaiKhoan t WHERE t.MaQuanNhan = qn.MaQuanNhan)
+        ORDER BY qn.MaQuanNhan;
+
+        IF @maQN_Lop IS NOT NULL
+            INSERT INTO dbo.TaiKhoan (MaQuanNhan, TenDangNhap, MatKhauBam, Khoa)
+            VALUES (@maQN_Lop, @uLop, N'123456', 0);
+    END;
+    FETCH NEXT FROM curAllLop INTO @maDV_Lop, @khLop;
+END;
+CLOSE curAllLop;
+DEALLOCATE curAllLop;
+GO
+
+/* Du lieu mau ban dau cho bang dexuat.DeXuatKienNghi */
+IF NOT EXISTS (SELECT 1 FROM dexuat.DeXuatKienNghi)
+BEGIN
+    DECLARE @dx1 bigint, @dx2 bigint, @dx3 bigint, @dx4 bigint, @dx5 bigint, @dx6 bigint, @dx7 bigint, @dx8 bigint;
+
+    EXEC dexuat.spGuiDeXuatKienNghi N'lop.c157-ktpm',  N'Đề xuất cấp thêm thiết bị thực hành mô phỏng mạng cho lớp c157-KTPM.', @dx1 OUTPUT;
+    EXEC dexuat.spGuiDeXuatKienNghi N'lop.c158-cntt',  N'Đề xuất bố trí thêm 02 giờ tự học buổi tối tại phòng máy tính phục vụ ôn thi kết thúc học phần Cơ sở dữ liệu.', @dx2 OUTPUT;
+    EXEC dexuat.spGuiDeXuatKienNghi N'lop.c158-cntt',  N'Kiến nghị bổ sung thêm bảng trắng và bút viết bảng cho phòng sinh hoạt chung của lớp c158-CNTT.', @dx3 OUTPUT;
+    EXEC dexuat.spXuLyDeXuatKienNghi @dx3, N'daidoi158', 'DUYET', N'Nhất trí đề xuất, Đại đội 158 sẽ cấp phát trong tuần này.';
+    EXEC dexuat.spGuiDeXuatKienNghi N'lop.c159-cntt1', N'Kiến nghị sửa chữa quạt trần và bóng đèn tại phòng học tự quản của lớp c159-CNTT1.', @dx4 OUTPUT;
+    EXEC dexuat.spGuiDeXuatKienNghi N'lop.c160-cntt1', N'Đề xuất tổ chức buổi trao đổi kinh nghiệm ôn thi giữa các học viên lớp c160-CNTT1.', @dx5 OUTPUT;
+    EXEC dexuat.spGuiDeXuatKienNghi N'lop.c160-cntt2', N'Đề xuất mượn phòng máy tính ngoài giờ để nhóm lớp c160-CNTT2 hoàn thiện đồ án môn Cơ sở dữ liệu.', @dx6 OUTPUT;
+    EXEC dexuat.spGuiDeXuatKienNghi N'daidoi158',      N'Đề nghị phê duyệt kế hoạch tổ chức giao lưu bóng chuyền giữa Đại đội 158 và Đại đội 159 vào chiều thứ Bảy.', @dx7 OUTPUT;
+    EXEC dexuat.spGuiDeXuatKienNghi N'daidoi159',      N'Đề xuất thay thế hệ thống đèn chiếu sáng hành lang tầng 2 khu nhà ở Đại đội 159.', @dx8 OUTPUT;
+    EXEC dexuat.spXuLyDeXuatKienNghi @dx8, N'tieudoan1', 'DUYET', N'Đồng ý phương án, giao ban hậu cần Tiểu đoàn 1 triển khai ngay.';
+END;
+GO
+
 IF DATABASE_PRINCIPAL_ID(N'app_TruyCapHoSo') IS NULL
     EXEC(N'CREATE ROLE app_TruyCapHoSo AUTHORIZATION dbo;');
 GO
@@ -6197,14 +6613,19 @@ GRANT EXECUTE ON OBJECT::dbo.spTimKeHoachTrinhHoSo TO app_TruyCapHoSo;
 GRANT EXECUTE ON OBJECT::dbo.spTimCongViecTrinhHoSo TO app_TruyCapHoSo;
 GRANT EXECUTE ON OBJECT::dbo.spTrinhHoSo TO app_TruyCapHoSo;
 GRANT EXECUTE ON OBJECT::dbo.spXuLyHoSo TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dexuat.spLayThongTinTaiKhoanHienTai TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dexuat.spGuiDeXuatKienNghi TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dexuat.spLayDanhSachDeXuatKienNghi TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dexuat.spXuLyDeXuatKienNghi TO app_TruyCapHoSo;
+GRANT EXECUTE ON OBJECT::dexuat.spLayLichSuDeXuatKienNghi TO app_TruyCapHoSo;
 GO
 
 /* Tong hop so luong doi tuong sau khi gop day du ca 3 phan he. */
 SELECT
-    (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo')) AS SoBang,
+    (SELECT COUNT(*) FROM sys.tables WHERE schema_id IN (SCHEMA_ID('dbo'), SCHEMA_ID('dexuat'))) AS SoBang,
     (SELECT COUNT(*) FROM sys.triggers WHERE parent_class = 1) AS SoTrigger,
     (SELECT COUNT(*) FROM sys.views WHERE schema_id = SCHEMA_ID('dbo')) AS SoView,
-    (SELECT COUNT(*) FROM sys.procedures WHERE schema_id = SCHEMA_ID('dbo')) AS SoThuTuc,
+    (SELECT COUNT(*) FROM sys.procedures WHERE schema_id IN (SCHEMA_ID('dbo'), SCHEMA_ID('dexuat'))) AS SoThuTuc,
     (SELECT COUNT(*) FROM sys.objects WHERE schema_id = SCHEMA_ID('dbo') AND type IN ('FN','IF','TF','FS','FT')) AS SoHam,
     (SELECT COUNT(*) FROM dbo.DonVi) AS TongDonVi,
     (SELECT COUNT(*) FROM dbo.QuanNhan) AS TongQuanNhan;
