@@ -26,13 +26,50 @@ public sealed class DeXuatKienNghiPage : UserControl, IAppPage
         BuildUi();
     }
 
+    private static void StyleBtn(Button b, Image? icon)
+    {
+        b.AutoSize = true;
+        b.FlatStyle = FlatStyle.Flat;
+        b.BackColor = AppTheme.ButtonBg;
+        b.FlatAppearance.BorderColor = AppTheme.ButtonBorder;
+        b.FlatAppearance.MouseOverBackColor = AppTheme.ButtonHoverBg;
+        b.Font = AppTheme.FontDefault;
+        b.Padding = new Padding(6, 2, 8, 2);
+        b.Margin = new Padding(4, 2, 0, 2);
+        b.Image = icon;
+        b.ImageAlign = ContentAlignment.MiddleLeft;
+        b.TextImageRelation = TextImageRelation.ImageBeforeText;
+    }
+
+    private static void StyleGrid(DataGridView g)
+    {
+        g.AllowUserToAddRows = false;
+        g.AllowUserToDeleteRows = false;
+        g.ReadOnly = true;
+        g.MultiSelect = false;
+        g.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        g.RowHeadersVisible = false;
+        g.BackgroundColor = Color.White;
+        g.GridColor = AppTheme.GridLine;
+        g.BorderStyle = BorderStyle.FixedSingle;
+        g.EnableHeadersVisualStyles = false;
+        g.ColumnHeadersDefaultCellStyle.BackColor = AppTheme.GridHeaderTop;
+        g.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+        g.ColumnHeadersDefaultCellStyle.Font = AppTheme.FontBold;
+        g.AlternatingRowsDefaultCellStyle.BackColor = AppTheme.GridAltRow;
+        g.DefaultCellStyle.SelectionBackColor = AppTheme.GridSelectedRow;
+        g.DefaultCellStyle.SelectionForeColor = AppTheme.TextPrimary;
+        g.DefaultCellStyle.Font = AppTheme.FontDefault;
+        g.RowTemplate.Height = 26;
+    }
+
     private void BuildUi()
     {
         var lblTitle = new Label
         {
             Text = "ĐỀ XUẤT KIẾN NGHỊ",
-            Font = AppTheme.PageTitleFont,
-            ForeColor = AppTheme.TitleRed,
+            Font = AppTheme.FontPageTitle,
+            ForeColor = AppTheme.HeaderRed,
             AutoSize = true,
             Dock = DockStyle.Left,
             Padding = new Padding(8, 6, 0, 4)
@@ -40,8 +77,8 @@ public sealed class DeXuatKienNghiPage : UserControl, IAppPage
 
         var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 38, Padding = new Padding(6, 4, 8, 2) };
         var flwButtons = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
-        AppTheme.StyleActionButton(_btnGui, AppAssets.LoadIcon("add", 14));
-        AppTheme.StyleActionButton(_btnXuLy, AppAssets.LoadIcon("check_green", 14));
+        StyleBtn(_btnGui, AppAssets.LoadIcon("add", 14));
+        StyleBtn(_btnXuLy, AppAssets.LoadIcon("check_green", 14));
         _btnGui.Click += OnGuiClick;
         _btnXuLy.Click += OnXuLyClick;
         flwButtons.Controls.Add(_btnGui);
@@ -52,9 +89,9 @@ public sealed class DeXuatKienNghiPage : UserControl, IAppPage
         var pnlFilter = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(8, 4, 8, 4), BackColor = Color.FromArgb(248, 250, 252) };
         _cboStatus.Items.AddRange(["-- Tất cả --", "Đang chờ", "Đã phê duyệt", "Từ chối"]);
         _cboStatus.SelectedIndex = 0;
-        _cboStatus.SelectedIndexChanged += (_, _) => { _pager.SetPage(1); RefreshData(); };
-        AppTheme.StyleActionButton(_btnSearch, AppAssets.LoadIcon("search", 14));
-        _btnSearch.Click += (_, _) => { _pager.SetPage(1); RefreshData(); };
+        _cboStatus.SelectedIndexChanged += (_, _) => { _pager.ResetToFirstPage(); RefreshData(); };
+        StyleBtn(_btnSearch, AppAssets.LoadIcon("search", 14));
+        _btnSearch.Click += (_, _) => { _pager.ResetToFirstPage(); RefreshData(); };
         pnlFilter.Controls.Add(new Label { Text = "Từ khóa:", AutoSize = true, Padding = new Padding(0, 6, 4, 0) });
         pnlFilter.Controls.Add(_txtSearch);
         pnlFilter.Controls.Add(new Label { Text = "Trạng thái:", AutoSize = true, Padding = new Padding(8, 6, 4, 0) });
@@ -63,7 +100,7 @@ public sealed class DeXuatKienNghiPage : UserControl, IAppPage
 
         var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, SplitterDistance = 280 };
         var pnlTop = new Panel { Dock = DockStyle.Fill };
-        AppTheme.StyleDataGridView(_gridMain);
+        StyleGrid(_gridMain);
         _gridMain.Dock = DockStyle.Fill;
         _gridMain.SelectionChanged += (_, _) => UpdateActionButtons();
         _gridMain.Columns.Add("MaDX", "Mã ĐX");
@@ -82,7 +119,7 @@ public sealed class DeXuatKienNghiPage : UserControl, IAppPage
         _gridMain.Columns["YKien"]!.Width = 200;
 
         _pager.Dock = DockStyle.Bottom;
-        _pager.PageChanged += (_, _) => BindCurrentPage();
+        _pager.PageChanged += BindCurrentPage;
         pnlTop.Controls.Add(_gridMain);
         pnlTop.Controls.Add(_pager);
         split.Panel1.Controls.Add(pnlTop);
@@ -91,14 +128,14 @@ public sealed class DeXuatKienNghiPage : UserControl, IAppPage
         var lblHist = new Label
         {
             Text = "LỊCH SỬ XỬ LÝ ĐỀ XUẤT",
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-            ForeColor = AppTheme.NavyText,
+            Font = AppTheme.FontBold,
+            ForeColor = AppTheme.HeaderNavy,
             Dock = DockStyle.Top,
             Height = 26,
             Padding = new Padding(8, 4, 0, 2),
             BackColor = Color.FromArgb(241, 245, 249)
         };
-        AppTheme.StyleDataGridView(_gridHistory);
+        StyleGrid(_gridHistory);
         _gridHistory.Dock = DockStyle.Fill;
         _gridHistory.Columns.Add("Buoc", "Bước");
         _gridHistory.Columns.Add("DonVi", "Đơn vị đề xuất");
@@ -139,7 +176,7 @@ public sealed class DeXuatKienNghiPage : UserControl, IAppPage
                 || (repo.FindDonVi(d.MaDonViDeXuat)?.KyHieu.ToLowerInvariant().Contains(q) ?? false))
             .ToList();
 
-        _pager.UpdateTotals(_filtered.Count);
+        _pager.SetTotalRecords(_filtered.Count);
         BindCurrentPage();
         BindHistory();
         UpdateActionButtons();
