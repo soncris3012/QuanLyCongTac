@@ -23,6 +23,14 @@ export const NAV_GROUPS = [
     ],
   },
   {
+    id: "dexuat",
+    label: "Đề xuất",
+    icon: "/icons/approval.png",
+    items: [
+      { key: "dexuat", label: "Đề xuất kiến nghị", icon: "/icons/approval.png" },
+    ],
+  },
+  {
     id: "baocao",
     label: "Báo cáo",
     icon: "/icons/report_group.png",

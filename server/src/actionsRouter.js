@@ -838,6 +838,33 @@ export async function executeSqlAction(pool, action, args = [], currentTaiKhoanI
         break;
       }
 
+      case "guiDeXuatKienNghi": {
+        const [noiDungDeXuat = ""] = args;
+        const tkRow = await pool.request().input("id", sql.Int, nextTkId).query("SELECT TenDangNhap FROM dbo.TaiKhoan WHERE MaTaiKhoan=@id;");
+        const tenDangNhap = tkRow.recordset[0]?.TenDangNhap || "";
+        const r = await pool.request()
+          .input("TenDangNhap", sql.NVarChar(100), tenDangNhap)
+          .input("NoiDungDeXuat", sql.NVarChar(2000), String(noiDungDeXuat).trim())
+          .output("MaDeXuatOut", sql.BigInt)
+          .execute("dexuat.spGuiDeXuatKienNghi");
+        result = ok("Đã gửi đề xuất kiến nghị thành công.", Number(r.output.MaDeXuatOut || 0));
+        break;
+      }
+
+      case "xuLyDeXuatKienNghi": {
+        const [maDeXuat, hanhDong, yKien = ""] = args;
+        const tkRow = await pool.request().input("id", sql.Int, nextTkId).query("SELECT TenDangNhap FROM dbo.TaiKhoan WHERE MaTaiKhoan=@id;");
+        const tenDangNhap = tkRow.recordset[0]?.TenDangNhap || "";
+        await pool.request()
+          .input("MaDeXuat", sql.BigInt, maDeXuat)
+          .input("TenDangNhap", sql.NVarChar(100), tenDangNhap)
+          .input("HanhDong", sql.VarChar(10), hanhDong)
+          .input("YKien", sql.NVarChar(2000), String(yKien || "").trim())
+          .execute("dexuat.spXuLyDeXuatKienNghi");
+        result = ok(hanhDong === "DUYET" ? "Đã phê duyệt đề xuất kiến nghị." : "Đã từ chối đề xuất kiến nghị.");
+        break;
+      }
+
       default:
         return fail(`Nghiệp vụ '${action}' chưa được hỗ trợ trên SQL API.`);
     }

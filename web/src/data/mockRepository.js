@@ -194,6 +194,8 @@ export function createInitialStore() {
       danhGiaCN: 1,
       nhatKy: 1,
       saoLuu: 1,
+      deXuat: 1,
+      lichSuDeXuat: 1,
     },
     capBacs: [],
     chucVus: [],
@@ -235,6 +237,8 @@ export function createInitialStore() {
     danhGiaCaNhans: [],
     nhatKys: [],
     lichSuSaoLuus: [],
+    deXuatKienNghis: [],
+    lichSuXuLyDeXuats: [],
   };
 
   for (const name of [
@@ -480,6 +484,74 @@ export function createInitialStore() {
     { maNhatKy: s.seq.nhatKy++, maTaiKhoan: tkD1, thoiDiem: "2026-12-09T15:30", loaiThaoTac: "DUYET", doiTuong: "HO_SO", maDoiTuong: String(hs6), chiTiet: "Phê duyệt công việc đột xuất đón đoàn kiểm tra Học viện" }
   );
 
+  // 11. 31 tai khoan dai dien Lop (LOPCN) — khop curAllLop trong DB_QLYCONGTAC.sql
+  for (const dv of s.donVis.filter((d) => d.capDonVi === "LOPCN" && d.hoatDong)) {
+    const uName = `lop.${dv.kyHieu.toLowerCase()}`;
+    if (!s.taiKhoans.some((t) => t.tenDangNhap === uName)) {
+      const qt = s.quaTrinhDonVis.find(
+        (q) => q.maDonVi === dv.maDonVi && q.denLuc == null && !s.taiKhoans.some((t) => t.maQuanNhan === q.maQuanNhan)
+      );
+      if (qt) {
+        addAccount(qt.maQuanNhan, uName, "123456");
+      }
+    }
+  }
+
+  // 12. Du lieu mau dexuat.DeXuatKienNghi & dexuat.LichSuXuLyDeXuat
+  const seedDeXuat = (tenDangNhap, noiDung, thoiDiem, xuLy = null) => {
+    const tk = s.taiKhoans.find((t) => t.tenDangNhap === tenDangNhap);
+    if (!tk) return;
+    const dvId = s.quaTrinhDonVis.find((q) => q.maQuanNhan === tk.maQuanNhan && q.denLuc == null)?.maDonVi;
+    const dv = s.donVis.find((d) => d.maDonVi === dvId);
+    if (!dv || dv.maDonViCha == null) return;
+    const dx = {
+      maDeXuat: s.seq.deXuat++,
+      maDonViDeXuat: dv.maDonVi,
+      maNguoiDeXuat: tk.maTaiKhoan,
+      maDonViNhan: dv.maDonViCha,
+      noiDungDeXuat: noiDung,
+      thoiDiemDeXuat: thoiDiem,
+      trangThai: "MOI",
+      maNguoiXuLy: null,
+      thoiDiemXuLy: null,
+      yKienXuLy: "",
+    };
+    if (xuLy) {
+      const tkXL = s.taiKhoans.find((t) => t.tenDangNhap === xuLy.user);
+      const dvXLId = tkXL ? s.quaTrinhDonVis.find((q) => q.maQuanNhan === tkXL.maQuanNhan && q.denLuc == null)?.maDonVi : null;
+      if (tkXL && dvXLId) {
+        dx.trangThai = xuLy.hanhDong;
+        dx.maNguoiXuLy = tkXL.maTaiKhoan;
+        dx.thoiDiemXuLy = xuLy.thoiDiem;
+        dx.yKienXuLy = xuLy.yKien;
+        s.lichSuXuLyDeXuats.push({
+          maLichSu: s.seq.lichSuDeXuat++,
+          maDeXuat: dx.maDeXuat,
+          soBuoc: 1,
+          maDonViXuLy: dvXLId,
+          maNguoiXuLy: tkXL.maTaiKhoan,
+          hanhDong: xuLy.hanhDong,
+          thoiDiem: xuLy.thoiDiem,
+          yKien: xuLy.yKien,
+        });
+      }
+    }
+    s.deXuatKienNghis.push(dx);
+  };
+
+  seedDeXuat("lop.c157-ktpm", "Đề xuất cấp thêm thiết bị thực hành mô phỏng mạng cho lớp c157-KTPM.", "2026-12-09T08:15");
+  seedDeXuat("lop.c158-cntt", "Đề xuất bố trí thêm 02 giờ tự học buổi tối tại phòng máy tính phục vụ ôn thi kết thúc học phần Cơ sở dữ liệu.", "2026-12-09T09:00");
+  seedDeXuat("lop.c158-cntt", "Kiến nghị bổ sung thêm bảng trắng và bút viết bảng cho phòng sinh hoạt chung của lớp c158-CNTT.", "2026-12-09T10:15", {
+    user: "daidoi158", hanhDong: "DUYET", thoiDiem: "2026-12-09T14:30", yKien: "Nhất trí đề xuất, Đại đội 158 sẽ cấp phát trong tuần này.",
+  });
+  seedDeXuat("lop.c159-cntt1", "Kiến nghị sửa chữa quạt trần và bóng đèn tại phòng học tự quản của lớp c159-CNTT1.", "2026-12-09T15:00");
+  seedDeXuat("lop.c160-cntt1", "Đề xuất tổ chức buổi trao đổi kinh nghiệm ôn thi giữa các học viên lớp c160-CNTT1.", "2026-12-10T07:45");
+  seedDeXuat("lop.c160-cntt2", "Đề xuất mượn phòng máy tính ngoài giờ để nhóm lớp c160-CNTT2 hoàn thiện đồ án môn Cơ sở dữ liệu.", "2026-12-10T08:30");
+  seedDeXuat("daidoi158", "Đề nghị phê duyệt kế hoạch tổ chức giao lưu bóng chuyền giữa Đại đội 158 và Đại đội 159 vào chiều thứ Bảy.", "2026-12-10T09:10");
+  seedDeXuat("daidoi159", "Đề xuất thay thế hệ thống đèn chiếu sáng hành lang tầng 2 khu nhà ở Đại đội 159.", "2026-12-10T09:40", {
+    user: "tieudoan1", hanhDong: "DUYET", thoiDiem: "2026-12-10T10:20", yKien: "Đồng ý phương án, giao ban hậu cần Tiểu đoàn 1 triển khai ngay.",
+  });
+
   return s;
 }
 
@@ -537,6 +609,15 @@ export function currentDisplayName(s) {
   const dv = findDonVi(s, currentDonViId(s));
   if (dv) return dv.tenDonVi;
   return currentQuanNhan(s)?.hoTen || "Tiểu đoàn 1";
+}
+
+export function coQuyenXuLyDeXuat(s, dx) {
+  const dvXem = findDonVi(s, currentDonViId(s));
+  const dvNguon = findDonVi(s, dx?.maDonViDeXuat);
+  if (!dvXem || !dvNguon) return false;
+  if (dvXem.capDonVi === "TIEUDOAN") return true;
+  if (dvXem.capDonVi === "DAIDOI" && dvNguon.capDonVi === "LOPCN" && dvNguon.maDonViCha === dvXem.maDonVi) return true;
+  return false;
 }
 
 export function tenDonViDayDu(s, maDonVi) {
@@ -1581,5 +1662,74 @@ export const RepoActions = {
     ns.lichSuSaoLuus.push(sl);
     appendLog(ns, loai, "SAO_LUU", sl.maLan, sl.viTriTep);
     return { nextState: ns, res: ok("Đã ghi nhận lịch sử sao lưu.", sl.maLan) };
+  },
+
+  guiDeXuatKienNghi(state, noiDungDeXuat) {
+    const dv = findDonVi(state, currentDonViId(state));
+    if (!dv || dv.capDonVi === "TIEUDOAN" || dv.maDonViCha == null) {
+      return { nextState: state, res: fail("Tài khoản cấp Tiểu đoàn không sử dụng chức năng Đề xuất kiến nghị.") };
+    }
+    const clean = (noiDungDeXuat || "").trim();
+    if (!clean) return { nextState: state, res: fail("Vui lòng nhập nội dung ý kiến đề xuất.") };
+    const ns = cloneState(state);
+    if (!Array.isArray(ns.deXuatKienNghis)) ns.deXuatKienNghis = [];
+    if (!ns.seq.deXuat) ns.seq.deXuat = ns.deXuatKienNghis.length + 1;
+    const dx = {
+      maDeXuat: ns.seq.deXuat++,
+      maDonViDeXuat: dv.maDonVi,
+      maNguoiDeXuat: ns.currentTaiKhoanId,
+      maDonViNhan: dv.maDonViCha,
+      noiDungDeXuat: clean,
+      thoiDiemDeXuat: nowIso(ns),
+      trangThai: "MOI",
+      maNguoiXuLy: null,
+      thoiDiemXuLy: null,
+      yKienXuLy: "",
+    };
+    ns.deXuatKienNghis.push(dx);
+    appendLog(ns, "DE_XUAT", "DE_XUAT_KIEN_NGHI", dx.maDeXuat, clean.slice(0, 200));
+    return { nextState: ns, res: ok("Đã gửi đề xuất kiến nghị thành công.", dx.maDeXuat) };
+  },
+
+  xuLyDeXuatKienNghi(state, maDeXuat, hanhDong, yKien) {
+    if (hanhDong !== "DUYET" && hanhDong !== "TUCHOI") {
+      return { nextState: state, res: fail("Hành động xử lý chỉ được là DUYET hoặc TUCHOI.") };
+    }
+    const dvXL = findDonVi(state, currentDonViId(state));
+    if (!dvXL) return { nextState: state, res: fail("Không xác định được đơn vị xử lý.") };
+    if (dvXL.capDonVi === "LOPCN") {
+      return { nextState: state, res: fail("Tài khoản cấp Lớp không có quyền phê duyệt hoặc thay đổi trạng thái.") };
+    }
+    const dxOrig = (state.deXuatKienNghis || []).find((d) => d.maDeXuat === maDeXuat);
+    if (!dxOrig) return { nextState: state, res: fail("Đề xuất kiến nghị không tồn tại.") };
+    const dvNguon = findDonVi(state, dxOrig.maDonViDeXuat);
+    if (dvXL.capDonVi === "DAIDOI" && (!dvNguon || dvNguon.capDonVi !== "LOPCN" || dvNguon.maDonViCha !== dvXL.maDonVi)) {
+      return { nextState: state, res: fail("Tài khoản cấp Đại đội chỉ được phép phê duyệt/từ chối đề xuất của cấp Lớp trực thuộc Đại đội mình.") };
+    }
+    const ns = cloneState(state);
+    const dx = ns.deXuatKienNghis.find((d) => d.maDeXuat === maDeXuat);
+    if (!Array.isArray(ns.lichSuXuLyDeXuats)) ns.lichSuXuLyDeXuats = [];
+    if (!ns.seq.lichSuDeXuat) ns.seq.lichSuDeXuat = ns.lichSuXuLyDeXuats.length + 1;
+    const cleanYK = (yKien || "").trim();
+    const ts = nowIso(ns);
+    dx.trangThai = hanhDong;
+    dx.maNguoiXuLy = ns.currentTaiKhoanId;
+    dx.thoiDiemXuLy = ts;
+    dx.yKienXuLy = cleanYK;
+    const maxBuoc = ns.lichSuXuLyDeXuats
+      .filter((l) => l.maDeXuat === maDeXuat)
+      .reduce((m, l) => Math.max(m, l.soBuoc), 0);
+    ns.lichSuXuLyDeXuats.push({
+      maLichSu: ns.seq.lichSuDeXuat++,
+      maDeXuat,
+      soBuoc: maxBuoc + 1,
+      maDonViXuLy: dvXL.maDonVi,
+      maNguoiXuLy: ns.currentTaiKhoanId,
+      hanhDong,
+      thoiDiem: ts,
+      yKien: cleanYK,
+    });
+    appendLog(ns, hanhDong, "DE_XUAT_KIEN_NGHI", maDeXuat, cleanYK.slice(0, 200));
+    return { nextState: ns, res: ok(hanhDong === "DUYET" ? "Đã phê duyệt đề xuất kiến nghị." : "Đã từ chối đề xuất kiến nghị.") };
   },
 };
