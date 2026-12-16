@@ -606,7 +606,7 @@ public sealed partial class MockRepository
         return RunSqlTx((conn, tx) =>
         {
             using var cmd = new SqlCommand(
-                "UPDATE dbo.LichDinhKy SET HoatDong = CASE WHEN HoatDong = 1 THEN 0 ELSE 1 END OUTPUT inserted.HoatDong WHERE MaLich = @id;",
+                "UPDATE dbo.LichDinhKy SET HoatDong = CASE WHEN HoatDong = 1 THEN 0 ELSE 1 END WHERE MaLich = @id; SELECT HoatDong FROM dbo.LichDinhKy WHERE MaLich = @id;",
                 conn, tx);
             cmd.Parameters.AddWithValue("@id", maLich);
             object? res = cmd.ExecuteScalar();
