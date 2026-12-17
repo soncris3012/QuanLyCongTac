@@ -10,36 +10,37 @@ rules_version = '2';
 //
 // Collection: qlycongtac_db
 // Access Pattern:
-//   - Fixed named documents only (29 allowlisted document IDs).
+//   - Fixed named documents only (31 allowlisted document IDs).
 //   - Clients read/write documents by explicit document ID
 //     (e.g., getDoc/setDoc/updateDoc on qlycongtac_db/{docId}).
 //   - Document deletion is denied; resets overwrite document payloads.
 //   - SECURITY NOTE (PROTOTYPE): The application currently performs
 //     in-app username/password authentication against qlycongtac_db/taiKhoans
 //     without Firebase Auth accounts. Until Firebase Authentication and
-//     custom claims/RBAC are enabled, access to these 29 allowlisted
+//     custom claims/RBAC are enabled, access to these 31 allowlisted
 //     documents cannot be gated on request.auth. Migrate to Firebase Auth
 //     and split credential/PII data before broad production deployment.
 //
 // 1) Document: qlycongtac_db/meta
 //    Fields (strict schema - no extraneous fields allowed):
-//      - seq: map (required, <= 20 known sequence counter keys)
+//      - seq: map (required, <= 25 known sequence counter keys)
 //          Allowed keys: capBac, chucVu, donVi, quanNhan, taiKhoan,
 //          keHoach, mau, lich, congViec, viecNho, lichBan, hoSo,
 //          baoCaoTT, mucDanhGia, danhGiaTT, nhanXetCN, baoCaoCN,
-//          danhGiaCN, nhatKy, saoLuu
+//          danhGiaCN, nhatKy, saoLuu, deXuat, lichSuDeXuat
 //      - systemDate: string (required, format YYYY-MM-DD, exact length 10)
 //      - schemaVersion: int (1..1000) or string (1..32 chars) (optional)
 //      - updatedAt: string (required, ISO 8601 timestamp, 10..40 chars)
 //
 // 2) Documents: qlycongtac_db/{tableDocId}
-//    Allowlisted tableDocId values (28 tables):
+//    Allowlisted tableDocId values (30 tables):
 //      capBacs, chucVus, chucNangs, mucDanhGias, donVis, quanNhans,
 //      quaTrinhDonVis, taiKhoans, capQuyens, mauCongViecs, lichDinhKys,
 //      keHoachs, trienKhais, congViecs, hoSoDeXuats, lichSuDuyets,
 //      phanCongDonVis, viecNhos, phanCongCaNhans, lichBans,
 //      baoCaoTapThes, thamGiaThucTes, nhanXetCaNhans, danhGiaTapThes,
-//      baoCaoCaNhans, danhGiaCaNhans, nhatKys, lichSuSaoLuus
+//      baoCaoCaNhans, danhGiaCaNhans, nhatKys, lichSuSaoLuus,
+//      deXuatKienNghis, lichSuXuLyDeXuats
 //    Fields (strict schema - no extraneous fields allowed):
 //      - rows: list (required, max 5000 items)
 //      - updatedAt: string (required, ISO 8601 timestamp, 10..40 chars)
@@ -90,7 +91,7 @@ service cloud.firestore {
     // Domain Allowlists & Validators (Used in BOTH create and update)
     // ===============================================================
 
-    // Exact allowlist of the 28 domain table document IDs
+    // Exact allowlist of the 30 domain table document IDs
     function isAllowedTableDocId(docId) {
       return docId in [
         'capBacs',
@@ -120,11 +121,13 @@ service cloud.firestore {
         'baoCaoCaNhans',
         'danhGiaCaNhans',
         'nhatKys',
-        'lichSuSaoLuus'
+        'lichSuSaoLuus',
+        'deXuatKienNghis',
+        'lichSuXuLyDeXuats'
       ];
     }
 
-    // Exact allowlist of all 29 document IDs in qlycongtac_db
+    // Exact allowlist of all 31 document IDs in qlycongtac_db
     function isAllowedDocId(docId) {
       return docId == 'meta' || isAllowedTableDocId(docId);
     }
@@ -132,7 +135,7 @@ service cloud.firestore {
     // Validate seq map inside qlycongtac_db/meta
     function isValidSeqMap(seq) {
       return seq is map &&
-        seq.size() <= 20 &&
+        seq.size() <= 25 &&
         seq.keys().hasOnly([
           'capBac',
           'chucVu',
@@ -153,7 +156,9 @@ service cloud.firestore {
           'baoCaoCN',
           'danhGiaCN',
           'nhatKy',
-          'saoLuu'
+          'saoLuu',
+          'deXuat',
+          'lichSuDeXuat'
         ]);
     }
 

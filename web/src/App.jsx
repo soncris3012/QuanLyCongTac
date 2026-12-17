@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import BannerHeader from "./components/BannerHeader.jsx";
 import TopMenuBar from "./components/TopMenuBar.jsx";
 import SidebarTree from "./components/SidebarTree.jsx";
@@ -28,6 +28,7 @@ import {
 import {
   loadFirebaseStore,
   saveFirebaseStoreDiff,
+  subscribeFirebaseMeta,
 } from "./api/firebaseDb.js";
 
 const SESSION_TK_KEY = "qlycongtac_mta_tk_id";
@@ -49,21 +50,42 @@ export default function App() {
   const [activePage, setActivePage] = useState("kehoach");
   const [sysModal, setSysModal] = useState(null);
   const [alertState, setAlertState] = useState(null);
+  const lastLocalWriteRef = useRef(null);
+  const currentTkRef = useRef(state.currentTaiKhoanId);
+
+  useEffect(() => {
+    currentTkRef.current = state.currentTaiKhoanId;
+  }, [state.currentTaiKhoanId]);
 
   useEffect(() => {
     let cancelled = false;
-    async function initFirebase() {
+    let initialDone = false;
+    async function syncFromFirebase() {
       try {
-        const remoteState = await loadFirebaseStore(getSavedTkId());
+        const remoteState = await loadFirebaseStore(currentTkRef.current || getSavedTkId());
         if (!cancelled && remoteState) {
           setState(remoteState);
         }
       } catch (err) {
         console.error("Firebase Firestore load error:", err);
+      } finally {
+        initialDone = true;
       }
     }
-    initFirebase();
-    return () => { cancelled = true; };
+    syncFromFirebase();
+
+    const unsub = subscribeFirebaseMeta((remoteUpdatedAt) => {
+      if (!initialDone) return;
+      if (lastLocalWriteRef.current && remoteUpdatedAt === lastLocalWriteRef.current) {
+        return;
+      }
+      syncFromFirebase();
+    });
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -85,9 +107,11 @@ export default function App() {
     if (res.ok && nextState !== state) {
       setState(nextState);
       try {
-        await saveFirebaseStoreDiff(state, nextState);
+        const writtenAt = await saveFirebaseStoreDiff(state, nextState);
+        if (writtenAt) lastLocalWriteRef.current = writtenAt;
       } catch (err) {
         console.error("Firebase Firestore save error:", err);
+        showAlert("warning", "Lỗi đồng bộ Firebase", "Thao tác đã lưu tạm trên trình duyệt nhưng chưa đồng bộ lên Firebase: " + (err?.message || err));
       }
     }
     return res;

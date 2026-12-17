@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { doc, getDoc, getFirestore, writeBatch } from "firebase/firestore";
+import { doc, getDoc, getFirestore, onSnapshot, writeBatch } from "firebase/firestore";
 import { createInitialStore } from "../data/mockRepository.js";
 
 const firebaseConfig = {
@@ -129,16 +129,6 @@ export async function saveFirebaseStoreDiff(prevState, nextState) {
   const batch = writeBatch(db);
   let writes = 0;
 
-  if (!prevState || JSON.stringify(prevState.seq) !== JSON.stringify(nextState.seq) || prevState.systemDate !== nextState.systemDate) {
-    batch.set(doc(db, COLLECTION_NAME, "meta"), {
-      seq: sanitizeForFirestore(nextState.seq),
-      systemDate: nextState.systemDate || "2026-12-10",
-      schemaVersion: SCHEMA_VERSION,
-      updatedAt: now,
-    });
-    writes++;
-  }
-
   for (const key of TABLE_KEYS) {
     const prevRows = prevState?.[key];
     const nextRows = nextState?.[key];
@@ -153,7 +143,37 @@ export async function saveFirebaseStoreDiff(prevState, nextState) {
     }
   }
 
-  if (writes > 0) {
+  const metaChanged =
+    !prevState ||
+    JSON.stringify(prevState.seq) !== JSON.stringify(nextState.seq) ||
+    prevState.systemDate !== nextState.systemDate;
+
+  if (writes > 0 || metaChanged) {
+    batch.set(doc(db, COLLECTION_NAME, "meta"), {
+      seq: sanitizeForFirestore(nextState.seq),
+      systemDate: nextState.systemDate || "2026-12-10",
+      schemaVersion: SCHEMA_VERSION,
+      updatedAt: now,
+    });
+    writes++;
     await batch.commit();
+    return now;
   }
+  return null;
+}
+
+export function subscribeFirebaseMeta(onMetaChange) {
+  return onSnapshot(
+    doc(db, COLLECTION_NAME, "meta"),
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (data?.updatedAt) {
+        onMetaChange(data.updatedAt);
+      }
+    },
+    (err) => {
+      console.error("Firebase Firestore subscribe error:", err);
+    }
+  );
 }
